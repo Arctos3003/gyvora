@@ -1,0 +1,199 @@
+-- =====================================================================
+-- GYVORA – Datenbank-Setup für Supabase
+-- Einmal komplett im SQL Editor einfügen und auf „Run“ klicken.
+-- Das Skript kann gefahrlos mehrfach ausgeführt werden.
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------- Tabellen ----------
+create table if not exists public.crews (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (char_length(name) between 1 and 40),
+  code        text not null unique,
+  created_by  uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  name        text not null default 'Neu' check (char_length(name) between 1 and 30),
+  color       text check (color ~ '^#[0-9a-fA-F]{6}$'),
+  crew_id     uuid references public.crews(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.plans (
+  id          uuid primary key default gen_random_uuid(),
+  owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 60),
+  note        text,
+  days        jsonb not null default '[]'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists public.workouts (
+  id            uuid primary key default gen_random_uuid(),
+  owner         uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  plan_id       uuid references public.plans(id) on delete set null,
+  plan_name     text,
+  day_name      text,
+  day_idx       int,
+  started_at    timestamptz,
+  finished_at   timestamptz not null default now(),
+  duration_min  int,
+  exercises     jsonb not null default '[]'::jsonb,
+  volume        numeric not null default 0,
+  prs           text[] not null default '{}',
+  note          text
+);
+create index if not exists workouts_owner_finished on public.workouts (owner, finished_at desc);
+
+create table if not exists public.kudos (
+  workout_id  uuid not null references public.workouts(id) on delete cascade,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (workout_id, user_id)
+);
+
+create table if not exists public.body_weights (
+  id     uuid primary key default gen_random_uuid(),
+  owner  uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  day    date not null default current_date,
+  kg     numeric not null check (kg > 0 and kg < 500),
+  unique (owner, day)
+);
+
+-- ---------- Hilfsfunktionen ----------
+create or replace function public.my_crew() returns uuid
+language sql stable security definer set search_path = public as $$
+  select crew_id from public.profiles where id = auth.uid()
+$$;
+
+create or replace function public.same_crew(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select u = auth.uid() or exists (
+    select 1 from public.profiles p
+    where p.id = u and p.crew_id is not null and p.crew_id = public.my_crew()
+  )
+$$;
+
+-- Profil automatisch anlegen, wenn sich jemand registriert
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, name)
+  values (new.id, left(coalesce(nullif(trim(new.raw_user_meta_data->>'name'), ''), split_part(new.email, '@', 1), 'Neu'), 30))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- Crew-Funktionen (Gründen, Beitreten, Verlassen) ----------
+create or replace function public.create_crew(p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; cid uuid;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  loop
+    c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    exit when not exists (select 1 from public.crews where code = c);
+  end loop;
+  insert into public.crews (name, code, created_by)
+  values (left(coalesce(nullif(trim(p_name), ''), 'Meine Crew'), 40), c, auth.uid())
+  returning id into cid;
+  update public.profiles set crew_id = cid where id = auth.uid();
+  return c;
+end $$;
+
+create or replace function public.join_crew(p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare cid uuid; cname text;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select id, name into cid, cname from public.crews where code = upper(trim(p_code));
+  if cid is null then raise exception 'Code ungültig – bitte prüfen'; end if;
+  update public.profiles set crew_id = cid where id = auth.uid();
+  return cname;
+end $$;
+
+create or replace function public.leave_crew() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles set crew_id = null where id = auth.uid();
+end $$;
+
+-- ---------- Zugriffsregeln (Row Level Security) ----------
+alter table public.crews        enable row level security;
+alter table public.profiles     enable row level security;
+alter table public.plans        enable row level security;
+alter table public.workouts     enable row level security;
+alter table public.kudos        enable row level security;
+alter table public.body_weights enable row level security;
+
+-- Crews: nur die eigene Crew ist sichtbar
+drop policy if exists crews_read on public.crews;
+create policy crews_read on public.crews for select to authenticated using (id = public.my_crew());
+
+-- Profile: du und deine Crew; ändern darfst du nur Name und Farbe deines eigenen Profils
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated using (public.same_crew(id));
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+revoke update on public.profiles from anon, authenticated;
+grant update (name, color) on public.profiles to authenticated;
+
+-- Pläne & Trainings: deine Crew liest mit, schreiben nur du selbst
+drop policy if exists plans_read on public.plans;
+create policy plans_read on public.plans for select to authenticated using (public.same_crew(owner));
+drop policy if exists plans_insert on public.plans;
+create policy plans_insert on public.plans for insert to authenticated with check (owner = auth.uid());
+drop policy if exists plans_update on public.plans;
+create policy plans_update on public.plans for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists plans_delete on public.plans;
+create policy plans_delete on public.plans for delete to authenticated using (owner = auth.uid());
+
+drop policy if exists workouts_read on public.workouts;
+create policy workouts_read on public.workouts for select to authenticated using (public.same_crew(owner));
+drop policy if exists workouts_insert on public.workouts;
+create policy workouts_insert on public.workouts for insert to authenticated with check (owner = auth.uid());
+drop policy if exists workouts_update on public.workouts;
+create policy workouts_update on public.workouts for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists workouts_delete on public.workouts;
+create policy workouts_delete on public.workouts for delete to authenticated using (owner = auth.uid());
+
+-- Respekt (Kudos): nur für Trainings anderer aus deiner Crew
+drop policy if exists kudos_read on public.kudos;
+create policy kudos_read on public.kudos for select to authenticated
+  using (exists (select 1 from public.workouts w where w.id = workout_id and public.same_crew(w.owner)));
+drop policy if exists kudos_insert on public.kudos;
+create policy kudos_insert on public.kudos for insert to authenticated
+  with check (user_id = auth.uid() and exists (select 1 from public.workouts w where w.id = workout_id and w.owner <> auth.uid() and public.same_crew(w.owner)));
+drop policy if exists kudos_delete on public.kudos;
+create policy kudos_delete on public.kudos for delete to authenticated using (user_id = auth.uid());
+
+-- Körpergewicht: privat, nur für dich
+drop policy if exists bw_own on public.body_weights;
+create policy bw_own on public.body_weights for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+
+-- ---------- Rechte der Funktionen eingrenzen ----------
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.my_crew() from public, anon;
+revoke execute on function public.same_crew(uuid) from public, anon;
+revoke execute on function public.create_crew(text) from public, anon;
+revoke execute on function public.join_crew(text) from public, anon;
+revoke execute on function public.leave_crew() from public, anon;
+grant execute on function public.my_crew() to authenticated;
+grant execute on function public.same_crew(uuid) to authenticated;
+grant execute on function public.create_crew(text) to authenticated;
+grant execute on function public.join_crew(text) to authenticated;
+grant execute on function public.leave_crew() to authenticated;
+
+-- ---------- Live-Updates für den Crew-Feed ----------
+do $$ begin
+  alter publication supabase_realtime add table public.workouts, public.kudos, public.plans;
+exception when others then null;
+end $$;

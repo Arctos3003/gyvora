@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GYVORA</title>
+<meta name="description" content="Trainingspläne, Fortschritt und deine Crew – GYVORA.">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GYVORA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div>
+  <svg class="logo anim" viewBox="0 0 100 100"><path class="ls" d="M55.5 24H30.5L16.5 50l14 26h36l14-26H55.5" pathLength="100"/><path class="lf" d="M55.50 18.60L30.67 18.60Q27.27 18.60 25.66 21.59L11.98 47.01Q10.37 50.00 11.98 52.99L25.66 78.41Q27.27 81.40 30.67 81.40L66.33 81.40Q69.73 81.40 71.34 78.41L87.93 47.59Q89.54 44.60 86.14 44.60L55.50 44.60L55.50 55.40L68.06 55.40Q71.46 55.40 69.85 58.39L64.89 67.61Q63.27 70.60 59.87 70.60L37.13 70.60Q33.73 70.60 32.11 67.61L24.25 52.99Q22.63 50.00 24.25 47.01L32.11 32.39Q33.73 29.40 37.13 29.40L55.50 29.40Z"/></svg>
+  <span>GYVORA</span>
+</div></div>
+
+<header class="appbar"><div class="appbar-in">
+  <a class="brand" href="#home" aria-label="GYVORA Start"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path class="lf" d="M55.50 18.60L30.67 18.60Q27.27 18.60 25.66 21.59L11.98 47.01Q10.37 50.00 11.98 52.99L25.66 78.41Q27.27 81.40 30.67 81.40L66.33 81.40Q69.73 81.40 71.34 78.41L87.93 47.59Q89.54 44.60 86.14 44.60L55.50 44.60L55.50 55.40L68.06 55.40Q71.46 55.40 69.85 58.39L64.89 67.61Q63.27 70.60 59.87 70.60L37.13 70.60Q33.73 70.60 32.11 67.61L24.25 52.99Q22.63 50.00 24.25 47.01L32.11 32.39Q33.73 29.40 37.13 29.40L55.50 29.40Z"/></svg><span>GYVORA</span></a>
+  <span class="sync" id="sync"><i></i><span></span></span>
+  <button class="mebtn" id="meBtn" data-act="menu" aria-label="Profil und Einstellungen"></button>
+</div></header>
+
+<main id="main"></main>
+
+<div id="restbar" role="timer">
+  <svg class="rr" viewBox="0 0 36 36" aria-hidden="true"><circle class="rt" cx="18" cy="18" r="15"/><circle class="rp" id="restRing" cx="18" cy="18" r="15" pathLength="100"/></svg>
+  <div class="rinfo"><small>Pause</small><b id="restT">1:30</b></div>
+  <button data-act="restm" aria-label="15 Sekunden weniger">−15</button>
+  <button data-act="restp" aria-label="15 Sekunden mehr">+15</button>
+  <button data-act="restskip" aria-label="Pause beenden"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<nav class="tabs" aria-label="Bereiche"><div class="tabs-in">
+  <a href="#home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Training</a>
+  <a href="#plaene"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Pläne</a>
+  <a href="#fortschritt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg>Fortschritt</a>
+  <a href="#crew"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.3 3.3 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg>Crew</a>
+</div></nav>
+
+<div id="sheet"><div class="scrim" data-act="closesheet"></div><div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="shT"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
