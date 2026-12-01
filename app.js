@@ -1,7 +1,13 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.2.1';
+const VERSION = '2.3.0';
+/* ===== Neuigkeiten (Patch-Notizen) =====
+   Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
+   sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
+   i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
+const CHANGES = [
+];
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();
@@ -844,7 +850,8 @@ function shMe() {
   ${S.crew ? `<div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div><button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>` : `<button class="btn sec wide" data-act="crewsetup">Crew gründen oder beitreten</button>`}
   <h3 class="sh-h">Konto</h3>
   ${api && api.demo ? `<button class="btn wide ${S.arm === 'reset' ? 'danger' : 'sec'}" data-act="resetdemo">${S.arm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Demo-Daten zurücksetzen'}</button>` : `<button class="btn sec wide" data-act="logout">${ic('logout')}Abmelden</button>`}
-  <p class="muted small center" style="margin-top:18px">GYVORA ${VERSION}</p>`;
+  <button class="btn ghost wide" style="margin-top:14px" data-act="news">${ic('info')}Neuigkeiten</button>
+  <p class="muted small center" style="margin-top:8px">GYVORA ${VERSION}</p>`;
 }
 function allEx() {
   const m = new Map(); for (const [n, g] of LIB) m.set(low(n), { n, g });
@@ -960,6 +967,30 @@ function shMember() {
   ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}
   ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
 }
+/* ===== Neuigkeiten ===== */
+const vNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
+const DEMO_NEWS = [{ v: VERSION, d: todayStr(), demo: true, items: [{ i: 'plus', t: 'Beispiel: Neue Funktion', d: 'So sieht es aus, wenn nach einem Update etwas Neues dazukommt.' }, { i: 'bolt', t: 'Beispiel: Verbesserung', d: 'Kleine Verbesserungen und behobene Fehler stehen auch hier.' }] }];
+function newsSince(v) { return CHANGES.filter(c => vNum(c.v) > vNum(v)) }
+function checkNews() {
+  if (!S.me || !S.loaded || needsCrew() || S.sheet || W || S.edit || (api && api.demo)) return;
+  const seen = ls.get('gv-seen-v', null);
+  if (!seen) { ls.set('gv-seen-v', VERSION); return }
+  if (vNum(seen) >= vNum(VERSION)) return;
+  const list = newsSince(seen); ls.set('gv-seen-v', VERSION);
+  if (list.length) setTimeout(() => { if (!S.sheet) openSheet({ k: 'news', list, fresh: true }) }, 700);
+}
+const newsDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+function shNews() {
+  const fresh = !!S.sheet.fresh, list = S.sheet.list || (CHANGES.length ? CHANGES : (api && api.demo ? DEMO_NEWS : []));
+  const rel = c => `<section class="nw-rel"><div class="nw-v"><b>Version ${esc(c.v)}</b>${c.d ? `<small>${esc(newsDate(c.d))}</small>` : ''}${c.demo ? '<span class="tpl-tag">Beispiel</span>' : ''}</div>
+    ${arr(c.items).map((x, k) => `<div class="nw-it" style="--k:${k}"><span class="nw-i">${ic(x.i || 'bolt')}</span><div><b>${esc(x.t)}</b>${x.d ? `<p>${esc(x.d)}</p>` : ''}</div></div>`).join('')}</section>`;
+  return `<div class="grab"></div>
+  <div class="nw-head"><div class="sum-badge nw-badge">${LOGO('', true)}</div><h2 id="shT">${fresh ? 'Neu in GYVORA ' + esc(list[0] ? list[0].v : VERSION) : 'Neuigkeiten'}</h2>
+  <p class="muted">${fresh ? 'Das hat sich seit deinem letzten Besuch geändert.' : 'Alle Änderungen der letzten Updates.'}</p></div>
+  ${list.length ? list.map(rel).join('') : `<div class="note">${ic('info')}<p>Ab dem nächsten Update steht hier, was neu ist. Nach jedem Update zeigt dir GYVORA die Neuigkeiten automatisch einmal an.</p></div>`}
+  <button class="btn pri big" style="margin-top:18px" data-act="closesheet">${fresh ? 'Los geht’s' : 'Schließen'}</button>
+  <p class="muted small center" style="margin-top:12px">Du nutzt GYVORA ${VERSION}</p>`;
+}
 function shNoSets() {
   return `<div class="grab"></div><div class="abort"><span class="abort-i">${ic('close')}</span><h2 id="shT">Training abbrechen?</h2>
   <p class="muted">Du hast noch keinen Satz abgehakt. Wenn du abbrichst, wird nichts gespeichert – weder bei dir noch im Crew-Feed.</p>
@@ -982,7 +1013,7 @@ function shSum() {
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : '');
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
 }
@@ -1016,7 +1047,7 @@ function render() {
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   appbarUpdate();
   chartRO.disconnect(); ['chart', 'bwchart'].forEach(id => { const s = $('#' + id); if (s) chartRO.observe(s) }); drawCharts();
-  tickClock(); tickRest(); checkPendingPlan();
+  tickClock(); tickRest(); checkPendingPlan(); checkNews();
 }
 
 /* ===== Diagramme ===== */
@@ -1310,6 +1341,7 @@ document.addEventListener('click', async ev => {
     case 'share': shareCrew(); break;
     case 'crewname': openSheet({ k: 'crewname' }); break;
     case 'member': openSheet({ k: 'member', id }); break;
+    case 'news': openSheet({ k: 'news' }); break;
     case 'sharebw': { const v = !(S.profile && S.profile.share_bw); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
