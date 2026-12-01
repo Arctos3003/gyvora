@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
@@ -267,7 +267,7 @@ function makeLocal() {
   const inCrew = id => { const p = meP(), o = D.profiles.find(x => x.id === id); return id === me || (p.crew_id && o && o.crew_id === p.crew_id) };
   return {
     demo: true, me,
-    async load() { const p = meP(); if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw) })) },
+    async load() { const p = meP(); if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
     async savePlan(p) { up(D.plans, p); sv() },
     async deletePlan(id) { D.plans = D.plans.filter(x => x.id !== id); sv() },
     async saveWorkout(w) { up(D.workouts, w); D.workouts.sort((a, b) => ts(b) - ts(a)); sv() },
@@ -611,7 +611,7 @@ function heat(mw) {
 function bwCard() {
   const b = S.bw.slice().sort((a, c) => a.day < c.day ? -1 : 1), last = b[b.length - 1];
   const base = b.find(x => Date.parse(x.day) >= Date.now() - 31 * DAY), dl = last && base && base !== last ? num(last.kg) - num(base.kg) : null;
-  return `<div class="card"><div class="card-h"><h3>Körpergewicht</h3><small>nur für dich sichtbar</small></div>
+  return `<div class="card"><div class="card-h"><h3>Körpergewicht</h3><button class="bw-vis" data-act="menu">${S.crew && !(S.profile && S.profile.share_bw === false) ? `${ic('crew')}für deine Crew sichtbar` : `${ic('info')}nur für dich sichtbar`}</button></div>
   ${last ? `<div class="bw-top"><b>${fmt(last.kg)}<small> kg</small></b>${dl !== null ? `<span class="dl">${dl > 0 ? '+' : ''}${fmt(dl)} kg in 30 Tagen</span>` : ''}</div><div class="fig sm"><svg id="bwchart" role="img" aria-label="Verlauf Körpergewicht"></svg></div>` : '<p class="muted">Trag dein Gewicht ein, dann siehst du hier den Verlauf.</p>'}
   <form id="bwForm" class="bw-form"><input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="z. B. 80,5" aria-label="Körpergewicht in kg" required><input name="day" type="date" value="${todayStr()}" max="${todayStr()}" aria-label="Datum" required><button class="btn pri">Eintragen</button></form></div>`;
 }
@@ -845,7 +845,7 @@ function shMe() {
   <h3 class="sh-h">Darstellung</h3><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
   <span class="lbl">Akzentfarbe <small class="muted">· ${esc((ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1])}</small></span><div class="acc-row">${ACCENTS.map(([k, l, c1, c2]) => `<button class="acc" style="--a1:${c1};--a2:${c2}" data-act="accent" data-id="${k}" aria-label="Akzentfarbe ${l}" aria-pressed="${(P.accent || 'red') === k}"></button>`).join('')}</div>
   <h3 class="sh-h">Crew</h3>
-  ${S.crew ? `<div class="sw"><div><b id="sw-sbw">Körpergewicht in der Crew zeigen</b><small>Deine Crew sieht dein aktuelles Körpergewicht und den Verlauf in deinem Profil. Standardmäßig privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-sbw" aria-checked="${!!(S.profile && S.profile.share_bw)}" data-act="sharebw"></button></div>
+  ${S.crew ? `<div class="sw"><div><b id="sw-sbw">Körpergewicht in der Crew zeigen</b><small>Deine Crew sieht dein aktuelles Körpergewicht und den Verlauf in deinem Profil. Aus = nur du siehst es.</small></div><button class="tg" role="switch" aria-labelledby="sw-sbw" aria-checked="${!(S.profile && S.profile.share_bw === false)}" data-act="sharebw"></button></div>
   <button class="btn ghost wide" data-act="member" data-id="${esc(S.me)}">${ic('crew')}Mein Profil ansehen</button>` : ''}
   ${S.crew ? `<div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div><button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>` : `<button class="btn sec wide" data-act="crewsetup">Crew gründen oder beitreten</button>`}
   <h3 class="sh-h">Konto</h3>
@@ -945,7 +945,7 @@ function shMember() {
   // Körpergewicht
   const bw = (me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id)).slice().sort((a, b) => a.day < b.day ? -1 : 1), bwl = bw[bw.length - 1];
   const bw30 = bwl ? bw.filter(e => Date.parse(e.day) >= Date.parse(bwl.day) - 30 * DAY)[0] : null, bwd = bwl && bw30 && bw30 !== bwl ? num(bwl.kg) - num(bw30.kg) : null;
-  const showBw = bw.length && (me ? p.share_bw : true);
+  const showBw = bw.length && (me ? p.share_bw !== false : true);
   return `<div class="grab"></div>
   <div class="mp-head">${av(id, 84)}<h2 id="shT">${esc(p.name || nameOf(id))}${me ? ' <small>(du)</small>' : ''}</h2>
     <small class="muted">${S.crew && id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${S.crew ? ' · ' + esc(S.crew.name) : ''}${since ? ' · dabei seit ' + esc(since) : ''}</small>
@@ -968,15 +968,16 @@ function shMember() {
   ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
 }
 /* ===== Neuigkeiten ===== */
+const USED_BEFORE = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('gv-cache:')) } catch (e) { return false } })();
 const vNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 const DEMO_NEWS = [{ v: VERSION, d: todayStr(), demo: true, items: [{ i: 'plus', t: 'Beispiel: Neue Funktion', d: 'So sieht es aus, wenn nach einem Update etwas Neues dazukommt.' }, { i: 'bolt', t: 'Beispiel: Verbesserung', d: 'Kleine Verbesserungen und behobene Fehler stehen auch hier.' }] }];
 function newsSince(v) { return CHANGES.filter(c => vNum(c.v) > vNum(v)) }
 function checkNews() {
   if (!S.me || !S.loaded || needsCrew() || S.sheet || W || S.edit || (api && api.demo)) return;
   const seen = ls.get('gv-seen-v', null);
-  if (!seen) { ls.set('gv-seen-v', VERSION); return }
-  if (vNum(seen) >= vNum(VERSION)) return;
-  const list = newsSince(seen); ls.set('gv-seen-v', VERSION);
+  if (!seen && !USED_BEFORE) { ls.set('gv-seen-v', VERSION); return }
+  if (seen && vNum(seen) >= vNum(VERSION)) return;
+  const list = newsSince(seen || '2.3.0'); ls.set('gv-seen-v', VERSION);
   if (list.length) setTimeout(() => { if (!S.sheet) openSheet({ k: 'news', list, fresh: true }) }, 700);
 }
 const newsDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -1342,7 +1343,7 @@ document.addEventListener('click', async ev => {
     case 'crewname': openSheet({ k: 'crewname' }); break;
     case 'member': openSheet({ k: 'member', id }); break;
     case 'news': openSheet({ k: 'news' }); break;
-    case 'sharebw': { const v = !(S.profile && S.profile.share_bw); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
+    case 'sharebw': { const v = !!(S.profile && S.profile.share_bw === false); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
     case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;

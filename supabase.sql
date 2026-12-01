@@ -412,3 +412,8 @@ create policy bw_crew_read on public.body_weights for select to authenticated
 -- ============================================================
 -- select cron.schedule('gyvora-cron-cleanup', '17 * * * *',
 --   $$delete from cron.job_run_details where end_time < now() - interval '1 hour'$$);
+
+-- ============================================================
+-- Update 2.3.1: Körpergewicht standardmäßig für die Crew sichtbar (abschaltbar)
+-- ============================================================
+alter table public.profiles alter column share_bw set default true;
