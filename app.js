@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.1.1';
+const VERSION = '2.1.2';
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();
@@ -880,6 +880,12 @@ function shCrewName() {
   <form id="crewNameForm"><label for="cnm">Name der Crew</label><input id="cnm" name="name" minlength="2" maxlength="40" required value="${esc(S.crew.name)}" autocomplete="off"><p class="err" id="cnErr"></p>
   <button class="btn pri wide" style="margin-top:16px">Speichern</button></form>`;
 }
+function shNoSets() {
+  return `<div class="grab"></div><div class="abort"><span class="abort-i">${ic('close')}</span><h2 id="shT">Training abbrechen?</h2>
+  <p class="muted">Du hast noch keinen Satz abgehakt. Wenn du abbrichst, wird nichts gespeichert – weder bei dir noch im Crew-Feed.</p>
+  <button class="btn danger big" data-act="abort">Training abbrechen</button>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="closesheet">Weiter trainieren</button></div>`;
+}
 function shNewPw() { return `<div class="grab"></div><h2 id="shT">Neues Passwort</h2><p class="muted">Leg ein neues Passwort für dein Konto fest.</p><form id="pwForm"><label for="npw">Neues Passwort</label><input id="npw" name="pw" type="password" minlength="6" autocomplete="new-password" required><p class="err" id="pwErr"></p><button class="btn pri wide" style="margin-top:16px">Speichern</button></form>` }
 function shSum() {
   const { w, queued } = S.sheet, crs = S.sheet.crs || [], ex = arr(w.exercises), prs = arr(w.prs), reps = ex.reduce((a, e) => a + work(e.sets).reduce((b, s) => b + num(s.r), 0), 0), nm = first(S.profile?.name);
@@ -896,7 +902,7 @@ function shSum() {
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : '');
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
 }
 function openSheet(x) { S.sheet = x; renderSheet(); const sh = $('#sheet'); $('#panel').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))) }
@@ -1054,9 +1060,10 @@ function repsFeedback(e, j, s) {
   else if (dk === 0 && dr === 0) toast('Genauso viele wie letztes Mal.');
   else if (dk === 0) toast(`${-dr} weniger als letztes Mal – dranbleiben.`);
 }
+function cancelW() { W = null; S.arm = null; ls.set('gv-draft', null); restStop(); releaseWake(); liveClear(); S.animate = true; render() }
 async function finish() {
   const exs = W.ex.map(e => { const o = { n: e.n, sets: e.sets.filter(s => s.done).map(s => { const o = { kg: num(s.kg), r: num(s.r) }; if (s.w) o.w = true; if (s.d) o.d = true; return o }) }; if (e.ss) o.ss = true; return o }).filter(e => e.sets.length);
-  if (!exs.length) { toast('Hak mindestens einen Satz ab, bevor du speicherst.'); return }
+  if (!exs.length) { openSheet({ k: 'nosets' }); return }
   const prev = mine();
   const prs = exs.filter(e => { const b = bestOf(e); return b > 0 && prev.some(w => arr(w.exercises).some(x => low(x.n) === low(e.n))) && b > bestIn(e.n, prev) + .01 }).map(e => e.n);
   const cprev = S.crew ? WK().filter(x => crewIdsNow().includes(x.owner)) : [];
@@ -1184,7 +1191,8 @@ document.addEventListener('click', async ev => {
     case 'restm': RT.end = Math.max(Date.now() + 1000, RT.end - 15000); tickRest(); pushTimer(); break;
     case 'restp': RT.end = Math.max(RT.end, Date.now()) + 15000; RT.len += 15; RT.beeped = false; tickRest(); pushTimer(); break;
     case 'restskip': restStop(); break;
-    case 'cancel': if (armed('cancel')) { W = null; ls.set('gv-draft', null); restStop(); releaseWake(); liveClear(); S.animate = true; render() } break;
+    case 'cancel': if (armed('cancel')) cancelW(); break;
+    case 'abort': closeSheet(); cancelW(); toast('Training abgebrochen – es wurde nichts gespeichert.'); break;
     case 'finish': b.disabled = true; await finish(); b.disabled = false; break;
     case 'newplan': openEdit({ name: '', days: [{ name: 'Tag A', ex: [{ n: '', s: '3', r: '8-12', kg: '' }] }] }, true); break;
     case 'tpl': openEdit(TPL[id], true); break;

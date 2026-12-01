@@ -658,3 +658,10 @@ body.noreps .cr,body.noprev .cp{display:none}
 .crev-sum{font-size:14px;color:var(--mut);padding:10px 0 4px}
 .crev-sum b{color:var(--ink)}
 .bdg small{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;max-width:100%}
+
+/* 2.1.2: Training abbrechen */
+.abort{text-align:center;padding:6px 0 4px}
+.abort-i{width:64px;height:64px;margin:6px auto 14px;border-radius:22px;display:grid;place-items:center;background:rgba(232,32,46,.14);color:var(--red)}
+.abort-i svg{width:28px;height:28px}
+.abort h2{margin:0 0 6px}
+.abort p{margin:0 auto 18px;max-width:32ch}
