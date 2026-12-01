@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.1.2';
+const VERSION = '2.2.0';
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();
@@ -48,6 +48,7 @@ const IP = {
   crew: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.3 3.3 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
   dots: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
   swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  paste: '<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M9 9h6M9 13h3"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
@@ -67,11 +68,11 @@ const LOGO = (c = '', anim = false) => `<svg class="logo ${c}${anim ? ' anim' : 
 /* ===== Übungen ===== */
 const GROUPS = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Bauch'];
 const LIB = [
-  ['Bankdrücken', 'Brust'], ['Schrägbankdrücken', 'Brust'], ['Kurzhantel-Bankdrücken', 'Brust'], ['Butterfly', 'Brust'], ['Kabelzug-Flys', 'Brust'], ['Dips', 'Brust'], ['Liegestütze', 'Brust'],
+  ['Bankdrücken', 'Brust'], ['Schrägbankdrücken', 'Brust'], ['Kurzhantel-Bankdrücken', 'Brust'], ['Butterfly', 'Brust'], ['Kabelzug-Flys', 'Brust'], ['Dips', 'Brust'], ['Liegestütze', 'Brust'], ['Brustpresse', 'Brust'],
   ['Kreuzheben', 'Rücken'], ['Klimmzüge', 'Rücken'], ['Latzug', 'Rücken'], ['Rudern vorgebeugt', 'Rücken'], ['Kabelrudern', 'Rücken'], ['Kurzhantelrudern', 'Rücken'], ['T-Bar-Rudern', 'Rücken'], ['Hyperextensions', 'Rücken'],
   ['Schulterdrücken', 'Schultern'], ['Kurzhantel-Schulterdrücken', 'Schultern'], ['Seitheben', 'Schultern'], ['Face Pulls', 'Schultern'], ['Reverse Flys', 'Schultern'], ['Frontheben', 'Schultern'],
   ['Bizepscurls', 'Arme'], ['Hammercurls', 'Arme'], ['SZ-Curls', 'Arme'], ['Trizepsdrücken', 'Arme'], ['French Press', 'Arme'], ['Überkopf-Trizeps', 'Arme'],
-  ['Kniebeuge', 'Beine'], ['Frontkniebeuge', 'Beine'], ['Beinpresse', 'Beine'], ['Rumänisches Kreuzheben', 'Beine'], ['Ausfallschritte', 'Beine'], ['Bulgarian Split Squats', 'Beine'], ['Beinstrecker', 'Beine'], ['Beinbeuger', 'Beine'], ['Hip Thrust', 'Beine'], ['Wadenheben', 'Beine'],
+  ['Kniebeuge', 'Beine'], ['Frontkniebeuge', 'Beine'], ['Beinpresse', 'Beine'], ['Rumänisches Kreuzheben', 'Beine'], ['Ausfallschritte', 'Beine'], ['Bulgarian Split Squats', 'Beine'], ['Beinstrecker', 'Beine'], ['Beinbeuger', 'Beine'], ['Hip Thrust', 'Beine'], ['Wadenheben', 'Beine'], ['Goblet Squat', 'Beine'], ['Abduktoren-Maschine', 'Beine'], ['Kabel-Kickbacks', 'Beine'],
   ['Plank', 'Bauch'], ['Crunches', 'Bauch'], ['Beinheben hängend', 'Bauch'], ['Cable Crunch', 'Bauch'], ['Russian Twists', 'Bauch']
 ];
 function groupOf(n) {
@@ -86,32 +87,63 @@ function groupOf(n) {
 }
 const X = (n, s, r) => ({ n, s: String(s), r: String(r), kg: '' });
 const TPL = {
-  ppl: { name: 'Push / Pull / Beine', note: '3 Tage, gern 2× pro Woche', days: [
+  ppl: { name: 'Push / Pull / Beine', tag: 'Muskelaufbau', note: '3 Tage, gern 2× pro Woche', days: [
     { name: 'Push', ex: [X('Bankdrücken', 4, '6-8'), X('Schulterdrücken', 3, '8-10'), X('Schrägbankdrücken', 3, '8-12'), X('Seitheben', 3, '12-15'), X('Trizepsdrücken', 3, '10-12')] },
     { name: 'Pull', ex: [X('Kreuzheben', 3, '5'), X('Klimmzüge', 4, '6-10'), X('Rudern vorgebeugt', 3, '8-10'), X('Face Pulls', 3, '12-15'), X('Bizepscurls', 3, '10-12')] },
     { name: 'Beine', ex: [X('Kniebeuge', 4, '6-8'), X('Rumänisches Kreuzheben', 3, '8-10'), X('Beinpresse', 3, '10-12'), X('Beinbeuger', 3, '10-12'), X('Wadenheben', 4, '12-15')] }] },
-  ou: { name: 'Ober- / Unterkörper', note: '4 Tage pro Woche', days: [
+  ou: { name: 'Ober- / Unterkörper', tag: 'Muskelaufbau', note: '4 Tage pro Woche', days: [
     { name: 'Oberkörper A', ex: [X('Bankdrücken', 4, '6-8'), X('Rudern vorgebeugt', 4, '6-8'), X('Schulterdrücken', 3, '8-10'), X('Latzug', 3, '10-12'), X('Bizepscurls', 2, '10-12'), X('Trizepsdrücken', 2, '10-12')] },
     { name: 'Unterkörper A', ex: [X('Kniebeuge', 4, '5-7'), X('Rumänisches Kreuzheben', 3, '8-10'), X('Beinpresse', 3, '10-12'), X('Wadenheben', 4, '12-15'), X('Plank', 3, '45')] },
     { name: 'Oberkörper B', ex: [X('Schrägbankdrücken', 4, '8-10'), X('Klimmzüge', 4, '6-10'), X('Kurzhantel-Schulterdrücken', 3, '10-12'), X('Kabelrudern', 3, '10-12'), X('Seitheben', 3, '12-15'), X('Hammercurls', 2, '10-12')] },
     { name: 'Unterkörper B', ex: [X('Kreuzheben', 3, '4-6'), X('Bulgarian Split Squats', 3, '8-10'), X('Beinbeuger', 3, '10-12'), X('Hip Thrust', 3, '8-12'), X('Beinheben hängend', 3, '10-15')] }] },
-  gk: { name: 'Ganzkörper A/B', note: '3× pro Woche, abwechselnd', days: [
+  gk: { name: 'Ganzkörper A/B', tag: 'Allround', note: '3× pro Woche, abwechselnd', days: [
     { name: 'Ganzkörper A', ex: [X('Kniebeuge', 3, '5'), X('Bankdrücken', 3, '5'), X('Rudern vorgebeugt', 3, '8'), X('Plank', 3, '45')] },
-    { name: 'Ganzkörper B', ex: [X('Kreuzheben', 3, '5'), X('Schulterdrücken', 3, '6-8'), X('Klimmzüge', 3, '6-10'), X('Ausfallschritte', 3, '10')] }] }
+    { name: 'Ganzkörper B', ex: [X('Kreuzheben', 3, '5'), X('Schulterdrücken', 3, '6-8'), X('Klimmzüge', 3, '6-10'), X('Ausfallschritte', 3, '10')] }] },
+  anf: { name: 'Anfänger Ganzkörper', tag: 'Anfänger', note: '2–3× pro Woche, viel an Maschinen', days: [
+    { name: 'Ganzkörper A', ex: [X('Beinpresse', 3, '10-12'), X('Brustpresse', 3, '10-12'), X('Latzug', 3, '10-12'), X('Kurzhantel-Schulterdrücken', 3, '10-12'), X('Beinbeuger', 3, '10-12'), X('Plank', 3, '30')] },
+    { name: 'Ganzkörper B', ex: [X('Goblet Squat', 3, '10-12'), X('Kurzhantel-Bankdrücken', 3, '10-12'), X('Kabelrudern', 3, '10-12'), X('Seitheben', 3, '12-15'), X('Beinstrecker', 3, '12-15'), X('Crunches', 3, '12-15')] }] },
+  x55: { name: 'Kraft 5×5', tag: 'Kraft', note: '3× pro Woche, A/B abwechselnd', days: [
+    { name: 'Training A', ex: [X('Kniebeuge', 5, '5'), X('Bankdrücken', 5, '5'), X('Rudern vorgebeugt', 5, '5')] },
+    { name: 'Training B', ex: [X('Kniebeuge', 5, '5'), X('Schulterdrücken', 5, '5'), X('Kreuzheben', 1, '5')] }] },
+  phul: { name: 'PHUL', tag: 'Kraft + Masse', note: '4 Tage: 2× schwer, 2× Volumen', days: [
+    { name: 'Oberkörper Kraft', ex: [X('Bankdrücken', 4, '3-5'), X('Rudern vorgebeugt', 4, '3-5'), X('Schulterdrücken', 3, '5-8'), X('Klimmzüge', 3, '6-8'), X('SZ-Curls', 2, '6-10'), X('French Press', 2, '6-10')] },
+    { name: 'Unterkörper Kraft', ex: [X('Kniebeuge', 4, '3-5'), X('Kreuzheben', 3, '3-5'), X('Beinpresse', 3, '10-12'), X('Beinbeuger', 3, '6-10'), X('Wadenheben', 4, '6-10')] },
+    { name: 'Oberkörper Volumen', ex: [X('Schrägbankdrücken', 4, '8-12'), X('Butterfly', 3, '12-15'), X('Kabelrudern', 4, '8-12'), X('Latzug', 3, '10-12'), X('Seitheben', 3, '12-15'), X('Hammercurls', 3, '10-12'), X('Trizepsdrücken', 3, '10-12')] },
+    { name: 'Unterkörper Volumen', ex: [X('Frontkniebeuge', 3, '8-12'), X('Bulgarian Split Squats', 3, '10-12'), X('Beinstrecker', 3, '12-15'), X('Beinbeuger', 3, '12-15'), X('Hip Thrust', 3, '10-12'), X('Wadenheben', 4, '12-15')] }] },
+  bro: { name: 'Split (5 Tage)', tag: 'Muskelaufbau', note: '5× pro Woche, jeder Muskel 1× richtig', days: [
+    { name: 'Brust', ex: [X('Bankdrücken', 4, '6-8'), X('Schrägbankdrücken', 3, '8-10'), X('Kurzhantel-Bankdrücken', 3, '8-12'), X('Butterfly', 3, '12-15'), X('Dips', 3, '8-12')] },
+    { name: 'Rücken', ex: [X('Kreuzheben', 3, '5'), X('Klimmzüge', 4, '6-10'), X('Rudern vorgebeugt', 3, '8-10'), X('Latzug', 3, '10-12'), X('Kabelrudern', 3, '10-12')] },
+    { name: 'Schultern', ex: [X('Schulterdrücken', 4, '6-8'), X('Seitheben', 4, '12-15'), X('Frontheben', 3, '10-12'), X('Reverse Flys', 3, '12-15'), X('Face Pulls', 3, '12-15')] },
+    { name: 'Beine', ex: [X('Kniebeuge', 4, '6-8'), X('Beinpresse', 3, '10-12'), X('Rumänisches Kreuzheben', 3, '8-10'), X('Beinstrecker', 3, '12-15'), X('Beinbeuger', 3, '10-12'), X('Wadenheben', 4, '12-15')] },
+    { name: 'Arme', ex: [{ ...X('SZ-Curls', 3, '8-10'), ss: true }, X('French Press', 3, '8-10'), { ...X('Hammercurls', 3, '10-12'), ss: true }, X('Trizepsdrücken', 3, '10-12'), { ...X('Bizepscurls', 3, '12-15'), ss: true }, X('Überkopf-Trizeps', 3, '12-15')] }] },
+  arnold: { name: 'Arnold-Split', tag: 'Fortgeschritten', note: '3 Tage, 2× pro Woche = 6 Tage', days: [
+    { name: 'Brust & Rücken', ex: [{ ...X('Bankdrücken', 4, '6-8'), ss: true }, X('Klimmzüge', 4, '6-10'), X('Schrägbankdrücken', 3, '8-10'), X('Rudern vorgebeugt', 3, '8-10'), X('Butterfly', 3, '12-15'), X('Latzug', 3, '10-12')] },
+    { name: 'Schultern & Arme', ex: [X('Schulterdrücken', 4, '6-8'), X('Seitheben', 4, '12-15'), X('Reverse Flys', 3, '12-15'), { ...X('SZ-Curls', 3, '8-10'), ss: true }, X('French Press', 3, '8-10'), { ...X('Hammercurls', 3, '10-12'), ss: true }, X('Überkopf-Trizeps', 3, '10-12')] },
+    { name: 'Beine', ex: [X('Kniebeuge', 4, '6-8'), X('Rumänisches Kreuzheben', 3, '8-10'), X('Beinpresse', 3, '10-12'), X('Beinbeuger', 3, '10-12'), X('Wadenheben', 4, '12-15'), X('Beinheben hängend', 3, '10-15')] }] },
+  glute: { name: 'Beine & Po', tag: 'Unterkörper', note: '3× pro Woche, Fokus Unterkörper', days: [
+    { name: 'Unterkörper A', ex: [X('Hip Thrust', 4, '8-10'), X('Kniebeuge', 3, '8-10'), X('Rumänisches Kreuzheben', 3, '8-10'), X('Bulgarian Split Squats', 3, '10-12'), X('Abduktoren-Maschine', 3, '15-20')] },
+    { name: 'Oberkörper', ex: [X('Latzug', 3, '10-12'), X('Kurzhantel-Bankdrücken', 3, '8-12'), X('Kabelrudern', 3, '10-12'), X('Kurzhantel-Schulterdrücken', 3, '10-12'), X('Seitheben', 3, '12-15'), X('Crunches', 3, '12-15')] },
+    { name: 'Unterkörper B', ex: [X('Beinpresse', 4, '10-12'), X('Ausfallschritte', 3, '10-12'), X('Beinbeuger', 3, '10-12'), X('Hip Thrust', 3, '12-15'), X('Kabel-Kickbacks', 3, '12-15'), X('Wadenheben', 3, '12-15')] }] },
+  home: { name: 'Zuhause mit Kurzhanteln', tag: 'Zuhause', note: '3× pro Woche, nur Kurzhanteln + Bank', days: [
+    { name: 'Ganzkörper A', ex: [X('Goblet Squat', 4, '10-12'), X('Kurzhantel-Bankdrücken', 4, '8-12'), X('Kurzhantelrudern', 4, '8-12'), X('Kurzhantel-Schulterdrücken', 3, '10-12'), X('Hammercurls', 3, '10-12'), X('Plank', 3, '45')] },
+    { name: 'Ganzkörper B', ex: [X('Rumänisches Kreuzheben', 3, '10-12'), X('Bulgarian Split Squats', 3, '10-12'), X('Liegestütze', 3, '10-20'), X('Kurzhantelrudern', 3, '10-12'), X('Seitheben', 3, '12-15'), X('Überkopf-Trizeps', 3, '10-12')] }] }
 };
 
 /* ===== Einstellungen & Zustand ===== */
-const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
+const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', accent: 'red', propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
+const ACCENTS = [['red', 'Rot', '#e8202e', '#ff4651'], ['orange', 'Orange', '#ee5a17', '#ff7f3f'], ['amber', 'Bernstein', '#d97706', '#f59e0b'], ['green', 'Grün', '#16a34a', '#22c55e'], ['teal', 'Türkis', '#0d9488', '#14b8a6'], ['blue', 'Blau', '#2563eb', '#4f86ff'], ['violet', 'Lila', '#8b3ff0', '#a466ff'], ['pink', 'Pink', '#e3266f', '#ff4d8f']];
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function applyTheme() {
   const r = document.documentElement;
   if (P.theme === 'system') r.removeAttribute('data-theme'); else r.dataset.theme = P.theme;
+  if (!P.accent || P.accent === 'red' || !ACCENTS.some(a => a[0] === P.accent)) r.removeAttribute('data-accent'); else r.dataset.accent = P.accent;
   document.body.classList.toggle('noreps', !P.reps);
   document.body.classList.toggle('noprev', !P.prev);
 }
 const saveP = () => { ls.set('gv-prefs', P); applyTheme() };
 
 const S = {
-  view: 'home', me: null, email: '', profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [],
+  view: 'home', me: null, email: '', profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], bwCrew: [],
   loaded: false, offline: false, fatal: '', edit: null, pick: null, sheet: null, arm: null, exSel: '', authMode: 'login',
   authMsg: '', afEmail: '', animate: true, lbMode: 'n', pq: '', pg: 'Alle', openH: new Set(), tmpColor: null,
   skipCrew: ls.get('gv-skipcrew', false), notes: {}, live: []
@@ -125,11 +157,13 @@ const outbox = () => ls.get('gv-outbox', []);
 function WK() { const ob = outbox().filter(w => w.owner === S.me && !S.workouts.some(x => x.id === w.id)); return [...ob, ...S.workouts].sort((a, b) => ts(b) - ts(a)) }
 const mine = () => WK().filter(w => w.owner === S.me);
 const prof = id => S.members.find(p => p.id === id);
-const PAL = ['#e8202e', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
-function colorOf(id) { const p = id === S.me ? S.profile : prof(id); if (p && /^#[0-9a-f]{6}$/i.test(p.color || '')) return p.color; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length] }
+const PAL0 = ['#e8202e', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+const PAL = ['#e8202e', '#9f1239', '#f43f5e', '#ec4899', '#d946ef', '#a855f7', '#8b5cf6', '#6366f1', '#1e3a8a', '#3b82f6', '#0ea5e9', '#06b6d4', '#14b8a6', '#10b981', '#065f46', '#22c55e', '#84cc16', '#eab308', '#f59e0b', '#f97316', '#a16207', '#78716c', '#64748b', '#e5e7eb'];
+const lightCol = c => { const n = parseInt(String(c).slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) > 175 };
+function colorOf(id) { const p = id === S.me ? S.profile : prof(id); if (p && /^#[0-9a-f]{6}$/i.test(p.color || '')) return p.color; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL0[h % PAL0.length] }
 const nameOf = id => id === S.me ? (S.profile?.name || 'Du') : (prof(id)?.name || 'Jemand');
 const first = n => String(n || '').trim().split(/\s+/)[0] || '';
-const av = (id, sz = 36, col) => `<span class="av" style="--c:${col || colorOf(id)};--s:${sz}px" aria-hidden="true">${esc((nameOf(id)[0] || '?').toUpperCase())}</span>`;
+const av = (id, sz = 36, col) => { col = col || colorOf(id); return `<span class="av${lightCol(col) ? ' lt' : ''}" style="--c:${col};--s:${sz}px" aria-hidden="true">${esc((nameOf(id)[0] || '?').toUpperCase())}</span>` };
 function weekStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime() }
 const dayFmt = t => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
@@ -180,7 +214,7 @@ function confetti(n = 120) {
   if (RM.matches) return;
   const c = $('#confetti'), x = c.getContext('2d'), dpr = devicePixelRatio || 1, Wd = innerWidth, H = innerHeight;
   c.width = Wd * dpr; c.height = H * dpr; x.scale(dpr, dpr); c.classList.add('on');
-  const cols = ['#e8202e', '#ff5a63', '#ffffff', '#f5a524', '#8f8f98'];
+  const cols = [cssVar('--red') || '#e8202e', cssVar('--red2') || '#ff4651', '#ffffff', '#f5a524', '#8f8f98'];
   const ps = Array.from({ length: n }, () => ({ x: Wd / 2 + (Math.random() - .5) * 120, y: H * .32, vx: (Math.random() - .5) * 13, vy: -Math.random() * 14 - 4, s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.random() * cols.length | 0] }));
   const t0 = performance.now();
   (function f(t) {
@@ -227,7 +261,7 @@ function makeLocal() {
   const inCrew = id => { const p = meP(), o = D.profiles.find(x => x.id === id); return id === me || (p.crew_id && o && o.crew_id === p.crew_id) };
   return {
     demo: true, me,
-    async load() { const p = meP(); if (!D.live) D.live = []; if (!D.notes) D.notes = {}; D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, bw: D.bw })) },
+    async load() { const p = meP(); if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw) })) },
     async savePlan(p) { up(D.plans, p); sv() },
     async deletePlan(id) { D.plans = D.plans.filter(x => x.id !== id); sv() },
     async saveWorkout(w) { up(D.workouts, w); D.workouts.sort((a, b) => ts(b) - ts(a)); sv() },
@@ -241,6 +275,8 @@ function makeLocal() {
     async leaveCrew() { meP().crew_id = null; sv() },
     async kick(id) { const p = D.profiles.find(x => x.id === id); if (p) p.crew_id = null; sv() },
     async renameCrew(n) { D.crew.name = n; sv(); return n },
+    async sharePlan(p) { if (!D.shares) D.shares = {}; const f = Object.keys(D.shares).find(k => JSON.stringify(D.shares[k]) === JSON.stringify(p)); if (f) return f; const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join(''); D.shares[c] = p; sv(); return c },
+    async getSharedPlan(c) { const p = D.shares && D.shares[String(c).toUpperCase()]; if (!p) throw new Error('Plan-Code ungültig'); return JSON.parse(JSON.stringify(p)) },
     async newCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; D.crew.code = Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join(''); sv(); return D.crew.code },
     async loadLive() { return JSON.parse(JSON.stringify((D.live || []).filter(l => inCrew(l.owner)))) },
     async pushLive(data) { D.live = (D.live || []).filter(l => l.owner !== me); D.live.push({ owner: me, data, updated_at: new Date().toISOString() }); sv() },
@@ -280,7 +316,7 @@ async function makeSupa() {
       let crew = null;
       if (profile && profile.crew_id) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data }
       const notes = {}; for (const n of rs[5].data) notes[low(n.name)] = n.note;
-      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data, notes, live: rs[6].data };
+      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data };
     },
     async savePlan(p) { chk(await sb.from('plans').upsert(p)) },
     async deletePlan(id) { chk(await sb.from('plans').delete().eq('id', id)) },
@@ -296,6 +332,8 @@ async function makeSupa() {
     async kick(id) { chk(await sb.rpc('kick_member', { p_user: id })) },
     async newCode() { return chk(await sb.rpc('regenerate_crew_code')) },
     async renameCrew(n) { return chk(await sb.rpc('rename_crew', { p_name: n })) },
+    async sharePlan(p) { return chk(await sb.rpc('share_plan', { p_plan: p })) },
+    async getSharedPlan(c) { return chk(await sb.rpc('get_shared_plan', { p_code: c })) },
     async loadLive() { return chk(await sb.from('live_sessions').select('*')) },
     async vapidKey() { const r = await fetch(CFG.supabaseUrl + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'vapid' }) }); const j = await r.json(); if (!j.publicKey) throw new Error('Server-Schlüssel nicht erreichbar'); return j.publicKey },
     async savePushSub(sub) { chk(await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, owner: S.me, sub })) },
@@ -523,17 +561,17 @@ function exCard(e, i) {
 
 function planCard(p) {
   const ds = arr(p.days), nEx = ds.reduce((a, d) => a + arr(d.ex).length, 0);
-  return `<article class="card plan"><div class="plan-h"><div><h3>${esc(p.name)}</h3><p class="muted">${ds.length} ${ds.length === 1 ? 'Tag' : 'Tage'} · ${nEx} Übungen${p.note ? ' · ' + esc(p.note) : ''}</p></div><button class="btn icon sm ghost" data-act="editplan" data-id="${esc(p.id)}" aria-label="Plan bearbeiten">${ic('edit')}</button></div>
+  return `<article class="card plan"><div class="plan-h"><div><h3>${esc(p.name)}</h3><p class="muted">${ds.length} ${ds.length === 1 ? 'Tag' : 'Tage'} · ${nEx} Übungen${p.note ? ' · ' + esc(p.note) : ''}</p></div><button class="btn icon sm ghost" data-act="shareplan" data-id="${esc(p.id)}" aria-label="Plan teilen">${ic('share')}</button><button class="btn icon sm ghost" data-act="editplan" data-id="${esc(p.id)}" aria-label="Plan bearbeiten">${ic('edit')}</button></div>
   <div class="days">${ds.map((d, i) => `<button class="dayrow" data-act="startplan" data-id="${esc(p.id)}|${i}" aria-label="${esc(d.name)} starten"><span><b>${esc(d.name)}</b><small>${arr(d.ex).map(x => esc(x.n)).join(' · ') || 'Keine Übungen'}</small></span><i class="go">${ic('play')}</i></button>`).join('')}</div>
   <div class="plan-f"><button class="btn sm ${S.arm === 'p' + p.id ? 'danger' : 'ghost'}" data-act="delplan" data-id="${esc(p.id)}">${ic('trash')}${S.arm === 'p' + p.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></article>`;
 }
 function vPlans() {
   if (S.edit) return vEdit();
   const my = S.plans.filter(p => p.owner === S.me), oth = S.plans.filter(p => p.owner !== S.me);
-  return `<div class="vh"><h1 class="vt">Pläne</h1><button class="btn pri sm" data-act="newplan">${ic('plus')}Neuer Plan</button></div>
+  return `<div class="vh"><h1 class="vt">Pläne</h1><div class="vh-b"><button class="btn sec sm" data-act="import">${ic('paste')}Einfügen</button><button class="btn pri sm" data-act="newplan">${ic('plus')}Neu</button></div></div>
   ${my.map(planCard).join('') || `<div class="card empty">${LOGO()}<h3>Noch kein eigener Plan</h3><p class="muted">Bau dir deinen Plan selbst oder nimm unten eine Vorlage.</p></div>`}
   <div class="sec-h"><h3>Vorlagen</h3></div>
-  <div class="tpls">${Object.entries(TPL).map(([k, t]) => `<article class="tpl"><b>${esc(t.name)}</b><small>${esc(t.note)}</small><p>${t.days.map(d => esc(d.name)).join(' · ')}</p><button class="btn sm sec" data-act="tpl" data-id="${k}">Übernehmen</button></article>`).join('')}</div>
+  <div class="tpls">${Object.entries(TPL).map(([k, t]) => `<article class="tpl">${t.tag ? `<span class="tpl-tag">${esc(t.tag)}</span>` : ''}<b>${esc(t.name)}</b><small>${esc(t.note)}</small><p>${t.days.map(d => esc(d.name)).join(' · ')}</p><div class="tpl-f"><span class="muted small">${t.days.reduce((a, d) => a + d.ex.length, 0)} Übungen</span><button class="btn sm sec" data-act="tpl" data-id="${k}">Übernehmen</button></div></article>`).join('')}</div>
   ${oth.length ? `<div class="sec-h"><h3>Pläne der Crew</h3></div>${oth.map(p => `<article class="card plan"><div class="plan-h">${av(p.owner, 38)}<div><h3>${esc(p.name)}</h3><p class="muted">von ${esc(nameOf(p.owner))} · ${arr(p.days).length} Tage</p></div></div><p class="plan-days">${arr(p.days).map(d => `<b>${esc(d.name)}:</b> ${arr(d.ex).map(x => esc(x.n)).join(', ')}`).join('<br>')}</p><button class="btn sm sec" data-act="copyplan" data-id="${esc(p.id)}">${ic('copy')}In meine Pläne kopieren</button></article>`).join('')}` : ''}`;
 }
 function vEdit() {
@@ -744,7 +782,7 @@ function crewReview(ids) {
 function feedCard(w) {
   const own = w.owner === S.me, ks = S.kudos.filter(k => k.workout_id === w.id), on = ks.some(k => k.user_id === S.me), ex = arr(w.exercises), prs = arr(w.prs);
   const pend = outbox().some(o => o.id === w.id), cr = CREV[w.id] || [];
-  return `<article class="card feed"><div class="fhead">${av(w.owner, 42)}<div><b>${esc(nameOf(w.owner))}</b><small>${esc(ago(ts(w)))}${pend ? ' · wartet auf Upload' : ''}</small></div>${cr.length ? `<span class="pr">${ic('crown')}Crew-Rekord</span>` : prs.length ? `<span class="pr">${ic('trophy')}${prs.length} ${prs.length === 1 ? 'Rekord' : 'Rekorde'}</span>` : ''}</div>
+  return `<article class="card feed"><div class="fhead"><button class="fwho" data-act="member" data-id="${esc(w.owner)}" aria-label="Profil von ${esc(nameOf(w.owner))}">${av(w.owner, 42)}</button><div><b class="fname" data-act="member" data-id="${esc(w.owner)}">${esc(nameOf(w.owner))}</b><small>${esc(ago(ts(w)))}${pend ? ' · wartet auf Upload' : ''}</small></div>${cr.length ? `<span class="pr">${ic('crown')}Crew-Rekord</span>` : prs.length ? `<span class="pr">${ic('trophy')}${prs.length} ${prs.length === 1 ? 'Rekord' : 'Rekorde'}</span>` : ''}</div>
   <h4 class="ftitle">${esc(wTitle(w))}</h4>
   ${(BADGEV[w.id] || []).length ? `<div class="bline">${BADGEV[w.id].map(b => `<p>${bHex(b, 'xs')}<span>Neues Abzeichen: <b>${esc(b.n)}</b></span></p>`).join('')}</div>` : ''}
   ${cr.length ? `<div class="crline">${cr.map(c => `<p>${ic('crown')}<span><b>${esc(c.n)}</b> · ${fmt(c.kg)} kg${c.prev !== w.owner ? ' – vorher ' + esc(first(nameOf(c.prev))) : ''}</span></p>`).join('')}</div>` : ''}
@@ -767,9 +805,9 @@ function vCrew() {
     <div class="code"><div><small>Einladungscode</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
     ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}</section>
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
-  <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'} · ${earned(badgeState(id, cm)).length} Abzeichen</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich entfernen?' : 'Entfernen'}</button>` : ''}</div>`).join('')}</div>
+  <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'} · ${earned(badgeState(id, cm)).length} Abzeichen</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
   <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
-  <div class="card lbc">${rows.map((r, k) => `<div class="lb"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.st ? r.st + (r.st === 1 ? ' Woche' : ' Wochen') + ' Serie' : 'keine Serie'}</small></span></div>`).join('')}</div>
+  <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.st ? r.st + (r.st === 1 ? ' Woche' : ' Wochen') + ' Serie' : 'keine Serie'}</small></span></div>`).join('')}</div>
   <div class="sec-h"><h3>Crew-Rekorde</h3><div class="seg mini"><button data-act="recmode" data-id="kg" aria-pressed="${rmode === 'kg'}">Gewicht</button><button data-act="recmode" data-id="e1" aria-pressed="${rmode === 'e1'}">1RM</button></div></div>
   ${board.length ? `<p class="muted small rec-sum">Du hältst <b>${held}</b> von ${board.length} ${board.length === 1 ? 'Rekord' : 'Rekorden'}. Tipp auf eine Übung für die Rangliste.</p>
   <div class="card crecs">${show.map(b => recRow(b, rmode)).join('')}${board.length > 8 ? `<button class="btn ghost wide sm" data-act="recall">${S.recAll ? 'Weniger anzeigen' : `Alle ${board.length} Übungen anzeigen`}</button>` : ''}</div>` : '<p class="muted">Sobald jemand mit Gewicht trainiert, erscheinen hier die Bestwerte pro Übung.</p>'}
@@ -799,7 +837,10 @@ function shMe() {
   <span class="lbl">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${s < 120 ? s + ' s' : fmt(s / 60) + ' min'}</button>`).join('')}</div>
   <span class="lbl">Steigerung, wenn du das Wiederholungsziel schaffst</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>
   <h3 class="sh-h">Darstellung</h3><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
+  <span class="lbl">Akzentfarbe <small class="muted">· ${esc((ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1])}</small></span><div class="acc-row">${ACCENTS.map(([k, l, c1, c2]) => `<button class="acc" style="--a1:${c1};--a2:${c2}" data-act="accent" data-id="${k}" aria-label="Akzentfarbe ${l}" aria-pressed="${(P.accent || 'red') === k}"></button>`).join('')}</div>
   <h3 class="sh-h">Crew</h3>
+  ${S.crew ? `<div class="sw"><div><b id="sw-sbw">Körpergewicht in der Crew zeigen</b><small>Deine Crew sieht dein aktuelles Körpergewicht und den Verlauf in deinem Profil. Standardmäßig privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-sbw" aria-checked="${!!(S.profile && S.profile.share_bw)}" data-act="sharebw"></button></div>
+  <button class="btn ghost wide" data-act="member" data-id="${esc(S.me)}">${ic('crew')}Mein Profil ansehen</button>` : ''}
   ${S.crew ? `<div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div><button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>` : `<button class="btn sec wide" data-act="crewsetup">Crew gründen oder beitreten</button>`}
   <h3 class="sh-h">Konto</h3>
   ${api && api.demo ? `<button class="btn wide ${S.arm === 'reset' ? 'danger' : 'sec'}" data-act="resetdemo">${S.arm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Demo-Daten zurücksetzen'}</button>` : `<button class="btn sec wide" data-act="logout">${ic('logout')}Abmelden</button>`}
@@ -880,6 +921,45 @@ function shCrewName() {
   <form id="crewNameForm"><label for="cnm">Name der Crew</label><input id="cnm" name="name" minlength="2" maxlength="40" required value="${esc(S.crew.name)}" autocomplete="off"><p class="err" id="cnErr"></p>
   <button class="btn pri wide" style="margin-top:16px">Speichern</button></form>`;
 }
+function shMember() {
+  const id = S.sheet.id, p = id === S.me ? S.profile : prof(id);
+  if (!p) return `<div class="grab"></div><h2 id="shT">Profil</h2><p class="muted">Diese Person ist nicht mehr in deiner Crew.</p>`;
+  const ws = WK().filter(w => w.owner === id).sort((a, b) => ts(b) - ts(a)), me = id === S.me, ids = S.crew ? crewIdsNow() : [S.me];
+  const all = mStats(ws), now = Date.now(), month = mStats(ws.filter(w => mKey(ts(w)) === mKey(now)));
+  const cm = crownMap(ids), st = badgeState(id, cm), bs = earned(st), lv = arr(S.live).find(l => l.owner === id && !me && now - Date.parse(l.updated_at) < LIVE_MAX);
+  const avgDur = all.n ? Math.round(all.dur / all.n) : 0, since = p.created_at ? new Date(p.created_at).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : '';
+  // Bestleistungen (schwerster Satz je Übung)
+  const best = {}; for (const w of ws) for (const e of arr(w.exercises)) for (const x of work(e.sets)) { const kg = num(x.kg), r = num(x.r); if (kg <= 0 || r <= 0) continue; const k = low(e.n), c = best[k]; if (!c || kg > c.kg || (kg === c.kg && r > c.r)) best[k] = { n: e.n, kg, r, t: ts(w) } }
+  const board = S.crew ? crewBoard(ids, 'kg') : [], held = new Set(board.filter(b => b.rank[0].id === id).map(b => low(b.n)));
+  const top = Object.values(best).sort((a, b) => b.kg - a.kg).slice(0, 6);
+  // Muskelgruppen (30 Tage)
+  const g = {}; let gs = 0; for (const w of ws.filter(w => now - ts(w) < 30 * DAY)) for (const e of arr(w.exercises)) { const n = work(e.sets).length; if (!n) continue; const k = groupOf(e.n); g[k] = (g[k] || 0) + n; gs += n }
+  const gl = Object.entries(g).sort((a, b) => b[1] - a[1]);
+  // Körpergewicht
+  const bw = (me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id)).slice().sort((a, b) => a.day < b.day ? -1 : 1), bwl = bw[bw.length - 1];
+  const bw30 = bwl ? bw.filter(e => Date.parse(e.day) >= Date.parse(bwl.day) - 30 * DAY)[0] : null, bwd = bwl && bw30 && bw30 !== bwl ? num(bwl.kg) - num(bw30.kg) : null;
+  const showBw = bw.length && (me ? p.share_bw : true);
+  return `<div class="grab"></div>
+  <div class="mp-head">${av(id, 84)}<h2 id="shT">${esc(p.name || nameOf(id))}${me ? ' <small>(du)</small>' : ''}</h2>
+    <small class="muted">${S.crew && id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${S.crew ? ' · ' + esc(S.crew.name) : ''}${since ? ' · dabei seit ' + esc(since) : ''}</small>
+    ${lv ? `<button class="livepill" data-act="partner" data-id="${esc(id)}"><span class="livedot"></span>Trainiert gerade · ${esc(lv.data && lv.data.title || 'Training')}</button>` : ''}
+    ${me ? `<p class="mp-note">So sehen dich die anderen in der Crew.</p>` : ''}</div>
+  <div class="rv-grid mp-grid">
+    <div><b>${all.n}</b><span>Trainings</span></div>
+    <div><b>${streak(ws)}</b><span>${streak(ws) === 1 ? 'Woche' : 'Wochen'} Serie</span></div>
+    <div><b>${fmt(all.vol / 1000, all.vol >= 100000 ? 0 : 1)}</b><span>Tonnen bewegt</span></div>
+    <div><b>${month.n}</b><span>diesen Monat</span></div>
+    <div><b>${avgDur}</b><span>Ø Minuten</span></div>
+    <div><b>${bs.length}</b><span>Abzeichen</span></div></div>
+  ${all.fav ? `<div class="mp-fav">${ic('flame')}<p>Lieblingsübung: <b>${esc(all.fav)}</b> · ${all.favSets} Sätze${held.size ? ` · hält <b>${held.size}</b> ${held.size === 1 ? 'Crew-Rekord' : 'Crew-Rekorde'}` : ''}</p></div>` : ''}
+  ${top.length ? `<h3 class="sh-h">Bestleistungen</h3><div class="mp-list">${top.map(b => `<div class="mp-row">${held.has(low(b.n)) ? `<span class="ti crown">${ic('crown')}</span>` : `<span class="ti">${ic('trophy')}</span>`}<div><b>${esc(b.n)}</b><small>${esc(dayFmt(b.t))}</small></div><span class="mp-v">${fmt(b.kg)} kg<small>× ${fmt(b.r, 0)}</small></span></div>`).join('')}</div>` : ''}
+  ${gl.length ? `<h3 class="sh-h">Muskelgruppen <small class="muted">· 30 Tage</small></h3><div class="mp-bars">${gl.map(([k, n]) => `<div class="mp-bar"><span>${esc(k)}</span><div class="tr"><i style="width:${Math.max(4, n / gl[0][1] * 100)}%"></i></div><b>${n}</b></div>`).join('')}</div>` : ''}
+  ${showBw ? `<h3 class="sh-h">Körpergewicht</h3><div class="mp-bw"><div><b>${fmt(num(bwl.kg))} kg</b><small>${bwd === null ? esc(dayFmt(Date.parse(bwl.day))) : `${bwd > 0 ? '+' : bwd < 0 ? '−' : '±'}${fmt(Math.abs(bwd))} kg in 30 Tagen`}</small></div><svg id="mpbw" class="mp-spark" aria-hidden="true"></svg></div>`
+      : me ? `<div class="mp-fav muted-n">${ic('info')}<p>Dein Körpergewicht ist privat. Wenn du willst, gibst du es im Menü unter „Crew“ für deine Crew frei.</p></div>` : ''}
+  ${bs.length ? `<h3 class="sh-h">Abzeichen <small class="muted">· ${bs.length} von ${BADGES.length}</small></h3><div class="mp-badges">${bs.map(b => `<span title="${esc(b.n)}">${bHex(b, 'on sm')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
+  ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}
+  ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
+}
 function shNoSets() {
   return `<div class="grab"></div><div class="abort"><span class="abort-i">${ic('close')}</span><h2 id="shT">Training abbrechen?</h2>
   <p class="muted">Du hast noch keinen Satz abgehakt. Wenn du abbrichst, wird nichts gespeichert – weder bei dir noch im Crew-Feed.</p>
@@ -902,7 +982,8 @@ function shSum() {
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : '');
+  if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
 }
 function openSheet(x) { S.sheet = x; renderSheet(); const sh = $('#sheet'); $('#panel').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))) }
@@ -917,8 +998,8 @@ function appbarUpdate() {
   s.lastElementChild.textContent = api && api.demo ? 'Demo' : S.offline ? 'Offline' : ob ? 'Upload ausstehend' : 'Live';
 }
 function keepX(root, fn) {
-  const xs = [...root.querySelectorAll('.chips,.livechips')].map(c => c.scrollLeft); fn();
-  root.querySelectorAll('.chips,.livechips').forEach((c, i) => { if (xs[i]) c.scrollLeft = xs[i] });
+  const xs = [...root.querySelectorAll('.chips,.livechips,.tpls')].map(c => c.scrollLeft); fn();
+  root.querySelectorAll('.chips,.livechips,.tpls').forEach((c, i) => { if (xs[i]) c.scrollLeft = xs[i] });
 }
 function render() {
   const bare = !!S.fatal || !S.me || !S.loaded || needsCrew();
@@ -935,7 +1016,7 @@ function render() {
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   appbarUpdate();
   chartRO.disconnect(); ['chart', 'bwchart'].forEach(id => { const s = $('#' + id); if (s) chartRO.observe(s) }); drawCharts();
-  tickClock(); tickRest();
+  tickClock(); tickRest(); checkPendingPlan();
 }
 
 /* ===== Diagramme ===== */
@@ -948,7 +1029,7 @@ function drawLine(svg, pts, unit, small) {
   const pad = (hi - lo) * .15; lo -= pad; hi += pad; if (!small) lo = Math.max(0, lo);
   const x = i => pts.length === 1 ? L + (Wd - L - R) / 2 : L + i * (Wd - L - R) / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const gid = 'g-' + svg.id, line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join('');
-  let g = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#e8202e;stop-opacity:.35"/><stop offset="1" style="stop-color:#e8202e;stop-opacity:0"/></linearGradient></defs>`;
+  let g = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--red);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--red);stop-opacity:0"/></linearGradient></defs>`;
   if (!small) for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3; g += `<line class="gl" x1="${L}" x2="${Wd - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(Math.round(v), 0)}</text>` }
   if (pts.length > 1) g += `<path d="${line}L${x(pts.length - 1).toFixed(1)} ${H - B}L${x(0).toFixed(1)} ${H - B}Z" fill="url(#${gid})"/>`;
   g += `<path class="ln" d="${line}" pathLength="100"/>`;
@@ -1094,6 +1175,82 @@ function cleanPlan(E) {
     days: E.days.map((d, i) => ({ name: d.name.trim() || 'Tag ' + (i + 1), ex: d.ex.filter(x => x.n.trim()).map((x, k, a) => { const o = { n: x.n.trim(), s: String(x.s || '3').trim(), r: String(x.r || '').trim(), kg: String(x.kg || '').trim() }; if (x.ss && k < a.length - 1) o.ss = true; return o }) })) };
 }
 
+/* ===== Pläne teilen & einfügen ===== */
+const APP_URL = () => location.origin + location.pathname;
+function sharePlanObj(p) { return { name: String(p.name || 'Plan'), note: p.note || null, days: arr(p.days).map(d => ({ name: String(d.name || ''), ex: arr(d.ex).map((x, k, a) => { const o = { n: String(x.n || ''), s: String(x.s || '3'), r: String(x.r || ''), kg: '' }; if (x.ss && k < a.length - 1) o.ss = true; return o }) })) } }
+function planToText(p) {
+  return arr(p.days).map(d => [d.name, ...arr(d.ex).map((x, k, a) => `${k && a[k - 1].ss ? '+ ' : ''}${x.n} ${x.s || 3}x${x.r || '8-12'}`)].join('\n')).join('\n\n');
+}
+const P_CORE = /(\d{1,2})\s*(?:[x×*]|sätze?\s*(?:à|a|x|zu|mit|je|von)?|sets?\s*(?:of|x|à)?)\s*(\d{1,3}(?:\s*[-–—/]\s*\d{1,3})?)\s*(?:wdh\.?|wiederholungen|reps?|sek\.?|sekunden|sec|s)?(?![a-zäöüß0-9])/i;
+const P_SETS = /(\d{1,2})\s*(?:sätze|sets)(?![a-zäöüß])/i;
+function parsePlanText(t) {
+  const out = { name: '', note: '', days: [] }; let cur = null, title = true;
+  const isLib = n => LIB.some(x => low(x[0]) === low(n));
+  const clean = n => n.replace(/\(\s*\)/g, '').replace(/^[\s:–—\-|,.@]+|[\s:–—\-|,.@(]+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  const newDay = n => {
+    n = n.replace(/[:：]\s*$/, '').trim(); const m = n.match(/^(?:tag|day|einheit|training|workout)\s*\d+\s*[:–—\-.)]?\s*(.+)$/i); if (m) n = m[1];
+    n = clean(n).slice(0, 40) || 'Tag ' + (out.days.length + 1);
+    if (cur && !cur.ex.length) { if (out.days.length === 1 && !out.name && title) out.name = cur.name; cur.name = n; return }
+    cur = { name: n, ex: [] }; out.days.push(cur);
+  };
+  for (let raw of String(t || '').replace(/\r/g, '').split('\n')) {
+    let l = raw.replace(/[​ ]/g, ' ').trim(); if (!l) continue;
+    if (/https?:\/\/|www\./i.test(l)) continue;
+    const gm = l.match(/gyvora[- ]?plan\s*[:：]?\s*(.*)$/i); if (gm) { out.name = clean(gm[1].replace(/[„“”"«»]/g, '').replace(/\s+von\s+.+$/i, '')); title = false; continue }
+    const nm = l.match(/^(?:notiz|hinweis|info)\s*[:：]\s*(.+)$/i); if (nm) { out.note = nm[1].trim().slice(0, 80); continue }
+    let ss = false; if (/^\+/.test(l)) { ss = true; l = l.replace(/^\+\s*/, '') }
+    l = l.replace(/^(?:[-–•*·▪►→>✅☑️🔹🔸💪]+\s*|\d{1,2}[.)]\s+|[a-e]\d?[.)]\s+)/i, '').replace(/\*\*/g, '').trim(); if (!l) continue;
+    let kg = ''; const km = l.match(/@?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*kg\b/i); if (km) { kg = km[1].replace(',', '.'); l = (l.slice(0, km.index) + ' ' + l.slice(km.index + km[0].length)).trim() }
+    let m = l.match(P_CORE), sets = '', reps = '', name = '';
+    if (m) { sets = m[1]; reps = m[2].replace(/\s+/g, '').replace(/[–—/]/g, '-'); name = clean(l.slice(0, m.index)) || clean(l.slice(m.index + m[0].length)) }
+    else if ((m = l.match(P_SETS))) { sets = m[1]; name = clean(l.slice(0, m.index)) || clean(l.slice(m.index + m[0].length)) }
+    if (name && sets) {
+      if (!cur) newDay('Tag A');
+      const x = { n: name, s: String(Math.min(10, Math.max(1, +sets))), r: reps, kg };
+      if (ss && cur.ex.length) cur.ex[cur.ex.length - 1].ss = true;
+      if (cur.ex.length < 25) cur.ex.push(x); title = false; continue;
+    }
+    if (cur && !/[:：]\s*$/.test(l) && (isLib(l) || ss)) { if (ss && cur.ex.length) cur.ex[cur.ex.length - 1].ss = true; cur.ex.push({ n: clean(l), s: '3', r: '', kg }); title = false; continue }
+    if (out.days.length < 12) newDay(l);
+  }
+  out.days = out.days.filter(d => d.ex.length);
+  out.days.forEach(d => { const e = d.ex[d.ex.length - 1]; if (e) delete e.ss });
+  if (!out.name) out.name = out.days.length === 1 && out.days[0].name !== 'Tag A' ? out.days[0].name : 'Eingefügter Plan';
+  return out;
+}
+const shareCode = t => { const m = String(t || '').match(/[?&]p=([A-Za-z0-9]{8})\b/) || String(t || '').trim().match(/^([A-Za-z0-9]{8})$/); return m ? m[1].toUpperCase() : '' };
+async function sharePlan(p) {
+  const o = sharePlanObj(p); let url = '';
+  try { const c = await api.sharePlan(o); url = APP_URL() + '?p=' + c } catch (e) { console.warn(e) }
+  const text = `💪 GYVORA-Plan: ${o.name}${url ? '\n' + url : ''}\n\n${planToText(o)}`;
+  try { if (navigator.share) { await navigator.share({ title: 'GYVORA-Plan: ' + o.name, text }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  try { await navigator.clipboard.writeText(text); toast('Plan kopiert – schick ihn per WhatsApp & Co.') } catch (e) { toast('Teilen ging nicht – probier es nochmal.') }
+}
+async function importCode(c) {
+  try { const p = await api.getSharedPlan(c); if (S.sheet) closeSheet(); openEdit(p, true); toast(`„${p.name || 'Plan'}“ geladen – prüf ihn kurz und tipp auf Speichern.`) }
+  catch (e) { toast(/ungültig|invalid/i.test(String(e.message)) ? 'Dieser Plan-Link ist ungültig.' : 'Plan konnte nicht geladen werden: ' + String(e.message || e)) }
+}
+let PENDP = (() => {
+  try {
+    const q = new URLSearchParams(location.search), c = q.get('p');
+    if (c && /^[A-Za-z0-9]{8}$/.test(c)) { sessionStorage.setItem('gv-import', c.toUpperCase()); q.delete('p'); const r = q.toString(); history.replaceState(null, '', location.pathname + (r ? '?' + r : '') + location.hash) }
+    return sessionStorage.getItem('gv-import') || '';
+  } catch (e) { return '' }
+})();
+function checkPendingPlan() {
+  if (!PENDP || !api || !S.me || !S.loaded || needsCrew()) return;
+  const c = PENDP; PENDP = ''; try { sessionStorage.removeItem('gv-import') } catch (e) { }
+  setTimeout(() => importCode(c), 300);
+}
+function shImport() {
+  const clip = !!(navigator.clipboard && navigator.clipboard.readText);
+  return `<div class="grab"></div><h2 id="shT">Plan einfügen</h2><p class="muted">Füg einen GYVORA-Link, einen Plan-Code oder einen Plan als Text ein – z. B. aus WhatsApp, deinen Notizen oder von einer KI.</p>
+  <form id="impForm"><textarea id="impT" name="t" rows="8" maxlength="6000" spellcheck="false" style="margin-top:12px" placeholder="Push&#10;Bankdrücken 4x6-8&#10;Schulterdrücken 3x8-10&#10;Seitheben 3x12-15&#10;&#10;Pull&#10;Klimmzüge 4x6-10&#10;+ Bizepscurls 3x10-12"></textarea>
+  ${clip ? `<button type="button" class="btn ghost wide" data-act="impclip">${ic('paste')}Aus Zwischenablage einfügen</button>` : ''}
+  <p class="err" id="impErr"></p><button class="btn pri wide" style="margin-top:8px">Weiter</button></form>
+  <div class="imphelp"><b>So erkennt GYVORA deinen Plan</b><p>Name des Tages in eine eigene Zeile, darunter die Übungen mit Sätzen × Wiederholungen, z. B. <code>Bankdrücken 4x6-8</code> oder <code>Kniebeuge – 3 Sätze à 5 Wdh.</code></p><p>Ein <code>+</code> vor einer Übung macht einen Supersatz mit der Übung davor. Bevor etwas gespeichert wird, siehst du den Plan noch im Editor.</p></div>`;
+}
+
 async function shareCrew() {
   if (!S.crew) return;
   const url = location.origin + location.pathname, text = `Trainier mit mir bei GYVORA! Crew „${S.crew.name}“ – Einladungscode: ${S.crew.code}`;
@@ -1136,6 +1293,7 @@ document.addEventListener('click', async ev => {
     case 'restlen': P.restLen = +id; saveP(); renderSheet(); break;
     case 'inc': P.inc = +id; saveP(); renderSheet(); break;
     case 'theme': P.theme = id; saveP(); renderSheet(); break;
+    case 'accent': P.accent = id; saveP(); render(); renderSheet(); break;
     case 'color': S.tmpColor = id; renderSheet(); break;
     case 'hintoff': ls.set('gv-hint-off', true); render(); break;
     case 'authmode': S.authMode = id; S.authMsg = ''; render(); break;
@@ -1151,6 +1309,8 @@ document.addEventListener('click', async ev => {
     case 'crewsetup': S.skipCrew = false; ls.set('gv-skipcrew', false); if (S.sheet) closeSheet(); if (S.crew) break; S.animate = true; render(); scrollTo({ top: 0 }); break;
     case 'share': shareCrew(); break;
     case 'crewname': openSheet({ k: 'crewname' }); break;
+    case 'member': openSheet({ k: 'member', id }); break;
+    case 'sharebw': { const v = !(S.profile && S.profile.share_bw); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
     case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;
@@ -1196,6 +1356,9 @@ document.addEventListener('click', async ev => {
     case 'finish': b.disabled = true; await finish(); b.disabled = false; break;
     case 'newplan': openEdit({ name: '', days: [{ name: 'Tag A', ex: [{ n: '', s: '3', r: '8-12', kg: '' }] }] }, true); break;
     case 'tpl': openEdit(TPL[id], true); break;
+    case 'import': openSheet({ k: 'import' }); setTimeout(() => { const t = $('#impT'); if (t && !matchMedia('(pointer:coarse)').matches) t.focus() }, 450); break;
+    case 'impclip': { try { const t = await navigator.clipboard.readText(); const ta = $('#impT'); if (ta) ta.value = t; if (!String(t || '').trim()) $('#impErr').textContent = 'Die Zwischenablage ist leer.' } catch (e) { $('#impErr').textContent = 'Kein Zugriff auf die Zwischenablage – halt den Finger ins Feld und wähl „Einsetzen“.' } break }
+    case 'shareplan': { const p = S.plans.find(x => x.id === id); if (p) { b.disabled = true; await sharePlan(p); b.disabled = false } break }
     case 'editplan': { const p = S.plans.find(x => x.id === id); if (p) openEdit(p, false); break }
     case 'copyplan': { const p = S.plans.find(x => x.id === id); if (p) openEdit({ ...p, name: p.name + ' (von ' + first(nameOf(p.owner)) + ')' }, true); break }
     case 'delplan': if (armed('p' + id)) { try { await api.deletePlan(id); toast('Plan gelöscht.'); await reload() } catch (e) { fail(e) } } break;
@@ -1285,6 +1448,15 @@ document.addEventListener('submit', async ev => {
     try { const nm = await api.joinCrew(code); await reload(); S.animate = true; render(); toast(`Willkommen in „${nm || 'deiner Crew'}“!`); go('crew') } catch (e) { err.textContent = /ungültig|invalid/i.test(String(e.message)) ? String(e.message) : 'Beitritt hat nicht geklappt: ' + String(e.message || e); busy(false) }
   }
   if (f.id === 'repsForm') { const r = num(fd.r); if (String(fd.r || '').trim() === '' || r < 0) return; saveReps(r); return }
+  if (f.id === 'impForm') {
+    const t = String(fd.t || ''), err = $('#impErr'), c = shareCode(t);
+    if (!t.trim()) { err.textContent = 'Füg zuerst einen Plan, Link oder Code ein.'; return }
+    if (c) { busy(true); await importCode(c); busy(false); return }
+    const p = parsePlanText(t), n = p.days.reduce((a, d) => a + d.ex.length, 0);
+    if (!n) { err.textContent = 'Keine Übungen erkannt. Schreib sie z. B. so: „Bankdrücken 4x8-10“ – eine Übung pro Zeile.'; return }
+    closeSheet(); openEdit(p, true); toast(`${n} ${n === 1 ? 'Übung' : 'Übungen'} in ${p.days.length} ${p.days.length === 1 ? 'Tag' : 'Tagen'} erkannt – prüf den Plan und tipp auf Speichern.`);
+    return;
+  }
   if (f.id === 'crewNameForm') {
     const nm = String(fd.name || '').trim().replace(/\s+/g, ' '), err = $('#cnErr'); if (nm.length < 2 || nm.length > 40) { err.textContent = 'Der Name muss 2 bis 40 Zeichen haben.'; return }
     if (nm === S.crew.name) { closeSheet(); return }

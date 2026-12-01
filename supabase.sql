@@ -348,3 +348,60 @@ begin
 end $$;
 revoke execute on function public.rename_crew(text) from public, anon;
 grant execute on function public.rename_crew(text) to authenticated;
+
+-- ============================================================
+-- Update 2.2: Pläne teilen (Link/Code)
+-- ============================================================
+create table if not exists public.plan_shares (
+  code text primary key,
+  owner uuid not null references auth.users(id) on delete cascade,
+  plan jsonb not null check (pg_column_size(plan) < 32768),
+  created_at timestamptz not null default now()
+);
+alter table public.plan_shares enable row level security;
+-- keine Policies: Zugriff nur über die beiden Funktionen
+
+create or replace function public.share_plan(p_plan jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; i int;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  if jsonb_typeof(p_plan) <> 'object' or jsonb_typeof(p_plan->'days') <> 'array' then raise exception 'Ungültiger Plan'; end if;
+  if pg_column_size(p_plan) >= 32768 then raise exception 'Der Plan ist zu groß'; end if;
+  select code into c from public.plan_shares where owner = auth.uid() and plan = p_plan limit 1;
+  if c is not null then return c; end if;
+  loop
+    c := '';
+    for i in 1..8 loop c := c || substr(a, 1 + floor(random() * length(a))::int, 1); end loop;
+    begin
+      insert into public.plan_shares (code, owner, plan) values (c, auth.uid(), p_plan);
+      return c;
+    exception when unique_violation then
+    end;
+  end loop;
+end $$;
+
+create or replace function public.get_shared_plan(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare p jsonb;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select plan into p from public.plan_shares where code = upper(btrim(coalesce(p_code, '')));
+  if p is null then raise exception 'Plan-Code ungültig'; end if;
+  return p;
+end $$;
+
+revoke execute on function public.share_plan(jsonb) from public, anon;
+revoke execute on function public.get_shared_plan(text) from public, anon;
+grant execute on function public.share_plan(jsonb) to authenticated;
+grant execute on function public.get_shared_plan(text) to authenticated;
+
+-- ============================================================
+-- Update 2.2: Mitglieder-Profil – Körpergewicht freiwillig für die Crew
+-- ============================================================
+alter table public.profiles add column if not exists share_bw boolean not null default false;
+grant select (share_bw) on public.profiles to authenticated;
+grant update (share_bw) on public.profiles to authenticated;
+drop policy if exists bw_crew_read on public.body_weights;
+create policy bw_crew_read on public.body_weights for select to authenticated
+  using (public.same_crew(owner) and exists (select 1 from public.profiles p where p.id = body_weights.owner and p.share_bw));
