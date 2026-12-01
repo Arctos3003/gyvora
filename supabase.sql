@@ -294,3 +294,57 @@ do $$ begin
   alter publication supabase_realtime add table public.live_sessions;
 exception when others then null;
 end $$;
+
+-- ============================================================
+-- Update 2.1: Pausen-Nachricht (Web Push) und Crew umbenennen
+-- Die Edge Function "push" wird separat bereitgestellt.
+-- ============================================================
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+create table if not exists public.push_config (
+  id int primary key default 1 check (id = 1),
+  public_key text, private_key text, cron_secret text,
+  created_at timestamptz not null default now()
+);
+-- push_config hat keine Policies: nur die Edge Function (service role) liest sie.
+alter table public.push_config enable row level security;
+
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  owner uuid not null references auth.users(id) on delete cascade,
+  sub jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists push_subs_own on public.push_subscriptions;
+create policy push_subs_own on public.push_subscriptions for all to authenticated
+  using (owner = auth.uid()) with check (owner = auth.uid());
+
+create table if not exists public.rest_timers (
+  owner uuid primary key references auth.users(id) on delete cascade,
+  fire_at timestamptz not null,
+  title text, body text
+);
+alter table public.rest_timers enable row level security;
+drop policy if exists rest_timers_own on public.rest_timers;
+create policy rest_timers_own on public.rest_timers for all to authenticated
+  using (owner = auth.uid()) with check (owner = auth.uid());
+
+-- Cron-Job (alle 5 s, ruft die Edge Function nur, wenn ein Timer fällig ist):
+-- select cron.schedule('gyvora-rest-push', '5 seconds', $$ ... $$);
+
+create or replace function public.rename_crew(p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare cid uuid; n text := btrim(coalesce(p_name, ''));
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  if char_length(n) < 2 or char_length(n) > 40 then raise exception 'Der Name muss 2 bis 40 Zeichen haben'; end if;
+  select c.id into cid from public.crews c join public.profiles p on p.crew_id = c.id
+   where p.id = auth.uid() and c.created_by = auth.uid();
+  if cid is null then raise exception 'Nur der Gründer der Crew kann den Namen ändern'; end if;
+  update public.crews set name = n where id = cid;
+  return n;
+end $$;
+revoke execute on function public.rename_crew(text) from public, anon;
+grant execute on function public.rename_crew(text) to authenticated;

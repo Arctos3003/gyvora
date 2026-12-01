@@ -416,6 +416,10 @@ body.noreps .cr,body.noprev .cp{display:none}
 .crewcard{background:radial-gradient(90% 120% at 100% 0,rgba(232,32,46,.22),transparent 60%),var(--s1)}
 .crew-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .crew-h h2{font-size:26px;font-weight:800;margin:4px 0}
+.crew-h>div:first-child{min-width:0}
+.crew-h h2.cname{overflow-wrap:break-word}
+.crew-h h2.cname .btn.icon{display:inline-flex;vertical-align:middle;width:30px;height:30px;margin:-4px 0 0 2px;opacity:.7}
+.crew-h h2.cname .btn.icon svg{width:16px;height:16px}
 .lbc{padding:6px 16px}
 .lb{display:grid;grid-template-columns:26px 38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .lb:last-child{border:0}

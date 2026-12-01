@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();
@@ -101,7 +101,7 @@ const TPL = {
 };
 
 /* ===== Einstellungen & Zustand ===== */
-const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', propKg: false, live: true }, ls.get('gv-prefs', {}));
+const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
 function applyTheme() {
   const r = document.documentElement;
   if (P.theme === 'system') r.removeAttribute('data-theme'); else r.dataset.theme = P.theme;
@@ -240,11 +240,14 @@ function makeLocal() {
     async joinCrew(code) { if (String(code).trim().toUpperCase() !== D.crew.code) throw new Error('Code ungültig – in der Demo lautet er ' + D.crew.code); meP().crew_id = 'demo-crew'; sv(); return D.crew.name },
     async leaveCrew() { meP().crew_id = null; sv() },
     async kick(id) { const p = D.profiles.find(x => x.id === id); if (p) p.crew_id = null; sv() },
+    async renameCrew(n) { D.crew.name = n; sv(); return n },
     async newCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; D.crew.code = Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join(''); sv(); return D.crew.code },
     async loadLive() { return JSON.parse(JSON.stringify((D.live || []).filter(l => inCrew(l.owner)))) },
     async pushLive(data) { D.live = (D.live || []).filter(l => l.owner !== me); D.live.push({ owner: me, data, updated_at: new Date().toISOString() }); sv() },
     async clearLive() { D.live = (D.live || []).filter(l => l.owner !== me); sv() },
     async saveNote(name, note) { if (!D.notes) D.notes = {}; if (note) D.notes[low(name)] = note; else delete D.notes[low(name)]; sv() },
+    async vapidKey() { throw new Error('In der Demo nicht verfügbar – in der echten App funktioniert es.') },
+    async savePushSub() { }, async setRestTimer() { }, async clearRestTimer() { },
     subscribe() { }, reset() { ls.set(K, null) }
   };
 }
@@ -292,7 +295,12 @@ async function makeSupa() {
     async leaveCrew() { chk(await sb.rpc('leave_crew')) },
     async kick(id) { chk(await sb.rpc('kick_member', { p_user: id })) },
     async newCode() { return chk(await sb.rpc('regenerate_crew_code')) },
+    async renameCrew(n) { return chk(await sb.rpc('rename_crew', { p_name: n })) },
     async loadLive() { return chk(await sb.from('live_sessions').select('*')) },
+    async vapidKey() { const r = await fetch(CFG.supabaseUrl + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'vapid' }) }); const j = await r.json(); if (!j.publicKey) throw new Error('Server-Schlüssel nicht erreichbar'); return j.publicKey },
+    async savePushSub(sub) { chk(await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, owner: S.me, sub })) },
+    async setRestTimer(fire_at, title, body) { chk(await sb.from('rest_timers').upsert({ owner: S.me, fire_at, title, body })) },
+    async clearRestTimer() { chk(await sb.from('rest_timers').delete().eq('owner', S.me)) },
     async pushLive(data) { chk(await sb.from('live_sessions').upsert({ owner: S.me, data, updated_at: new Date().toISOString() })) },
     async clearLive() { chk(await sb.from('live_sessions').delete().eq('owner', S.me)) },
     async saveNote(name, note) { if (note) chk(await sb.from('exercise_notes').upsert({ owner: S.me, name: low(name), note, updated_at: new Date().toISOString() }, { onConflict: 'owner,name' })); else chk(await sb.from('exercise_notes').delete().eq('owner', S.me).eq('name', low(name))) },
@@ -361,8 +369,29 @@ function beep() {
   if (!P.sound || !AC) return;
   try { const t = AC.currentTime; [0, .22, .44].forEach((d, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.25, t + d + .02); g.gain.exponentialRampToValueAtTime(.001, t + d + .18); o.connect(g); g.connect(AC.destination); o.start(t + d); o.stop(t + d + .2) }) } catch (e) { }
 }
-function restStart() { RT.len = P.restLen; RT.end = Date.now() + RT.len * 1000; RT.beeped = false; tickRest() }
-function restStop() { RT.end = 0; tickRest() }
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)) }
+async function enablePush(prompt) {
+  if (!api || api.demo) throw new Error('In der Demo nicht verfügbar – in der echten App funktioniert es.');
+  if (!pushOK() || EMBED) throw new Error(isIOS() ? 'Auf dem iPhone geht das nur, wenn du GYVORA über das Icon auf dem Home-Bildschirm öffnest (ab iOS 16.4).' : 'Dieser Browser unterstützt keine Push-Nachrichten.');
+  let perm = Notification.permission;
+  if (perm === 'default' && prompt) perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen → GYVORA.' : 'Ohne deine Erlaubnis kann GYVORA keine Nachrichten schicken.');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(await api.vapidKey()) });
+  await api.savePushSub(sub.toJSON());
+}
+function pushTimer() {
+  if (!P.push || !api || api.demo || !RT.end || !W) return;
+  let nx = null; for (const e of W.ex) { const st = e.sets.find(x => !x.done); if (st) { nx = { e, st }; break } }
+  const body = nx ? `Nächster Satz: ${nx.e.n}${num(nx.st.kg) ? ' · ' + fmt(nx.st.kg) + ' kg' : ''}` : 'Weiter geht’s!';
+  api.setRestTimer(new Date(RT.end).toISOString(), 'Pause vorbei – weiter geht’s!', body).catch(() => { });
+}
+const pushClear = () => { if (P.push && api && !api.demo) api.clearRestTimer().catch(() => { }) };
+function restStart() { RT.len = P.restLen; RT.end = Date.now() + RT.len * 1000; RT.beeped = false; tickRest(); pushTimer() }
+function restStop() { const had = RT.end; RT.end = 0; tickRest(); if (had) pushClear() }
 function tickRest() {
   const bar = $('#restbar'), left = (RT.end - Date.now()) / 1000;
   if (!RT.end || left < -5 || !W) { bar.classList.remove('show', 'over'); if (RT.end && left < -5) RT.end = 0; return }
@@ -371,7 +400,7 @@ function tickRest() {
   $('#restT').textContent = left > 0 ? `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}` : 'Los!';
   $('#restRing').style.strokeDashoffset = String(100 - Math.max(0, left) / RT.len * 100);
   bar.classList.toggle('over', left <= 0);
-  if (left <= 0 && !RT.beeped) { RT.beeped = true; beep() }
+  if (left <= 0 && !RT.beeped) { RT.beeped = true; beep(); if (document.visibilityState === 'visible') pushClear() }
 }
 function tickClock() {
   const c = $('#wclock'); if (!c || !W) return;
@@ -734,7 +763,7 @@ function vCrew() {
   const owner = S.crew.created_by === S.me, cm = crownMap(ids);
   return `<h1 class="vt">Crew</h1>
   ${liveCards()}
-  <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2>${esc(S.crew.name)}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 5).map(id => av(id, 38)).join('')}</div></div>
+  <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2 class="cname">${esc(S.crew.name)}${owner ? `<button class="btn icon sm ghost" data-act="crewname" aria-label="Crew-Namen ändern">${ic('edit')}</button>` : ''}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 5).map(id => av(id, 38)).join('')}</div></div>
     <div class="code"><div><small>Einladungscode</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
     ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}</section>
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
@@ -764,7 +793,8 @@ function shMe() {
   ${swH('propKg', 'Gewicht auf folgende Sätze übernehmen', 'Änderst du das Gewicht eines Satzes, übernehmen die nächsten Sätze es automatisch.')}
   ${swH('autoRest', 'Pausentimer automatisch', 'Startet nach jedem abgehakten Arbeitssatz – bei Supersätzen erst nach der letzten Übung.')}
   ${swH('live', 'Training live mit Crew teilen', 'Deine Crew sieht dein laufendes Training in Echtzeit (Trainingspartner-Modus).')}
-  ${swH('sound', 'Ton bei Pausenende', 'Kurzer Signalton, wenn die Pause vorbei ist.')}
+  ${swH('push', 'Nachricht bei Pausenende', 'Push-Nachricht, auch wenn das iPhone gesperrt ist. Auf dem iPhone nur über das Icon auf dem Home-Bildschirm.')}
+  ${swH('sound', 'Ton bei Pausenende', 'Kurzer Signalton, wenn die Pause vorbei ist und die App offen ist.')}
   ${swH('wake', 'Display anlassen', 'Das iPhone geht während des Trainings nicht in den Ruhezustand.')}
   <span class="lbl">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${s < 120 ? s + ' s' : fmt(s / 60) + ' min'}</button>`).join('')}</div>
   <span class="lbl">Steigerung, wenn du das Wiederholungsziel schaffst</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>
@@ -845,6 +875,11 @@ function shNote() {
   <form id="noteForm"><textarea name="note" rows="3" maxlength="300" placeholder="z. B. Sitzhöhe 4, Griff schulterbreit, Rücken gerade" style="margin-top:12px">${esc(cur)}</textarea>
   <button class="btn pri wide" style="margin-top:12px">Speichern</button>${cur ? '<button type="button" class="btn ghost wide" data-act="delnote">Notiz löschen</button>' : ''}</form>`;
 }
+function shCrewName() {
+  return `<div class="grab"></div><h2 id="shT">Crew umbenennen</h2><p class="muted">Der neue Name ist sofort für alle in der Crew sichtbar.</p>
+  <form id="crewNameForm"><label for="cnm">Name der Crew</label><input id="cnm" name="name" minlength="2" maxlength="40" required value="${esc(S.crew.name)}" autocomplete="off"><p class="err" id="cnErr"></p>
+  <button class="btn pri wide" style="margin-top:16px">Speichern</button></form>`;
+}
 function shNewPw() { return `<div class="grab"></div><h2 id="shT">Neues Passwort</h2><p class="muted">Leg ein neues Passwort für dein Konto fest.</p><form id="pwForm"><label for="npw">Neues Passwort</label><input id="npw" name="pw" type="password" minlength="6" autocomplete="new-password" required><p class="err" id="pwErr"></p><button class="btn pri wide" style="margin-top:16px">Speichern</button></form>` }
 function shSum() {
   const { w, queued } = S.sheet, crs = S.sheet.crs || [], ex = arr(w.exercises), prs = arr(w.prs), reps = ex.reduce((a, e) => a + work(e.sets).reduce((b, s) => b + num(s.r), 0), 0), nm = first(S.profile?.name);
@@ -861,7 +896,7 @@ function shSum() {
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
-  p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : '';
+  p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : '';
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
 }
 function openSheet(x) { S.sheet = x; renderSheet(); const sh = $('#sheet'); $('#panel').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))) }
@@ -1085,7 +1120,8 @@ document.addEventListener('click', async ev => {
     case 'togglereps': P.reps = !P.reps; saveP(); render(); toast(P.reps ? 'Wiederholungen werden wieder angezeigt.' : 'Blind-Modus: Du siehst die Wiederholungen erst beim Abhaken.'); break;
     case 'setreps': saveReps(+id); break;
     case 'editreps': openSheet({ k: 'reps', i, j, edit: true }); break;
-    case 'pref': P[id] = !P[id]; saveP(); b.setAttribute('aria-checked', P[id]); if (id === 'live') { P.live ? (W && liveSync()) : liveClear() } if (W && (id === 'reps' || id === 'prev')) render(); if (id === 'wake') P.wake ? wake() : releaseWake(); break;
+    case 'pref': P[id] = !P[id]; saveP(); b.setAttribute('aria-checked', P[id]);
+      if (id === 'push') { if (P.push) { try { await enablePush(true); toast('Du bekommst jetzt eine Nachricht, wenn die Pause vorbei ist.') } catch (e) { P.push = false; saveP(); b.setAttribute('aria-checked', false); toast(String(e.message || e)) } } else if (api && !api.demo) api.clearRestTimer().catch(() => { }); break } if (id === 'live') { P.live ? (W && liveSync()) : liveClear() } if (W && (id === 'reps' || id === 'prev')) render(); if (id === 'wake') P.wake ? wake() : releaseWake(); break;
     case 'restlen': P.restLen = +id; saveP(); renderSheet(); break;
     case 'inc': P.inc = +id; saveP(); renderSheet(); break;
     case 'theme': P.theme = id; saveP(); renderSheet(); break;
@@ -1103,6 +1139,7 @@ document.addEventListener('click', async ev => {
     case 'skipcrew': S.skipCrew = true; ls.set('gv-skipcrew', true); S.animate = true; render(); break;
     case 'crewsetup': S.skipCrew = false; ls.set('gv-skipcrew', false); if (S.sheet) closeSheet(); if (S.crew) break; S.animate = true; render(); scrollTo({ top: 0 }); break;
     case 'share': shareCrew(); break;
+    case 'crewname': openSheet({ k: 'crewname' }); break;
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
     case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;
@@ -1140,8 +1177,8 @@ document.addEventListener('click', async ev => {
       else if (W) { W.ex.push(mkEx(id, 3, '', '')); saveDraft(); render(); const c = $$('.exc'); c.length && c[c.length - 1].scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'center' }) }
       break;
     }
-    case 'restm': RT.end = Math.max(Date.now() + 1000, RT.end - 15000); tickRest(); break;
-    case 'restp': RT.end = Math.max(RT.end, Date.now()) + 15000; RT.len += 15; RT.beeped = false; tickRest(); break;
+    case 'restm': RT.end = Math.max(Date.now() + 1000, RT.end - 15000); tickRest(); pushTimer(); break;
+    case 'restp': RT.end = Math.max(RT.end, Date.now()) + 15000; RT.len += 15; RT.beeped = false; tickRest(); pushTimer(); break;
     case 'restskip': restStop(); break;
     case 'cancel': if (armed('cancel')) { W = null; ls.set('gv-draft', null); restStop(); releaseWake(); liveClear(); S.animate = true; render() } break;
     case 'finish': b.disabled = true; await finish(); b.disabled = false; break;
@@ -1236,6 +1273,13 @@ document.addEventListener('submit', async ev => {
     try { const nm = await api.joinCrew(code); await reload(); S.animate = true; render(); toast(`Willkommen in „${nm || 'deiner Crew'}“!`); go('crew') } catch (e) { err.textContent = /ungültig|invalid/i.test(String(e.message)) ? String(e.message) : 'Beitritt hat nicht geklappt: ' + String(e.message || e); busy(false) }
   }
   if (f.id === 'repsForm') { const r = num(fd.r); if (String(fd.r || '').trim() === '' || r < 0) return; saveReps(r); return }
+  if (f.id === 'crewNameForm') {
+    const nm = String(fd.name || '').trim().replace(/\s+/g, ' '), err = $('#cnErr'); if (nm.length < 2 || nm.length > 40) { err.textContent = 'Der Name muss 2 bis 40 Zeichen haben.'; return }
+    if (nm === S.crew.name) { closeSheet(); return }
+    busy(true);
+    try { await api.renameCrew(nm); S.crew.name = nm; closeSheet(); render(); toast(`Die Crew heißt jetzt „${nm}“.`) } catch (e) { err.textContent = String(e.message || e); busy(false) }
+    return;
+  }
   if (f.id === 'noteForm') {
     const n = S.sheet && S.sheet.n, note = String(fd.note || '').trim().slice(0, 300); if (!n) return;
     busy(true);
@@ -1279,6 +1323,7 @@ async function boot() {
     }
   }
   S.animate = true; render(); hideSplash(); flushOutbox(); if (W) wake();
+  if (P.push && S.me && pushOK() && !EMBED && Notification.permission === 'granted') enablePush(false).catch(() => { });
 }
 boot();
 
