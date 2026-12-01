@@ -260,7 +260,7 @@ body.noreps .cr,body.noprev .cp{display:none}
 #sheet.open{visibility:visible;transition:visibility 0s}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
 #sheet.open .scrim{opacity:1}
-.panel{position:absolute;inset:auto 0 0;max-width:680px;margin:0 auto;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 20px calc(22px + var(--safe-b));max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.9,.25,1);box-shadow:0 -24px 60px rgba(0,0,0,.4)}
+.panel{position:absolute;inset:auto 0 0;max-width:680px;margin:0 auto;background:var(--s1);border-radius:28px 28px 0 0;padding:10px 20px calc(22px + var(--safe-b));max-height:calc(100vh - var(--safe-t) - 48px);max-height:calc(100dvh - var(--safe-t) - 48px);overflow:auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.9,.25,1);box-shadow:0 -24px 60px rgba(0,0,0,.4)}
 #sheet.open .panel{transform:none}
 .grab{width:42px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 16px}
 .panel h2{font-size:26px;font-weight:800;margin-bottom:6px}

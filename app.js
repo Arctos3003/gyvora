@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();
@@ -896,7 +896,7 @@ function shSum() {
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
-  p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : '';
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : '');
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
 }
 function openSheet(x) { S.sheet = x; renderSheet(); const sh = $('#sheet'); $('#panel').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))) }
@@ -910,6 +910,10 @@ function appbarUpdate() {
   s.className = 'sync' + (api && api.demo ? ' demo' : (S.offline || ob ? ' off' : ''));
   s.lastElementChild.textContent = api && api.demo ? 'Demo' : S.offline ? 'Offline' : ob ? 'Upload ausstehend' : 'Live';
 }
+function keepX(root, fn) {
+  const xs = [...root.querySelectorAll('.chips,.livechips')].map(c => c.scrollLeft); fn();
+  root.querySelectorAll('.chips,.livechips').forEach((c, i) => { if (xs[i]) c.scrollLeft = xs[i] });
+}
 function render() {
   const bare = !!S.fatal || !S.me || !S.loaded || needsCrew();
   document.body.classList.toggle('bare', bare);
@@ -919,7 +923,7 @@ function render() {
   else if (!S.loaded) h = vSkeleton();
   else if (needsCrew()) h = vOnboard();
   else { CREV = S.crew ? crewEvents(crewIdsNow()) : {}; BADGEV = badgeEvents(S.crew ? crewIdsNow() : [S.me]); h = ({ home: vHome, plaene: vPlans, fortschritt: vProgress, crew: vCrew })[S.view]() }
-  main.innerHTML = h;
+  keepX(main, () => { main.innerHTML = h });
   if (S.animate) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); S.animate = false; countUp(main) }
   else main.classList.remove('enter');
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
