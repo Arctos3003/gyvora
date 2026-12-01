@@ -468,3 +468,76 @@ grant update (figure) on public.profiles to authenticated;
 -- Wochentage stehen pro Tag in days[].wd (0 = Montag … 6 = Sonntag)
 -- ============================================================
 alter table public.plans add column if not exists opts jsonb not null default '{}'::jsonb;
+
+-- ============================================================
+-- Update 2.6: Ernährung – Tagebuch (privat), Ziele, Crew-Lebensmittel
+-- ============================================================
+create table if not exists public.food_entries (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  day date not null,
+  meal smallint not null default 0 check (meal between 0 and 3),
+  name text not null check (char_length(name) between 1 and 120),
+  brand text check (brand is null or char_length(brand) <= 80),
+  ref text check (ref is null or char_length(ref) <= 160),
+  amount numeric not null default 0 check (amount >= 0 and amount <= 100000),
+  unit text not null default 'g' check (char_length(unit) between 1 and 30),
+  grams numeric not null default 0 check (grams >= 0 and grams <= 100000),
+  kcal numeric not null default 0 check (kcal >= 0 and kcal <= 100000),
+  p numeric not null default 0 check (p >= 0 and p <= 10000),
+  c numeric not null default 0 check (c >= 0 and c <= 10000),
+  f numeric not null default 0 check (f >= 0 and f <= 10000),
+  base jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists food_entries_owner_day on public.food_entries (owner, day);
+alter table public.food_entries enable row level security;
+drop policy if exists food_own on public.food_entries;
+create policy food_own on public.food_entries for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+revoke all on public.food_entries from anon;
+grant select, insert, update, delete on public.food_entries to authenticated;
+
+create table if not exists public.nutrition_settings (
+  owner uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  goals jsonb,
+  favs jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.nutrition_settings enable row level security;
+drop policy if exists nset_own on public.nutrition_settings;
+create policy nset_own on public.nutrition_settings for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+revoke all on public.nutrition_settings from anon;
+grant select, insert, update, delete on public.nutrition_settings to authenticated;
+
+create table if not exists public.crew_foods (
+  id uuid primary key default gen_random_uuid(),
+  crew_id uuid not null references public.crews(id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 2 and 80),
+  brand text check (brand is null or char_length(brand) <= 60),
+  barcode text check (barcode is null or barcode ~ '^[0-9]{6,14}$'),
+  cat text not null default 'eigen' check (char_length(cat) <= 20),
+  unit text not null default 'g' check (unit in ('g', 'ml')),
+  kcal numeric not null default 0 check (kcal >= 0 and kcal <= 1000),
+  p numeric not null default 0 check (p >= 0 and p <= 100),
+  c numeric not null default 0 check (c >= 0 and c <= 100),
+  f numeric not null default 0 check (f >= 0 and f <= 100),
+  por jsonb not null default '[]'::jsonb,
+  source text not null default 'own' check (source in ('own', 'off')),
+  img text check (img is null or img ~ '^https://images\.openfoodfacts\.(org|net)/'),
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists crew_foods_barcode_uq on public.crew_foods (crew_id, barcode) where barcode is not null;
+alter table public.crew_foods enable row level security;
+drop policy if exists cfood_read on public.crew_foods;
+create policy cfood_read on public.crew_foods for select to authenticated using (crew_id = public.my_crew());
+drop policy if exists cfood_insert on public.crew_foods;
+create policy cfood_insert on public.crew_foods for insert to authenticated with check (crew_id = public.my_crew() and created_by = auth.uid());
+drop policy if exists cfood_update on public.crew_foods;
+create policy cfood_update on public.crew_foods for update to authenticated
+  using (crew_id = public.my_crew() and created_by = auth.uid()) with check (crew_id = public.my_crew() and created_by = auth.uid());
+drop policy if exists cfood_delete on public.crew_foods;
+create policy cfood_delete on public.crew_foods for delete to authenticated
+  using (crew_id = public.my_crew() and (created_by = auth.uid() or exists (select 1 from public.crews c where c.id = crew_id and c.created_by = auth.uid())));
+revoke all on public.crew_foods from anon;
+grant select, insert, update, delete on public.crew_foods to authenticated;
