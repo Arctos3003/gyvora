@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 const CFG = window.GYVORA_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey) || /[?&]demo\b/.test(location.search);
 const EMBED = (() => { try { return window.top !== window.self } catch (e) { return true } })();

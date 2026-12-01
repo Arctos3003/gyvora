@@ -405,3 +405,10 @@ grant update (share_bw) on public.profiles to authenticated;
 drop policy if exists bw_crew_read on public.body_weights;
 create policy bw_crew_read on public.body_weights for select to authenticated
   using (public.same_crew(owner) and exists (select 1 from public.profiles p where p.id = body_weights.owner and p.share_bw));
+
+-- ============================================================
+-- Wartung: Protokoll des 5-Sekunden-Timers stündlich aufräumen
+-- (sonst wächst cron.job_run_details um ca. 29 MB pro Tag)
+-- ============================================================
+-- select cron.schedule('gyvora-cron-cleanup', '17 * * * *',
+--   $$delete from cron.job_run_details where end_time < now() - interval '1 hour'$$);

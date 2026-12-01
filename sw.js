@@ -1,8 +1,8 @@
 /* GYVORA – Service Worker: macht die App offline-fähig.
    Nach jedem Update hier die Versionsnummer erhöhen. */
-const VERSION = 'gyvora-v2.2.0';
+const VERSION = 'gyvora-v2.2.1';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg', './fonts/inter-var.woff', './fonts/sora-var.woff'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
