@@ -17,6 +17,7 @@ Bodendrücken|Floor Press;Langhantel-Bodendrücken|lh|bench|br|tr,sv
 Kurzhantel-Bodendrücken|Dumbbell Floor Press|kh|bench|br|tr
 Brustpresse|Chest Press;Brustpresse Maschine;Machine Chest Press;Brustpresse sitzend|ma|bench|br|sv,tr
 Schräge Brustpresse|Incline Chest Press Machine;Brustpresse schräg;Incline Machine Press|ma|incline|br|sv,tr
+Negative Brustpresse|Negative Brustpresse weit;Negativ-Brustpresse;Brustpresse negativ;Decline Chest Press;Decline Chest Press Machine|ma|bench|br|tr,sv
 Plate-Loaded-Brustpresse|Hammer Strength Chest Press;Plate Loaded Chest Press;Hammer Brustpresse|ma|bench|br|sv,tr
 Plate-Loaded-Schrägbankpresse|Hammer Strength Incline Press;Plate Loaded Incline Press|ma|incline|br|sv,tr
 Kabel-Brustpresse|Cable Chest Press;Standing Cable Press|kz|fly|br|sv,tr
@@ -55,6 +56,7 @@ Unterstützte Klimmzüge|Assisted Pull-ups;Klimmzugmaschine;Assisted Pull Up Mac
 Negative Klimmzüge|Negative Pull-ups;Exzentrische Klimmzüge|kg|pullup|la|bi
 Latzug|Lat Pulldown;Latziehen;Lat Pull Down;Latzug breit|kz|pulldown|la|bi,ro,sh
 Enger Latzug|Close Grip Lat Pulldown;Latzug eng;Latzug neutral;Latzug V-Griff|kz|pulldown|la|bi,ro
+Latzug weit mit Neutralgriff|Latzug weit Neutralgriff;Latzug breit Neutralgriff;Breiter Latzug Neutralgriff;Latzug Parallelgriff breit;Wide Neutral Grip Lat Pulldown|kz|pulldown|la|ro,bi,ua
 Latzug Untergriff|Reverse Grip Lat Pulldown;Underhand Pulldown|kz|pulldown|la|bi
 Einarmiger Latzug|Single Arm Lat Pulldown|kz|pulldown|la|bi
 Latzug Maschine|Machine Lat Pulldown;Plate Loaded Pulldown;Latzugmaschine|ma|pulldown|la|bi,ro
@@ -66,11 +68,14 @@ Pendlay Rudern|Pendlay Row|lh|row|ro|la,sh,ru
 Kurzhantelrudern|Dumbbell Row;Einarmiges Rudern;One Arm Dumbbell Row;Einarmiges Kurzhantelrudern|kh|row|la|ro,sh,bi
 Kurzhantelrudern beidarmig|Bent Over Dumbbell Row;Beidarmiges Kurzhantelrudern|kh|row|ro|la,sh,bi
 Brustgestütztes Rudern|Chest Supported Row;Incline Dumbbell Row;Schrägbankrudern;Rudern auf der Schrägbank|kh|row|ro|la,sh,bi
+Rudern mit Brustauflage weit|Breites Rudern mit Brustauflage;Rudern mit Brustauflage breit;Brustgestütztes Rudern breit;Wide Grip Chest Supported Row|ma|cablerow|ro,sh|la,bi
+Rudern mit Brustauflage eng|Enges Rudern mit Brustauflage;Brustgestütztes Rudern eng;Close Grip Chest Supported Row|ma|cablerow|la,ro|bi,sh
 T-Bar-Rudern|T-Bar Row;T Bar Rudern;Landmine Row|lh|row|ro|la,sh,bi
 T-Bar-Rudern Maschine|Chest Supported T-Bar Row;T-Bar Maschine|ma|row|ro|la,sh
 Kabelrudern|Seated Cable Row;Rudern am Kabel;Low Row;Ruderzug|kz|cablerow|ro|la,bi,sh
 Kabelrudern breit|Wide Grip Cable Row;Breites Kabelrudern|kz|cablerow|ro|sh,la
 Einarmiges Kabelrudern|Single Arm Cable Row|kz|cablerow|la|ro,bi
+Rudern eng|Enges Rudern;Enges Kabelrudern;Kabelrudern eng;Rudern V-Griff;Close Grip Cable Row;Close Grip Row|kz|cablerow|la,ro|bi,sh
 Rudermaschine|Seated Row Machine;Machine Row;Rudern Maschine;Rudern sitzend Maschine|ma|cablerow|ro|la,bi,sh
 Plate-Loaded-Rudern|Hammer Strength Row;Plate Loaded Row;Hammer Rudern|ma|cablerow|ro|la,bi
 Multipresse-Rudern|Smith Machine Row;Smith-Rudern|sm|row|ro|la,bi
@@ -93,6 +98,7 @@ Schulterdrücken|Overhead Press;Military Press;OHP;Langhantel-Schulterdrücken;S
 Kurzhantel-Schulterdrücken|Dumbbell Shoulder Press;Schulterdrücken Kurzhantel;KH Schulterdrücken|kh|ohp|sv|ss,tr
 Schulterdrücken sitzend|Seated Overhead Press;Seated Barbell Press;Langhantel-Schulterdrücken sitzend|lh|ohp|sv|ss,tr
 Schulterpresse|Shoulder Press Machine;Schulterdrücken Maschine;Machine Shoulder Press|ma|ohp|sv|ss,tr
+Schulterpresse eng|Enge Schulterpresse;Schulterdrücken eng;Schulterpresse Maschine eng;Close Grip Shoulder Press|ma|ohp|sv|tr,ss
 Multipresse-Schulterdrücken|Smith Machine Shoulder Press;Smith-Schulterdrücken;Schulterdrücken Multipresse|sm|ohp|sv|ss,tr
 Arnold Press|Arnold-Drücken;Arnold Presse|kh|ohp|sv|ss,tr
 Push Press|Stoßdrücken|lh|ohp|sv|tr,qu,ss
@@ -126,6 +132,7 @@ Konzentrationscurls|Concentration Curl;Konzentrations-Curls|kh|curl|bi
 Scottcurls|Preacher Curl;Scott Curls;SZ Scottcurls;Scott-Curls|sz|curl|bi
 Scottcurls Maschine|Preacher Curl Machine;Bizepsmaschine;Bicep Curl Machine;Bizeps Maschine|ma|curl|bi
 Kurzhantel-Scottcurls|Dumbbell Preacher Curl;Einarmige Scottcurls|kh|curl|bi
+Preacher Curls am Kabelturm|Preacher Curls am Kabel;Kabel-Preacher-Curls;Kabel-Scottcurls;Scottcurls am Kabel;Cable Preacher Curl|kz|curl|bi|ua
 Schrägbankcurls|Incline Dumbbell Curl;Incline Curl;Curls auf der Schrägbank|kh|curl|bi
 Kabelcurls|Cable Curl;Bizepscurls am Kabel;Kabel-Curls|kz|curl|bi|ua
 Einarmige Kabelcurls|Single Arm Cable Curl;Kabelcurls einarmig|kz|curl|bi

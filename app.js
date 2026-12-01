@@ -1,12 +1,15 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.5.1';
+const VERSION = '2.5.2';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.5.2', d: '2026-12-01', items: [
+    { i: 'dumbbell', t: '7 neue Übungen', d: 'Latzug weit mit Neutralgriff, Rudern eng, Rudern mit Brustauflage weit und eng, Schulterpresse eng, Negative Brustpresse und Preacher Curls am Kabelturm – jeweils mit Animation und Muskeln im Männchen. Wer sie schon im Plan hat, muss nichts tun: Bisherige Trainings zählen automatisch dazu.' },
+    { i: 'search', t: 'Bessere Suche', d: 'Die Übungssuche findet jetzt auch Treffer, wenn du nur einzelne Wörter eingibst – z. B. „preacher kabel“ oder „latzug neutral“.' }] },
   { v: '2.5.1', d: '2026-12-01', items: [
     { i: 'up', t: 'Automatisch steigern ist jetzt aus', d: 'Die App schlägt nicht mehr von selbst mehr Gewicht vor. Wer das möchte, schaltet es im Menü unter „Training“ → „Automatisch steigern“ wieder ein.' }] },
   { v: '2.5.0', d: '2026-12-01', items: [
@@ -124,7 +127,7 @@ function exCands() {
 }
 function exSearch(q) {
   const k = NORM(q); if (!k) return [];
-  const tol = k.length < 5 ? 1 : k.length < 9 ? 2 : 3, res = [];
+  const tol = k.length < 5 ? 1 : k.length < 9 ? 2 : 3, res = [], toks = String(q).split(/\s+/).map(NORM).filter(Boolean);
   for (const c of exCands()) {
     let sc = 99;
     for (const x of c.keys) {
@@ -133,6 +136,7 @@ function exSearch(q) {
       else if (x.includes(k)) sc = Math.min(sc, 2);
       else if (sc > 2) { const d = Math.min(lev(k, x, tol), lev(k, x.slice(0, k.length), tol), lev(k, x.slice(0, k.length + 1), tol)); if (d <= tol) sc = Math.min(sc, 3 + d) }
     }
+    if (sc > 2 && toks.length > 1 && c.keys.some(x => toks.every(t => x.includes(t)))) sc = 2.5;
     if (sc < 99) res.push({ ...c, sc });
   }
   return res.sort((a, b) => a.sc - b.sc || a.n.length - b.n.length);
