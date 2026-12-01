@@ -417,3 +417,48 @@ create policy bw_crew_read on public.body_weights for select to authenticated
 -- Update 2.3.1: Körpergewicht standardmäßig für die Crew sichtbar (abschaltbar)
 -- ============================================================
 alter table public.profiles alter column share_bw set default true;
+
+-- ============================================================
+-- Update 2.4: Eigene Crew-Übungen und Zuordnungen (Tippfehler zusammenführen)
+-- ============================================================
+create table if not exists public.crew_exercises (
+  id uuid primary key default gen_random_uuid(),
+  crew_id uuid not null references public.crews(id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 2 and 60),
+  muscles text[] not null default '{}',
+  equip text not null default 'so',
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists crew_exercises_name_uq on public.crew_exercises (crew_id, lower(btrim(name)));
+alter table public.crew_exercises enable row level security;
+drop policy if exists cex_read on public.crew_exercises;
+create policy cex_read on public.crew_exercises for select to authenticated using (crew_id = public.my_crew());
+drop policy if exists cex_insert on public.crew_exercises;
+create policy cex_insert on public.crew_exercises for insert to authenticated with check (crew_id = public.my_crew() and created_by = auth.uid());
+drop policy if exists cex_delete on public.crew_exercises;
+create policy cex_delete on public.crew_exercises for delete to authenticated
+  using (crew_id = public.my_crew() and (created_by = auth.uid() or exists (select 1 from public.crews c where c.id = crew_id and c.created_by = auth.uid())));
+
+create table if not exists public.exercise_aliases (
+  crew_id uuid not null references public.crews(id) on delete cascade,
+  alias text not null check (char_length(btrim(alias)) between 1 and 60),
+  target text not null check (char_length(btrim(target)) between 2 and 60),
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (crew_id, alias)
+);
+alter table public.exercise_aliases enable row level security;
+drop policy if exists alias_read on public.exercise_aliases;
+create policy alias_read on public.exercise_aliases for select to authenticated using (crew_id = public.my_crew());
+drop policy if exists alias_write on public.exercise_aliases;
+create policy alias_write on public.exercise_aliases for all to authenticated
+  using (crew_id = public.my_crew() and exists (select 1 from public.crews c where c.id = crew_id and c.created_by = auth.uid()))
+  with check (crew_id = public.my_crew() and created_by = auth.uid() and exists (select 1 from public.crews c where c.id = crew_id and c.created_by = auth.uid()));
+grant select, insert, delete on public.crew_exercises to authenticated;
+grant select, insert, update, delete on public.exercise_aliases to authenticated;
+
+-- 2.4: Figur im Muskel-Männchen (m = männlich, w = weiblich)
+alter table public.profiles add column if not exists figure text not null default 'm' check (figure in ('m', 'w'));
+grant select (figure) on public.profiles to authenticated;
+grant update (figure) on public.profiles to authenticated;
