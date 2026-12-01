@@ -197,3 +197,100 @@ do $$ begin
   alter publication supabase_realtime add table public.workouts, public.kudos, public.plans;
 exception when others then null;
 end $$;
+
+-- =====================================================================
+-- Update 1.3: Crew-Verwaltung für den Gründer (Mitglieder entfernen,
+-- neuen Einladungscode erzeugen) und 8-stellige Codes für neue Crews
+-- =====================================================================
+create or replace function public.new_crew_code() returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; c text; i int;
+begin
+  loop
+    c := '';
+    for i in 1..8 loop c := c || substr(a, 1 + floor(random() * length(a))::int, 1); end loop;
+    exit when not exists (select 1 from public.crews where code = c);
+  end loop;
+  return c;
+end $$;
+
+create or replace function public.create_crew(p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; cid uuid;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  c := public.new_crew_code();
+  insert into public.crews (name, code, created_by)
+  values (left(coalesce(nullif(trim(p_name), ''), 'Meine Crew'), 40), c, auth.uid())
+  returning id into cid;
+  update public.profiles set crew_id = cid where id = auth.uid();
+  return c;
+end $$;
+
+create or replace function public.kick_member(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare cid uuid;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select c.id into cid from public.crews c join public.profiles p on p.crew_id = c.id
+   where p.id = auth.uid() and c.created_by = auth.uid();
+  if cid is null then raise exception 'Nur der Gründer der Crew kann Mitglieder entfernen'; end if;
+  if p_user = auth.uid() then raise exception 'Du kannst dich nicht selbst entfernen'; end if;
+  update public.profiles set crew_id = null where id = p_user and crew_id = cid;
+  if not found then raise exception 'Mitglied nicht gefunden'; end if;
+end $$;
+
+create or replace function public.regenerate_crew_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare cid uuid; c text;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select c2.id into cid from public.crews c2 join public.profiles p on p.crew_id = c2.id
+   where p.id = auth.uid() and c2.created_by = auth.uid();
+  if cid is null then raise exception 'Nur der Gründer der Crew kann den Code ändern'; end if;
+  c := public.new_crew_code();
+  update public.crews set code = c where id = cid;
+  return c;
+end $$;
+
+revoke execute on function public.new_crew_code() from public, anon, authenticated;
+revoke execute on function public.kick_member(uuid) from public, anon;
+revoke execute on function public.regenerate_crew_code() from public, anon;
+revoke execute on function public.create_crew(text) from public, anon;
+grant execute on function public.kick_member(uuid) to authenticated;
+grant execute on function public.regenerate_crew_code() to authenticated;
+grant execute on function public.create_crew(text) to authenticated;
+
+-- =====================================================================
+-- Update 2.0: Trainingspartner-Live-Modus und Notizen pro Übung
+-- =====================================================================
+create table if not exists public.live_sessions (
+  owner       uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.live_sessions enable row level security;
+drop policy if exists live_read on public.live_sessions;
+create policy live_read on public.live_sessions for select to authenticated using (public.same_crew(owner));
+drop policy if exists live_insert on public.live_sessions;
+create policy live_insert on public.live_sessions for insert to authenticated with check (owner = auth.uid());
+drop policy if exists live_update on public.live_sessions;
+create policy live_update on public.live_sessions for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists live_delete on public.live_sessions;
+create policy live_delete on public.live_sessions for delete to authenticated using (owner = auth.uid());
+
+create table if not exists public.exercise_notes (
+  owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 80),
+  note        text not null check (char_length(note) <= 500),
+  updated_at  timestamptz not null default now(),
+  primary key (owner, name)
+);
+alter table public.exercise_notes enable row level security;
+drop policy if exists notes_own on public.exercise_notes;
+create policy notes_own on public.exercise_notes for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+
+do $$ begin
+  alter publication supabase_realtime add table public.live_sessions;
+exception when others then null;
+end $$;
