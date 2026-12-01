@@ -1,12 +1,16 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.5.0', d: '2026-12-01', items: [
+    { i: 'swap', t: 'Tage im Plan sortieren', d: 'Im Plan-Editor schiebst du Trainingstage mit den Pfeilen nach oben oder unten.' },
+    { i: 'layers', t: 'Feste Reihenfolge', d: 'Im Plan-Editor unter „Ablauf“ einschaltbar: Die Tage werden nummeriert, die App gibt immer den nächsten Tag vor und zeigt „Tag 2 von 3“.' },
+    { i: 'calendar', t: 'Feste Wochentage', d: 'Ebenfalls unter „Ablauf“: Jeder Tag bekommt seine Wochentage. Die Startseite zeigt, was heute dran ist, und hakt die Woche ab.' }] },
   { v: '2.4.0', d: '2026-12-01', items: [
     { i: 'crew', t: 'Muskel-Männchen', d: 'Zeigt, welche Muskeln du trainierst – beim Trainingstag, live im Training, danach, im Fortschritt und in jedem Profil. Im Menü wählst du männlich oder weiblich.' },
     { i: 'search', t: 'Über 300 Übungen', d: 'Große Übungsliste mit deutschen Namen, Gerät und Muskeln. Die Suche findet Übungen auch mit Tippfehlern.' },
@@ -562,11 +566,31 @@ function vOnboard() {
 }
 const vSkeleton = () => `<div class="skel"><i style="height:48px;width:55%"></i><i style="height:104px"></i><i style="height:320px"></i><i style="height:56px"></i></div>`;
 
+/* ===== Ablauf: feste Reihenfolge und feste Wochentage ===== */
+const WDN = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const pOpt = p => (p && p.opts) || {};
+const wdOf = t => (new Date(t).getDay() + 6) % 7;
+function dayIdxOf(p, w) { const ds = arr(p.days), i = ds.findIndex(d => d.name === w.day_name); return i >= 0 ? i : (Number.isInteger(+w.day_idx) && +w.day_idx < ds.length ? +w.day_idx : -1) }
+function nextIdx(p) { const n = arr(p.days).length; if (!n) return 0; const w = mine().find(x => x.plan_id === p.id); if (!w) return 0; const i = dayIdxOf(p, w); return i < 0 ? 0 : (i + 1) % n }
+/* Wochenplan: Slots Mo–So mit dem geplanten Tag; erledigt, wenn ein Training dieses Tages in dieser Woche dafür übrig ist */
+function weekSlots(p) {
+  const ds = arr(p.days), slots = [], ws = weekStart(Date.now()), today = wdOf(Date.now());
+  for (let wd = 0; wd < 7; wd++) ds.forEach((d, i) => { if (arr(d.wd).includes(wd)) slots.push({ wd, i, name: d.name }) });
+  const done = mine().filter(w => w.plan_id === p.id && ts(w) >= ws).sort((a, b) => ts(a) - ts(b)), used = new Set();
+  for (const sl of slots) { const w = done.find(x => !used.has(x.id) && dayIdxOf(p, x) === sl.i); if (w) { used.add(w.id); sl.done = true } }
+  for (const sl of slots) { sl.today = sl.wd === today; sl.missed = !sl.done && sl.wd < today }
+  return slots;
+}
+function schedPick(p) { const sl = weekSlots(p), t = wdOf(Date.now()); const open = sl.filter(x => !x.done && x.wd >= t); return open[0] || null }
+
 function vHome() {
   if (W) return vActive();
   const my = S.plans.filter(p => p.owner === S.me), days = my.flatMap(p => arr(p.days).map((d, i) => ({ p, d, i, key: p.id + '|' + i })));
   const mw = mine(), last = mw.find(w => w.plan_id && my.some(p => p.id === w.plan_id));
-  let sug = null; if (last) { const p = my.find(x => x.id === last.plan_id); if (p && arr(p.days).length) sug = p.id + '|' + (((+last.day_idx || 0) + 1) % arr(p.days).length) }
+  let sug = null, sp = null, slot = null;
+  { const lp = last && my.find(x => x.id === last.plan_id), sched = my.find(x => pOpt(x).wd && arr(x.days).some(d => arr(d.wd).length));
+    sp = (lp && pOpt(lp).wd) ? lp : (sched || lp);
+    if (sp && arr(sp.days).length) { if (pOpt(sp).wd) { slot = schedPick(sp); sug = sp.id + '|' + (slot ? slot.i : nextIdx(sp)) } else sug = sp.id + '|' + nextIdx(sp) } }
   if (!days.some(x => x.key === S.pick)) S.pick = days.some(x => x.key === sug) ? sug : (days[0] && days[0].key);
   const cur = days.find(x => x.key === S.pick), ws = weekStart(Date.now()), wk = mw.filter(w => ts(w) >= ws);
   const tr = new Set(wk.map(w => (new Date(ts(w)).getDay() + 6) % 7)), today = (new Date().getDay() + 6) % 7, st = streak(mw);
@@ -575,17 +599,18 @@ function vHome() {
   const others = WK().filter(w => w.owner !== S.me).slice(0, 2);
   return `${banners()}${installHint()}
   <div class="hello"><div><p class="muted">${greet}</p><h1>${esc(first(S.profile?.name) || 'Willkommen')}</h1></div>${st ? `<div class="streak" title="Wochen in Folge mit Training">${ic('flame')}<b>${st}</b>${st === 1 ? 'Woche' : 'Wochen'}</div>` : ''}</div>
-  <div class="card week">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((n, i) => `<div class="wd${tr.has(i) ? ' on' : ''}${i === today ? ' td' : ''}${i > today ? ' fut' : ''}"><span>${n}</span><i>${tr.has(i) ? ic('check') : ''}</i></div>`).join('')}
-    <p class="wk-sum"><b>${wk.length}</b> ${wk.length === 1 ? 'Training' : 'Trainings'} diese Woche · <b>${fmt(volOf(wk.flatMap(w => arr(w.exercises))) / 1000)} t</b> bewegt</p></div>
+  ${(() => { const sl = sp && pOpt(sp).wd ? weekSlots(sp) : null; return `<div class="card week${sl ? ' sched' : ''}">${WDN.map((n, i) => { const s = sl ? sl.filter(x => x.wd === i) : [], dn = sl ? s.length && s.every(x => x.done) : tr.has(i), ms = s.some(x => x.missed); return `<div class="wd${dn ? ' on' : ''}${i === today ? ' td' : ''}${i > today ? ' fut' : ''}${ms ? ' miss' : ''}${sl && !s.length ? ' rest' : ''}"><span>${n}</span><i>${dn ? ic('check') : ''}</i>${sl ? `<small>${s.length ? esc(s.map(x => x.name).join(' + ')) : '–'}</small>` : ''}</div>` }).join('')}` })()}
+    <p class="wk-sum">${sp && pOpt(sp).wd && weekSlots(sp).length ? (() => { const sl = weekSlots(sp), d = sl.filter(x => x.done).length; return `<b>${d} von ${sl.length}</b> geplanten Trainings erledigt · ${esc(sp.name)}` })() : `<b>${wk.length}</b> ${wk.length === 1 ? 'Training' : 'Trainings'} diese Woche · <b>${fmt(volOf(wk.flatMap(w => arr(w.exercises))) / 1000)} t</b> bewegt`}</p></div>
   ${liveCards()}
   ${cur ? `<article class="hero">${LOGO('hero-mark')}
-    <div class="hero-top"><span class="pill">${S.pick === sug ? 'Als Nächstes' : 'Ausgewählt'}</span><span>${esc(cur.p.name)}</span></div>
+    <div class="hero-top"><span class="pill">${S.pick !== sug ? 'Ausgewählt' : slot ? (slot.today ? 'Heute dran' : 'Als Nächstes · ' + WDN[slot.wd]) : 'Als Nächstes'}</span><span>${esc(cur.p.name)}</span></div>
+    ${pOpt(cur.p).order && arr(cur.p.days).length > 1 ? `<div class="hero-round"><span>Tag ${cur.i + 1} von ${arr(cur.p.days).length}</span><i>${arr(cur.p.days).map((d, k) => `<b class="${k < nextIdx(cur.p) && S.pick === sug ? 'on' : ''}${k === cur.i ? ' cur' : ''}"></b>`).join('')}</i></div>` : ''}
     <div class="hero-row"><div><h2>${esc(cur.d.name)}</h2>
     <div class="hero-meta"><span>${ic('dumbbell')}${cx.length} Übungen</span><span>${ic('layers')}${cx.reduce((a, x) => a + (num(x.s) || 3), 0)} Sätze</span>${ups ? `<span class="up">${ic('up')}${ups} ${ups === 1 ? 'Steigerung' : 'Steigerungen'}</span>` : ''}</div></div>
     ${Object.keys(mPlan(cx)).length ? `<div class="hero-map">${bodyMap(mPlan(cx), { labels: false, when: 'geplant' })}</div>` : ''}</div>
     <ul class="hero-list">${cx.map((x, k) => `<li><span>${esc(x.n)}</span><span>${sg[k] && sg[k].up ? `<em>${ic('up')}${fmt(sg[k].kg)} kg</em>` : ''}${P.reps ? `${esc(x.s || 3)} × ${esc(x.r || '–')}` : `${esc(x.s || 3)} Sätze`}</span></li>`).join('')}</ul>
     <button class="btn light big" data-act="start">${ic('play')}Training starten</button></article>
-    ${days.length > 1 ? `<div class="sec-h"><h3>Anderen Tag wählen</h3></div><div class="chips">${days.map(x => `<button class="chip${x.key === S.pick ? ' sel' : ''}" data-act="pick" data-id="${esc(x.key)}">${esc(x.d.name)}<small>${esc(x.p.name)}</small></button>`).join('')}</div>` : ''}`
+    ${days.length > 1 ? `<div class="sec-h"><h3>Anderen Tag wählen</h3></div><div class="chips">${days.map(x => `<button class="chip${x.key === S.pick ? ' sel' : ''}" data-act="pick" data-id="${esc(x.key)}">${pOpt(x.p).order ? `<em>${x.i + 1}</em>` : ''}${esc(x.d.name)}<small>${esc(x.p.name)}${pOpt(x.p).wd && arr(x.d.wd).length ? ' · ' + arr(x.d.wd).map(k => WDN[k]).join('/') : ''}</small></button>`).join('')}</div>` : ''}`
   : `<article class="card empty">${LOGO()}<h3>Leg deinen ersten Plan an</h3><p class="muted">Bau dir deinen eigenen Plan oder starte mit einer Vorlage.</p><div class="row"><button class="btn pri" data-act="newplan">${ic('plus')}Eigener Plan</button><button class="btn" data-act="tpl" data-id="ppl">Push / Pull / Beine</button><button class="btn" data-act="tpl" data-id="ou">Ober- / Unterkörper</button></div></article>`}
   <button class="btn sec wide" data-act="startfree">${ic('plus')}Freies Training starten</button>
   ${others.length ? `<div class="sec-h"><h3>Aus deiner Crew</h3><a href="#crew">Alle ansehen</a></div>${others.map(feedCard).join('')}` : ''}`;
@@ -631,7 +656,7 @@ function exCard(e, i) {
 function planCard(p) {
   const ds = arr(p.days), nEx = ds.reduce((a, d) => a + arr(d.ex).length, 0);
   return `<article class="card plan"><div class="plan-h"><div><h3>${esc(p.name)}</h3><p class="muted">${ds.length} ${ds.length === 1 ? 'Tag' : 'Tage'} · ${nEx} Übungen${p.note ? ' · ' + esc(p.note) : ''}</p></div><button class="btn icon sm ghost" data-act="shareplan" data-id="${esc(p.id)}" aria-label="Plan teilen">${ic('share')}</button><button class="btn icon sm ghost" data-act="editplan" data-id="${esc(p.id)}" aria-label="Plan bearbeiten">${ic('edit')}</button></div>
-  <div class="days">${ds.map((d, i) => `<button class="dayrow" data-act="startplan" data-id="${esc(p.id)}|${i}" aria-label="${esc(d.name)} starten"><span class="dmap">${GVB.map(mNorm(mPlan(arr(d.ex).filter(x => x && x.n))), { labels: false, cls: 'tiny', sex: sexOf(p.owner) })}</span><span><b>${esc(d.name)}</b><small>${arr(d.ex).map(x => esc(x.n)).join(' · ') || 'Keine Übungen'}</small></span><i class="go">${ic('play')}</i></button>`).join('')}</div>
+  <div class="days">${ds.map((d, i) => `<button class="dayrow" data-act="startplan" data-id="${esc(p.id)}|${i}" aria-label="${esc(d.name)} starten"><span class="dmap">${GVB.map(mNorm(mPlan(arr(d.ex).filter(x => x && x.n))), { labels: false, cls: 'tiny', sex: sexOf(p.owner) })}</span><span><b>${pOpt(p).order ? `<em class="dnum">${i + 1}</em>` : ''}${esc(d.name)}${pOpt(p).wd && arr(d.wd).length ? `<small class="dwd">${arr(d.wd).map(k => WDN[k]).join(' · ')}</small>` : ''}</b><small>${arr(d.ex).map(x => esc(x.n)).join(' · ') || 'Keine Übungen'}</small></span><i class="go">${ic('play')}</i></button>`).join('')}</div>
   <div class="plan-f"><button class="btn sm ${S.arm === 'p' + p.id ? 'danger' : 'ghost'}" data-act="delplan" data-id="${esc(p.id)}">${ic('trash')}${S.arm === 'p' + p.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></article>`;
 }
 function vPlans() {
@@ -648,7 +673,12 @@ function vEdit() {
   return `<h1 class="vt">${E.isNew ? 'Neuer Plan' : 'Plan bearbeiten'}</h1>
   <div class="card"><label for="pn" style="margin-top:0">Name</label><input id="pn" data-e="name" value="${esc(E.name)}" maxlength="50" placeholder="z. B. Oberkörper / Unterkörper">
   <label for="pno">Notiz (optional)</label><input id="pno" data-e="note" value="${esc(E.note)}" maxlength="80" placeholder="z. B. 4× pro Woche"></div>
-  ${E.days.map((d, di) => `<div class="card ed-day"><div class="row"><input class="dname" data-e="dname" data-d="${di}" value="${esc(d.name)}" aria-label="Name des Trainingstags" maxlength="40"><button class="btn icon ghost" data-act="dupday" data-d="${di}" aria-label="Tag duplizieren">${ic('copy')}</button>${E.days.length > 1 ? `<button class="btn icon ghost" data-act="rmday" data-d="${di}" aria-label="Tag entfernen">${ic('trash')}</button>` : ''}</div>
+  <div class="card ed-opts"><h3 class="sh-h" style="margin-top:0">Ablauf</h3>
+    <div class="sw"><div><b id="eo-o">Feste Reihenfolge</b><small>Tage werden nummeriert. Die App gibt immer den nächsten Tag vor und zeigt, wo du in der Runde stehst.</small></div><button class="tg" role="switch" aria-labelledby="eo-o" aria-checked="${!!(E.opts && E.opts.order)}" data-act="eopt" data-id="order"></button></div>
+    <div class="sw"><div><b id="eo-w">Feste Wochentage</b><small>Jeder Tag bekommt seine Wochentage. Die App zeigt, was heute dran ist, und hakt ab, was diese Woche erledigt ist.</small></div><button class="tg" role="switch" aria-labelledby="eo-w" aria-checked="${!!(E.opts && E.opts.wd)}" data-act="eopt" data-id="wd"></button></div>
+    <p class="hint" style="text-align:left;margin:6px 0 0">Die Reihenfolge der Tage änderst du mit den Pfeilen an jedem Tag.</p></div>
+  ${E.days.map((d, di) => `<div class="card ed-day"><div class="row">${E.opts && E.opts.order ? `<span class="dnum big">${di + 1}</span>` : ''}<input class="dname" data-e="dname" data-d="${di}" value="${esc(d.name)}" aria-label="Name des Trainingstags" maxlength="40"><button class="btn icon sm ghost" data-act="dayup" data-d="${di}" aria-label="Tag nach oben"${di ? '' : ' disabled'}>${ic('chevup')}</button><button class="btn icon sm ghost" data-act="daydn" data-d="${di}" aria-label="Tag nach unten"${di < E.days.length - 1 ? '' : ' disabled'}>${ic('chevup', 'flip')}</button><button class="btn icon ghost" data-act="dupday" data-d="${di}" aria-label="Tag duplizieren">${ic('copy')}</button>${E.days.length > 1 ? `<button class="btn icon ghost" data-act="rmday" data-d="${di}" aria-label="Tag entfernen">${ic('trash')}</button>` : ''}</div>
+    ${E.opts && E.opts.wd ? `<div class="wdpick" role="group" aria-label="Wochentage für ${esc(d.name)}">${WDN.map((n, k) => { const on = arr(d.wd).includes(k), tk = !on && E.days.some((x, j) => j !== di && arr(x.wd).includes(k)); return `<button type="button" class="${on ? 'on' : ''}${tk ? ' tk' : ''}" data-act="dwd" data-d="${di}" data-id="${k}" aria-pressed="${on}">${n}</button>` }).join('')}</div>` : ''}
     <div class="pe-h"><span>Übung</span><span>Sätze</span><span>Wdh.</span><span>Start-kg</span><span></span></div>
     ${d.ex.map((x, k) => `<div class="pe${x.ss && d.ex[k + 1] ? ' ss' : ''}${k > 0 && d.ex[k - 1].ss ? ' ssb' : ''}"><button type="button" class="pe-n${x.n && !exInfo(x.n) ? ' unk' : ''}" data-act="openpick" data-id="pe" data-d="${di}" data-k="${k}" aria-label="Übung wählen: ${esc(x.n)}"><span>${esc(x.n) || 'Übung wählen'}</span>${ic('swap')}</button><input type="number" min="1" max="12" inputmode="numeric" data-e="s" data-d="${di}" data-k="${k}" value="${esc(x.s)}" placeholder="Sätze" aria-label="Sätze"><input data-e="r" data-d="${di}" data-k="${k}" value="${esc(x.r)}" placeholder="8-12" aria-label="Wiederholungen"><input type="number" step="0.5" min="0" inputmode="decimal" data-e="kg" data-d="${di}" data-k="${k}" value="${esc(x.kg)}" placeholder="kg" aria-label="Startgewicht in kg">
       <div class="pe-btn"><button class="btn icon sm ${x.ss ? 'lnk-on' : 'ghost'}" data-act="rowss" data-d="${di}" data-k="${k}" aria-label="Supersatz mit nächster Übung" aria-pressed="${!!x.ss}"${d.ex[k + 1] ? '' : ' disabled'}>${ic('link')}</button><button class="btn icon sm ghost" data-act="rowup" data-d="${di}" data-k="${k}" aria-label="Nach oben"${k ? '' : ' disabled'}>${ic('chevup')}</button><button class="btn icon sm ghost" data-act="rmrow" data-d="${di}" data-k="${k}" aria-label="Übung entfernen">${ic('close')}</button></div></div>`).join('')}
@@ -1369,12 +1399,13 @@ async function finish() {
 /* ===== Plan-Aktionen ===== */
 function openEdit(p, isNew) {
   S.edit = { id: isNew ? uuid() : p.id, isNew, name: String(p.name || ''), note: String(p.note || ''),
-    days: (arr(p.days).length ? arr(p.days) : [{ name: 'Tag A', ex: [] }]).map(d => ({ name: String(d.name || ''), ex: arr(d.ex).map(x => ({ n: String(x.n || ''), s: String(x.s || ''), r: String(x.r || ''), kg: String(x.kg || ''), ss: !!x.ss })) })) };
+    opts: { order: !!pOpt(p).order, wd: !!pOpt(p).wd },
+    days: (arr(p.days).length ? arr(p.days) : [{ name: 'Tag A', ex: [] }]).map(d => ({ name: String(d.name || ''), wd: arr(d.wd).filter(k => k >= 0 && k < 7), ex: arr(d.ex).map(x => ({ n: String(x.n || ''), s: String(x.s || ''), r: String(x.r || ''), kg: String(x.kg || ''), ss: !!x.ss })) })) };
   go('plaene');
 }
 function cleanPlan(E) {
-  return { id: E.id, owner: S.me, name: E.name.trim() || 'Mein Plan', note: E.note.trim() || null, updated_at: new Date().toISOString(),
-    days: E.days.map((d, i) => ({ name: d.name.trim() || 'Tag ' + (i + 1), ex: d.ex.filter(x => x.n.trim()).map((x, k, a) => { const o = { n: x.n.trim(), s: String(x.s || '3').trim(), r: String(x.r || '').trim(), kg: String(x.kg || '').trim() }; if (x.ss && k < a.length - 1) o.ss = true; return o }) })) };
+  return { id: E.id, owner: S.me, name: E.name.trim() || 'Mein Plan', note: E.note.trim() || null, updated_at: new Date().toISOString(), opts: { order: !!(E.opts && E.opts.order), wd: !!(E.opts && E.opts.wd) },
+    days: E.days.map((d, i) => ({ name: d.name.trim() || 'Tag ' + (i + 1), ...(arr(d.wd).length ? { wd: arr(d.wd).slice().sort((a, b) => a - b) } : {}), ex: d.ex.filter(x => x.n.trim()).map((x, k, a) => { const o = { n: x.n.trim(), s: String(x.s || '3').trim(), r: String(x.r || '').trim(), kg: String(x.kg || '').trim() }; if (x.ss && k < a.length - 1) o.ss = true; return o }) })) };
 }
 
 /* ===== Pläne teilen & einfügen ===== */
@@ -1546,7 +1577,7 @@ document.addEventListener('click', async ev => {
     case 'partner': openSheet({ k: 'partner', id }); liveRefresh(); break;
     case 'saveplandiff': { const pd = planDiff(); if (!pd) break; b.disabled = true; try { await savePlanDiff(pd); await reload(); toast(`„${pd.day}“ im Plan aktualisiert.`) } catch (e) { fail(e); b.disabled = false } break }
     case 'sumplan': { const pd = S.sheet && S.sheet.pd; if (!pd) break; b.disabled = true; try { await savePlanDiff(pd); S.sheet.pd = null; renderSheet(); toast(`„${pd.day}“ im Plan aktualisiert.`); reload() } catch (e) { fail(e); b.disabled = false } break }
-    case 'dupday': { const c = JSON.parse(JSON.stringify(S.edit.days[d])); c.name = (c.name || 'Tag') + ' (Kopie)'; S.edit.days.splice(d + 1, 0, c); render(); toast('Tag dupliziert.'); break }
+    case 'dupday': { const c = JSON.parse(JSON.stringify(S.edit.days[d])); c.name = (c.name || 'Tag') + ' (Kopie)'; c.wd = []; S.edit.days.splice(d + 1, 0, c); render(); toast('Tag dupliziert.'); break }
     case 'rowss': { const x = S.edit.days[d].ex[k]; if (x && S.edit.days[d].ex[k + 1]) { x.ss = !x.ss; render() } break }
     case 'tick': tick(i, j); break;
     case 'copyprev': { const pv = (lastSets(W.ex[i].n) || [])[j], s = W.ex[i].sets[j]; if (pv && s) { s.kg = String(num(pv.kg) || ''); if (P.reps) s.r = String(num(pv.r) || ''); saveDraft(); render() } break }
@@ -1580,6 +1611,9 @@ document.addEventListener('click', async ev => {
     case 'editplan': { const p = S.plans.find(x => x.id === id); if (p) openEdit(p, false); break }
     case 'copyplan': { const p = S.plans.find(x => x.id === id); if (p) openEdit({ ...p, name: p.name + ' (von ' + first(nameOf(p.owner)) + ')' }, true); break }
     case 'delplan': if (armed('p' + id)) { try { await api.deletePlan(id); toast('Plan gelöscht.'); await reload() } catch (e) { fail(e) } } break;
+    case 'eopt': if (S.edit) { S.edit.opts = S.edit.opts || {}; S.edit.opts[id] = !S.edit.opts[id]; render() } break;
+    case 'dayup': case 'daydn': if (S.edit) { const t = a === 'dayup' ? d - 1 : d + 1; if (t >= 0 && t < S.edit.days.length) { const x = S.edit.days.splice(d, 1)[0]; S.edit.days.splice(t, 0, x); render() } } break;
+    case 'dwd': if (S.edit && S.edit.days[d]) { const k = +id, l = S.edit.days[d].wd = arr(S.edit.days[d].wd).slice(), x = l.indexOf(k); if (x >= 0) l.splice(x, 1); else l.push(k); render() } break;
     case 'addday': S.edit.days.push({ name: 'Tag ' + String.fromCharCode(65 + S.edit.days.length), ex: [{ n: '', s: '3', r: '8-12', kg: '' }] }); render(); break;
     case 'rmday': S.edit.days.splice(d, 1); render(); break;
     case 'rowup': { const ex = S.edit.days[d].ex; if (k > 0) { [ex[k - 1], ex[k]] = [ex[k], ex[k - 1]]; render() } break }

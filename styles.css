@@ -836,3 +836,28 @@ body.noreps .cr,body.noprev .cp{display:none}
 .dayrow>.dmap{flex:0 0 46px;width:46px;margin:-4px -2px -4px -4px}
 .xi-st{grid-template-columns:1fr 1fr}
 .mbars .bar{grid-template-columns:8.6em minmax(0,1fr) 2.4em}
+
+/* 2.5: Reihenfolge & Wochentage */
+.i.flip{transform:rotate(180deg)}
+.hero-round{display:flex;align-items:center;gap:10px;margin:10px 0 -2px;font:600 13px var(--fb);color:rgba(255,255,255,.85)}
+.hero-round i{display:flex;gap:5px}
+.hero-round b{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.28)}
+.hero-round b.on{background:#fff}
+.hero-round b.cur{box-shadow:0 0 0 2px rgba(255,255,255,.95);background:rgba(255,255,255,.45)}
+.hero-round b.on.cur{background:#fff}
+.week.sched .wd small{display:block;margin-top:5px;font:600 10px/1.15 var(--fb);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.week.sched .wd.td small{color:var(--redt)}
+.wd.rest i{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.wd.miss i{background:transparent;box-shadow:inset 0 0 0 2px rgba(var(--ac),.45);border:0}
+.wd.miss i::after{content:"";width:12px;height:2px;border-radius:2px;background:rgba(var(--ac),.6)}
+.chip em{font:800 11px var(--fd);font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:6px;background:var(--tint);color:var(--redt);margin-right:6px;vertical-align:1px}
+.chip.sel em{background:rgba(255,255,255,.25);color:#fff}
+.dnum{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:7px;background:var(--tint);color:var(--redt);font:800 12px var(--fd);font-style:normal;margin-right:8px;vertical-align:1px}
+.dnum.big{min-width:30px;height:30px;border-radius:10px;font-size:15px;margin:0 2px 0 0;flex:none}
+.dwd{display:inline;margin-left:8px;font:600 11.5px var(--fb);color:var(--redt);text-transform:none}
+.wdpick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:2px 0 12px}
+.wdpick button{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:700 13px var(--fb);cursor:pointer}
+.wdpick button.tk{color:var(--mut);opacity:.55}
+.wdpick button.on{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
+.ed-opts .sw{padding:10px 0}
+.dayrow .dwd{display:inline;margin:0 0 0 8px;font:600 11.5px var(--fb);color:var(--redt)}

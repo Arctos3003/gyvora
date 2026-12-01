@@ -462,3 +462,9 @@ grant select, insert, update, delete on public.exercise_aliases to authenticated
 alter table public.profiles add column if not exists figure text not null default 'm' check (figure in ('m', 'w'));
 grant select (figure) on public.profiles to authenticated;
 grant update (figure) on public.profiles to authenticated;
+
+-- ============================================================
+-- Update 2.5: Ablauf pro Plan (feste Reihenfolge, feste Wochentage)
+-- Wochentage stehen pro Tag in days[].wd (0 = Montag … 6 = Sonntag)
+-- ============================================================
+alter table public.plans add column if not exists opts jsonb not null default '{}'::jsonb;
