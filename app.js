@@ -1,12 +1,14 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.5.0';
+const VERSION = '2.5.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.5.1', d: '2026-12-01', items: [
+    { i: 'up', t: 'Automatisch steigern ist jetzt aus', d: 'Die App schlägt nicht mehr von selbst mehr Gewicht vor. Wer das möchte, schaltet es im Menü unter „Training“ → „Automatisch steigern“ wieder ein.' }] },
   { v: '2.5.0', d: '2026-12-01', items: [
     { i: 'swap', t: 'Tage im Plan sortieren', d: 'Im Plan-Editor schiebst du Trainingstage mit den Pfeilen nach oben oder unten.' },
     { i: 'layers', t: 'Feste Reihenfolge', d: 'Im Plan-Editor unter „Ablauf“ einschaltbar: Die Tage werden nummeriert, die App gibt immer den nächsten Tag vor und zeigt „Tag 2 von 3“.' },
@@ -190,7 +192,7 @@ const TPL = {
 };
 
 /* ===== Einstellungen & Zustand ===== */
-const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', accent: 'red', propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
+const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', accent: 'red', prog: false, propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
 const ACCENTS = [['red', 'Rot', '#e8202e', '#ff4651'], ['orange', 'Orange', '#ee5a17', '#ff7f3f'], ['amber', 'Bernstein', '#d97706', '#f59e0b'], ['green', 'Grün', '#16a34a', '#22c55e'], ['teal', 'Türkis', '#0d9488', '#14b8a6'], ['blue', 'Blau', '#2563eb', '#4f86ff'], ['violet', 'Lila', '#8b3ff0', '#a466ff'], ['pink', 'Pink', '#e3266f', '#ff4d8f']];
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function applyTheme() {
@@ -244,7 +246,7 @@ function suggest(n, tr) {
   const l = lastSets(n); if (!l) return null;
   const ws = work(l).filter(s => num(s.kg) > 0); if (!ws.length) return null;
   const [lo, hi] = range(tr), kg = Math.max(...ws.map(s => num(s.kg))), rr = ws.filter(s => num(s.kg) === kg).map(s => num(s.r));
-  if (hi && rr.every(r => r >= hi)) return { kg: Math.round((kg + P.inc) * 100) / 100, r: lo || hi, up: true };
+  if (hi && rr.every(r => r >= hi)) return P.prog ? { kg: Math.round((kg + P.inc) * 100) / 100, r: lo || hi, up: true } : { kg, r: hi, up: false };
   return { kg, r: hi ? Math.min(hi, Math.min(...rr) + 1) : Math.min(...rr), up: false };
 }
 const volOf = exs => arr(exs).reduce((a, e) => a + work(e.sets).reduce((b, s) => b + num(s.kg) * num(s.r), 0), 0);
@@ -937,7 +939,8 @@ function shMe() {
   ${swH('sound', 'Ton bei Pausenende', 'Kurzer Signalton, wenn die Pause vorbei ist und die App offen ist.')}
   ${swH('wake', 'Display anlassen', 'Das iPhone geht während des Trainings nicht in den Ruhezustand.')}
   <span class="lbl">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${s < 120 ? s + ' s' : fmt(s / 60) + ' min'}</button>`).join('')}</div>
-  <span class="lbl">Steigerung, wenn du das Wiederholungsziel schaffst</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>
+  ${swH('prog', 'Automatisch steigern', 'Schaffst du bei allen Sätzen das Wiederholungsziel, schlägt die App beim nächsten Mal mehr Gewicht vor.')}
+  ${P.prog ? `<span class="lbl">Steigerung pro Schritt</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>` : ''}
   <h3 class="sh-h">Darstellung</h3><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
   <span class="lbl">Akzentfarbe <small class="muted">· ${esc((ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1])}</small></span><div class="acc-row">${ACCENTS.map(([k, l, c1, c2]) => `<button class="acc" style="--a1:${c1};--a2:${c2}" data-act="accent" data-id="${k}" aria-label="Akzentfarbe ${l}" aria-pressed="${(P.accent || 'red') === k}"></button>`).join('')}</div>
   <h3 class="sh-h">Crew</h3>
@@ -1530,7 +1533,7 @@ document.addEventListener('click', async ev => {
     case 'setreps': saveReps(+id); break;
     case 'editreps': openSheet({ k: 'reps', i, j, edit: true }); break;
     case 'pref': P[id] = !P[id]; saveP(); b.setAttribute('aria-checked', P[id]);
-      if (id === 'push') { if (P.push) { try { await enablePush(true); toast('Du bekommst jetzt eine Nachricht, wenn die Pause vorbei ist.') } catch (e) { P.push = false; saveP(); b.setAttribute('aria-checked', false); toast(String(e.message || e)) } } else if (api && !api.demo) api.clearRestTimer().catch(() => { }); break } if (id === 'live') { P.live ? (W && liveSync()) : liveClear() } if (W && (id === 'reps' || id === 'prev')) render(); if (id === 'wake') P.wake ? wake() : releaseWake(); break;
+      if (id === 'push') { if (P.push) { try { await enablePush(true); toast('Du bekommst jetzt eine Nachricht, wenn die Pause vorbei ist.') } catch (e) { P.push = false; saveP(); b.setAttribute('aria-checked', false); toast(String(e.message || e)) } } else if (api && !api.demo) api.clearRestTimer().catch(() => { }); break } if (id === 'live') { P.live ? (W && liveSync()) : liveClear() } if (W && (id === 'reps' || id === 'prev')) render(); if (id === 'wake') P.wake ? wake() : releaseWake(); if (id === 'prog') { renderSheet(); if (!W) render() } break;
     case 'restlen': P.restLen = +id; saveP(); renderSheet(); break;
     case 'inc': P.inc = +id; saveP(); renderSheet(); break;
     case 'theme': P.theme = id; saveP(); renderSheet(); break;
