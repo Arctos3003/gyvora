@@ -1,12 +1,16 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.9.2';
+const VERSION = '2.10.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.10.0', d: '2026-12-02', items: [
+    { i: 'skip', t: 'Sätze überspringen', d: 'Keine Zeit oder keine Kraft mehr? Tipp bei einer Übung auf „Skip“ – oder unter ⋯ auf „Restliche Sätze überspringen“. Übersprungene Sätze zählen nicht zu Sätzen und Volumen. Mit dem Pfeil holst du einen Satz zurück.' },
+    { i: 'crown', t: 'Neu im Monats-Rückblick: Größter Skipper', d: 'In der Crew steht jetzt auch, wer im Monat die meisten Sätze übersprungen hat.' },
+    { i: 'flame', t: 'Ernährungs-Wertung in der Crew', d: 'Wer zustimmt, vergleicht sich mit den anderen: Tage im Kalorienziel, Proteinziel und eingetragene Tage. Was du isst, bleibt privat. Standard aus – einschalten im Menü unter „Ernährung“.' }] },
   { v: '2.9.1', d: '2026-12-02', items: [
     { i: 'steps', t: 'Schritte jetzt viel einfacher', d: 'Unter „Schritte“ → „Einrichtung“ gibt es den fertigen Kurzbefehl zum Holen: Link kopieren, Kurzbefehl holen, Link einfügen – fertig. Kein Basteln mehr.' },
     { i: 'info', t: 'Hilfe bei „Keine Schritte gefunden“', d: 'Die Anleitung zeigt jetzt, wo du dem Kurzbefehl erlaubst, deine Schritte aus Health zu lesen.' }] },
@@ -83,6 +87,7 @@ const DAY = 864e5;
 
 /* ===== Icons ===== */
 const IP = {
+  skip: '<path d="M5 5.5l9 6.5-9 6.5zM18 5.5v13"/>',
   eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   run: '<circle cx="14.5" cy="4.5" r="2"/><path d="M8.5 21l3-5.5 3.5 2.5V22M5.5 12.5l3.5-4h4.5l2.5 3.5 3 1M11.5 15.5L13 8.5"/>',
   bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9.5h6.5l3 7M9 9.5l3.5 7H5.5M14 6h3l-1.5 3.5"/>',
@@ -294,6 +299,8 @@ function ago(t) {
 }
 function streak(list) { const keys = new Set(list.map(w => weekStart(ts(w)))); const d = new Date(weekStart(Date.now())); if (!keys.has(d.getTime())) d.setDate(d.getDate() - 7); let n = 0; while (keys.has(weekStart(d.getTime()))) { n++; d.setDate(d.getDate() - 7) } return n }
 const work = s => arr(s).filter(x => !x.w);
+const actv = s => arr(s).filter(x => !x.sk);
+const handled = s => arr(s).length > 0 && arr(s).every(x => x.done || x.sk);
 const e1 = (kg, r) => r <= 1 ? kg : kg * (1 + r / 30);
 function bestOf(e) { let b = 0; for (const s of work(e && e.sets)) if (num(s.kg) > 0 && num(s.r) > 0) b = Math.max(b, e1(num(s.kg), num(s.r))); return b }
 function bestIn(n, list) { const k = xk(n); let b = 0; for (const w of list) { const e = arr(w.exercises).find(x => xk(x.n) === k); if (e) b = Math.max(b, bestOf(e)) } return b }
@@ -380,7 +387,7 @@ function makeLocal() {
   const inCrew = id => { const p = meP(), o = D.profiles.find(x => x.id === id); return id === me || (p.crew_id && o && o.crew_id === p.crew_id) };
   return {
     demo: true, me,
-    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } if (!D.steps) { D.steps = seedSteps(D.profiles.map(x => x.id), me); D.stepKey = 'demoKey7x2QpLm9RtVw4aZk'; sv() } if (!D.cardio) { D.cardio = seedCardio(D.profiles.map(x => x.id), me); sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => p.crew_id && x.crew_id === p.crew_id), aliasList: (D.aliases || []).filter(x => p.crew_id && x.crew_id === p.crew_id), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, steps: (D.steps || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_steps !== false)), stepKey: D.stepKey || null, cardio: (D.cardio || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_cardio !== false)), cset: D.cset || null, cfood: (D.cfood || []).filter(x => p.crew_id && x.crew_id === p.crew_id), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
+    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } if (!D.steps) { D.steps = seedSteps(D.profiles.map(x => x.id), me); D.stepKey = 'demoKey7x2QpLm9RtVw4aZk'; sv() } if (!D.cardio) { D.cardio = seedCardio(D.profiles.map(x => x.id), me); sv() } if (!D.fshareSeed) { D.profiles.forEach(x => { if (x.id === 'demo-lena' || x.id === 'demo-jonas') x.share_food = true }); D.fshareSeed = 1; sv() } if (!D.skipSeed) { let q = 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; D.workouts.forEach(w => { const f = { 'demo-tim': .75, 'demo-jonas': .35, 'demo-lena': .15 }[w.owner] || .25; w.skipped = R() < f ? 1 + Math.floor(R() * (w.owner === 'demo-tim' ? 4 : 2)) : 0 }); D.skipSeed = 1; sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => p.crew_id && x.crew_id === p.crew_id), aliasList: (D.aliases || []).filter(x => p.crew_id && x.crew_id === p.crew_id), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, steps: (D.steps || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_steps !== false)), stepKey: D.stepKey || null, cardio: (D.cardio || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_cardio !== false)), cset: D.cset || null, cfd: demoCrewFood(D, p), cfood: (D.cfood || []).filter(x => p.crew_id && x.crew_id === p.crew_id), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
     async savePlan(p) { up(D.plans, p); sv() },
     async deletePlan(id) { D.plans = D.plans.filter(x => x.id !== id); sv() },
     async saveWorkout(w) { up(D.workouts, w); D.workouts.sort((a, b) => ts(b) - ts(a)); sv() },
@@ -414,6 +421,7 @@ function makeLocal() {
     async updCardio(o) { D.cardio = (D.cardio || []).map(x => x.id === o.id ? o : x); sv() },
     async delCardio(id) { D.cardio = (D.cardio || []).filter(x => x.id !== id); sv() },
     async saveCset(o) { D.cset = JSON.parse(JSON.stringify(o)); sv() },
+    async crewFood() { return demoCrewFood(D, meP()) },
     async addCfood(o) { if (!D.cfood) D.cfood = []; const c = { id: uuid(), crew_id: meP().crew_id, created_by: me, created_at: new Date().toISOString(), ...o }; D.cfood.push(c); sv(); return c },
     async updCfood(id, o) { D.cfood = (D.cfood || []).map(x => x.id === id ? { ...x, ...o } : x); sv() },
     async delCfood(id) { D.cfood = (D.cfood || []).filter(x => x.id !== id); sv() },
@@ -455,13 +463,14 @@ async function makeSupa() {
         sb.from('steps_daily').select('owner,day,steps,kcal,updated_at').gte('day', dstr(new Date(Date.now() - 62 * DAY))),
         sb.from('step_keys').select('key').eq('owner', uid).maybeSingle(),
         sb.from('cardio_sessions').select('*').gte('day', dstr(new Date(Date.now() - 730 * DAY))).order('day', { ascending: false }).limit(5000),
-        sb.from('cardio_settings').select('goal,food,programs,plan').eq('owner', uid).maybeSingle()]);
-      rs.forEach(r => { if (r.error) throw r.error });
+        sb.from('cardio_settings').select('goal,food,programs,plan').eq('owner', uid).maybeSingle(),
+        sb.rpc('crew_food_days', { p_from: dstr(new Date(Date.now() - 35 * DAY)) })]);
+      const cfdR = rs.pop(); rs.forEach(r => { if (r.error) throw r.error });
       const profile = rs[0].data.find(p => p.id === uid) || null;
       let crew = null;
       if (profile && profile.crew_id) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data }
       const notes = {}; for (const n of rs[5].data) notes[low(n.name)] = n.note;
-      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null };
+      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null, cfd: cfdR.error ? [] : arr(cfdR.data) };
     },
     async savePlan(p) { chk(await sb.from('plans').upsert(p)) },
     async deletePlan(id) { chk(await sb.from('plans').delete().eq('id', id)) },
@@ -498,6 +507,7 @@ async function makeSupa() {
     async addCardio(o) { chk(await sb.from('cardio_sessions').insert(o)) },
     async updCardio(o) { const { id, owner, created_at, ...r } = o; chk(await sb.from('cardio_sessions').update(r).eq('id', id)) },
     async delCardio(id) { chk(await sb.from('cardio_sessions').delete().eq('id', id)) },
+    async crewFood() { const r = await sb.rpc('crew_food_days', { p_from: dstr(new Date(Date.now() - 35 * DAY)) }); chk(r); return arr(r.data) },
     async saveCset(o) { chk(await sb.from('cardio_settings').upsert({ owner: S.me, goal: o.goal, food: !!o.food, programs: o.programs || [], plan: o.plan || null, updated_at: new Date().toISOString() })) },
     async saveNset(o) { chk(await sb.from('nutrition_settings').upsert({ owner: S.me, goals: o.goals, favs: o.favs, updated_at: new Date().toISOString() })) },
     async addCfood(o) { const r = await sb.from('crew_foods').insert({ crew_id: S.crew && S.crew.id, ...o }).select().single(); if (r.error) throw r.error; return r.data },
@@ -513,7 +523,7 @@ async function makeSupa() {
 /* ===== Live-Modus (Trainingspartner) ===== */
 const LIVE_MAX = 45 * 60e3;
 const liveOthers = () => arr(S.live).filter(l => l.owner !== S.me && Date.now() - Date.parse(l.updated_at) < LIVE_MAX && l.data && arr(l.data.ex).length).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-const liveProg = d => { const all = arr(d.ex).flatMap(e => arr(e.sets)); return { dn: all.filter(s => s.done).length, all: all.length } };
+const liveProg = d => { const all = arr(d.ex).flatMap(e => actv(e.sets)); return { dn: all.filter(s => s.done).length, all: all.length } };
 const livePayload = () => ({ title: W.title, plan: W.plan_name || null, start: W.start, ex: W.ex.map(e => ({ n: e.n, ss: !!e.ss, sets: e.sets.map(s => ({ kg: num(s.kg), r: num(s.r), done: !!s.done, w: !!s.w, d: !!s.d })) })) });
 let lsT;
 function liveSync() { clearTimeout(lsT); lsT = setTimeout(() => { if (W && P.live && S.crew && api && S.me) api.pushLive(livePayload()).catch(() => { }) }, 1200) }
@@ -712,7 +722,7 @@ function vHome() {
 }
 
 function vActive() {
-  const all = W.ex.flatMap(e => e.sets), dn = all.filter(s => s.done).length;
+  const all = W.ex.flatMap(e => actv(e.sets)), dn = all.filter(s => s.done).length;
   return `<div class="wkhead">
     <div class="wk-top"><div><p class="muted">${esc(W.plan_name || 'Training')}</p><h1>${esc(W.title)}</h1></div><button class="btn pri" data-act="finish">Beenden</button></div>
     <div class="wk-stats"><span>${ic('timer')}<b id="wclock">0:00</b></span><span><b id="wdone">${dn}</b>&nbsp;/ <span id="wall">${all.length}</span> Sätze</span><span>${ic('layers')}<b id="wvol">${fmt(liveVol() / 1000, 2)}</b> t</span><button class="rt-tg" data-act="togglereps" aria-pressed="${P.reps}" aria-label="Wiederholungen vorher anzeigen (aus = Blind-Modus)">Wdh.<i></i></button></div>
@@ -728,23 +738,24 @@ function vActive() {
 }
 function ringH(p, inner) { return `<span class="ring"><svg viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rp" cx="22" cy="22" r="19" pathLength="100" style="stroke-dashoffset:${100 - p * 100};opacity:${p ? 1 : 0}"/></svg><b>${inner}</b></span>` }
 function exCard(e, i) {
-  const st = e.sets, d = st.filter(s => s.done).length, t = st.length, fin = t > 0 && d === t, prev = P.prev ? lastSets(e.n) : null, note = S.notes[low(e.n)], inSS = e.ss && W.ex[i + 1], fromSS = i > 0 && W.ex[i - 1].ss;
+  const st = e.sets, d = st.filter(s => s.done).length, t = actv(st).length, sk = st.length - t, fin = handled(st), prev = P.prev ? lastSets(e.n) : null, note = S.notes[low(e.n)], inSS = e.ss && W.ex[i + 1], fromSS = i > 0 && W.ex[i - 1].ss;
   let wn = 0;
   return `<section class="card exc${fin ? ' fin' : ''}${inSS ? ' ssa' : ''}${fromSS ? ' ssb' : ''}" data-ex="${i}">
   <button class="exhd" data-act="toggle" data-i="${i}" aria-expanded="${!e.c}">
-    ${ringH(t ? d / t : 0, fin ? ic('check') : d)}
-    <span class="ext"><b>${esc(e.n)}</b><small><span class="cnt">${d} von ${t} Sätzen</span>${e.tr && P.reps ? ' · Ziel ' + esc(e.tr) + ' Wdh.' : ''}</small>${e.sg && e.sg.up ? `<span class="upchip">${ic('up')}Steigerung auf ${fmt(e.sg.kg)} kg</span>` : ''}${note ? `<span class="exnote">${ic('note')}${esc(note)}</span>` : ''}</span>
+    ${ringH(t ? d / t : 0, fin ? ic(d ? 'check' : 'skip') : d)}
+    <span class="ext"><b>${esc(e.n)}</b><small><span class="cnt">${d} von ${t} Sätzen${sk ? ` · ${sk} übersprungen` : ''}</span>${e.tr && P.reps ? ' · Ziel ' + esc(e.tr) + ' Wdh.' : ''}</small>${e.sg && e.sg.up ? `<span class="upchip">${ic('up')}Steigerung auf ${fmt(e.sg.kg)} kg</span>` : ''}${note ? `<span class="exnote">${ic('note')}${esc(note)}</span>` : ''}</span>
     ${ic('chev', 'chev')}</button>
   ${e.c ? '' : `<div class="sets"><div class="sr sh"><span>Satz</span><span class="cp">Vorher</span><span>kg</span><span class="cr">Wdh.</span><span></span></div>
   ${st.map((s, j) => { const pv = prev && prev[j], pt = pv ? (num(pv.kg) ? (P.reps && num(pv.r) ? `${fmt(pv.kg)} × ${fmt(pv.r, 0)}` : `${fmt(pv.kg)} kg`) : (P.reps && num(pv.r) ? `${fmt(pv.r, 0)} Wdh.` : 'ohne kg')) : '–'; if (!s.w && !s.d) wn++;
+    if (s.sk) return `<div class="sr sk${s.w ? ' wu' : ''}" data-i="${i}" data-j="${j}"><button class="sn" data-act="warm" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1}: Satztyp wechseln">${s.w ? 'W' : s.d ? 'D' : wn}</button><span class="skl">${ic('skip')}Übersprungen</span><button class="chk unsk" data-act="unskip" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} doch machen">${ic('refresh')}</button></div>`;
     return `<div class="sr${s.done ? ' done' : ''}${s.w ? ' wu' : ''}${s.d ? ' ds' : ''}" data-i="${i}" data-j="${j}">
     <button class="sn" data-act="warm" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1}: Satztyp wechseln (normal, Aufwärmen, Drop)">${s.w ? 'W' : s.d ? 'D' : wn}</button>
     ${s.done && !P.reps && !s.w ? `<button class="cp pv dr" data-act="editreps" data-i="${i}" data-j="${j}" aria-label="Wiederholungen ändern">${fmt(s.r, 0)} Wdh.</button>` : `<button class="cp pv" data-act="copyprev" data-i="${i}" data-j="${j}"${pv ? '' : ' disabled'} aria-label="Gewicht vom letzten Mal übernehmen">${esc(pt)}</button>`}
     <input type="number" inputmode="decimal" step="0.5" min="0" aria-label="Gewicht Satz ${j + 1}" data-f="kg" data-i="${i}" data-j="${j}" value="${esc(s.kg)}" placeholder="kg">
     <input class="cr" type="number" inputmode="numeric" min="0" aria-label="Wiederholungen Satz ${j + 1}" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${esc(s.tr || 'Wdh.')}">
     <button class="chk" data-act="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Satz ${j + 1} erledigt">${ic('check')}</button></div>` }).join('')}</div>
-  <div class="exact"><button class="btn sm" data-act="addset" data-i="${i}">${ic('plus')}Satz</button><button class="btn sm ghost" data-act="adddrop" data-i="${i}">${ic('drop')}Drop</button>${t > 1 ? `<button class="btn icon sm ghost" data-act="rmset" data-i="${i}" aria-label="Letzten Satz entfernen">${ic('minus')}</button>` : ''}<span class="sp"></span>
-  <button class="btn sm ghost" data-act="exopt" data-i="${i}" aria-label="Optionen für ${esc(e.n)}">${ic('dots')}Optionen</button></div>`}
+  <div class="exact"><button class="btn sm" data-act="addset" data-i="${i}">${ic('plus')}Satz</button><button class="btn sm ghost" data-act="adddrop" data-i="${i}">${ic('drop')}Drop</button>${st.length > 1 ? `<button class="btn icon sm ghost" data-act="rmset" data-i="${i}" aria-label="Letzten Satz entfernen">${ic('minus')}</button>` : ''}<span class="sp"></span>
+  ${st.some(x => !x.done && !x.sk) ? `<button class="btn sm ghost" data-act="skipset" data-i="${i}" aria-label="Nächsten Satz überspringen">${ic('skip')}Skip</button>` : ''}<button class="btn icon sm ghost" data-act="exopt" data-i="${i}" aria-label="Optionen für ${esc(e.n)}">${ic('dots')}</button></div>`}
   </section>`;
 }
 
@@ -941,7 +952,7 @@ function mStats(list) {
   const sets = ex.reduce((a, e) => a + work(e.sets).length, 0), reps = ex.reduce((a, e) => a + work(e.sets).reduce((b, s) => b + num(s.r), 0), 0);
   let heavy = null; for (const e of ex) { const m = topKg(e); if (m && (!heavy || m > heavy.kg)) heavy = { kg: m, n: e.n } }
   const cnt = {}; for (const e of ex) cnt[e.n] = (cnt[e.n] || 0) + work(e.sets).length; const fav = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-  return { n: list.length, vol: list.reduce((a, w) => a + (+w.volume || 0), 0), sets, reps, days: new Set(list.map(w => new Date(ts(w)).toDateString())).size, dur: list.reduce((a, w) => a + (+w.duration_min || 0), 0), prs: list.reduce((a, w) => a + arr(w.prs).length, 0), heavy, fav, favSets: fav ? cnt[fav] : 0 };
+  return { n: list.length, skip: list.reduce((a, w) => a + (+w.skipped || 0), 0), vol: list.reduce((a, w) => a + (+w.volume || 0), 0), sets, reps, days: new Set(list.map(w => new Date(ts(w)).toDateString())).size, dur: list.reduce((a, w) => a + (+w.duration_min || 0), 0), prs: list.reduce((a, w) => a + arr(w.prs).length, 0), heavy, fav, favSets: fav ? cnt[fav] : 0 };
 }
 function pickMonth(cur, opts, list) { if (opts.includes(cur)) return cur; return opts.find(o => list.some(w => mKey(ts(w)) === o)) || opts[0] }
 function reviewCard() {
@@ -952,7 +963,7 @@ function reviewCard() {
   <div class="chips">${opts.map(o => `<button class="chip${o === k ? ' sel' : ''}" data-act="revm" data-id="${o}">${esc(mName(o))}</button>`).join('')}</div>
   ${cur.n ? `<div class="rv-hero"><b>${fmt(cur.vol / 1000, 1)} t</b><span>bewegt im ${esc(mShort(k))}${dv !== null ? ` · <em class="${dv >= 0 ? 'pos' : 'neg'}">${dv >= 0 ? '+' : ''}${dv} % zum Vormonat</em>` : ''}</span></div>
   <div class="rv-grid"><div><b>${cur.n}</b><span>Trainings</span></div><div><b>${cur.days}</b><span>Trainingstage</span></div><div><b>${fmt(cur.sets, 0)}</b><span>Sätze</span></div><div><b>${fmt(cur.reps, 0)}</b><span>Wiederholungen</span></div><div><b>${fmt(cur.dur / 60, 1)} h</b><span>Trainingszeit</span></div><div><b>${cur.prs}</b><span>neue Rekorde</span></div></div>
-  <div class="rv-rows">${cur.heavy ? `<p>${ic('trophy')}<span>Schwerster Satz</span><b>${fmt(cur.heavy.kg)} kg · ${esc(cur.heavy.n)}</b></p>` : ''}${cur.fav ? `<p>${ic('flame')}<span>Lieblingsübung</span><b>${esc(cur.fav)} · ${cur.favSets} Sätze</b></p>` : ''}</div>` : `<p class="muted">Im ${esc(mShort(k))} hast du noch nicht trainiert.</p>`}</div>`;
+  <div class="rv-rows">${cur.heavy ? `<p>${ic('trophy')}<span>Schwerster Satz</span><b>${fmt(cur.heavy.kg)} kg · ${esc(cur.heavy.n)}</b></p>` : ''}${cur.fav ? `<p>${ic('flame')}<span>Lieblingsübung</span><b>${esc(cur.fav)} · ${cur.favSets} Sätze</b></p>` : ''}${cur.skip ? `<p>${ic('skip')}<span>Übersprungen</span><b>${cur.skip} ${cur.skip === 1 ? 'Satz' : 'Sätze'}</b></p>` : ''}</div>` : `<p class="muted">Im ${esc(mShort(k))} hast du noch nicht trainiert.</p>`}</div>`;
 }
 function crewReview(ids) {
   const all = WK().filter(w => ids.includes(w.owner)), opts = monthOpts(all); S.crevM = pickMonth(S.crevM, opts, all);
@@ -966,7 +977,8 @@ function crewReview(ids) {
     { k: 'heavy', n: 'Schwerster Satz', i: 'trophy', v: p => p.heavy ? p.heavy.kg : 0, f: p => p.heavy ? fmt(p.heavy.kg) + ' kg' : '–', s: p => p.heavy ? p.heavy.n : '' },
     { k: 'prs', n: 'Meiste Rekorde', i: 'crown', v: p => p.prs, f: p => String(p.prs) },
     { k: 'dur', n: 'Meiste Trainingszeit', i: 'timer', v: p => p.dur, f: p => fmt(p.dur / 60, 1) + ' h' },
-    { k: 'days', n: 'Meiste Trainingstage', i: 'calendar', v: p => p.days, f: p => String(p.days) }];
+    { k: 'days', n: 'Meiste Trainingstage', i: 'calendar', v: p => p.days, f: p => String(p.days) },
+    { k: 'skip', n: 'Größter Skipper', i: 'skip', v: p => p.skip, f: p => p.skip + (p.skip === 1 ? ' Satz' : ' Sätze'), s: () => 'übersprungen' }];
   return `<div class="sec-h"><h3>Monats-Rückblick</h3></div>
   <div class="chips">${opts.map(o => `<button class="chip${o === k ? ' sel' : ''}" data-act="crevm" data-id="${o}">${esc(mName(o))}</button>`).join('')}</div>
   ${tn ? `<div class="card crecs crev"><p class="crev-sum">Zusammen <b>${tn} ${tn === 1 ? 'Training' : 'Trainings'}</b> und <b>${fmt(tv / 1000, 1)} t</b> im ${esc(mShort(k))}.</p>${CATS.map(c => {
@@ -1007,6 +1019,7 @@ function vCrew() {
   <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.st ? r.st + (r.st === 1 ? ' Woche' : ' Wochen') + ' Serie' : 'keine Serie'}</small></span></div>`).join('')}</div>
   ${crewSteps(ids)}
   ${crewCardio(ids)}
+  ${crewFoodCard(ids)}
   <div class="sec-h"><h3>Crew-Rekorde</h3><div class="seg mini"><button data-act="recmode" data-id="kg" aria-pressed="${rmode === 'kg'}">Gewicht</button><button data-act="recmode" data-id="e1" aria-pressed="${rmode === 'e1'}">1RM</button></div></div>
   ${board.length ? `<p class="muted small rec-sum">Du hältst <b>${held}</b> von ${board.length} ${board.length === 1 ? 'Rekord' : 'Rekorden'}. Tipp auf eine Übung für die Rangliste.</p>
   <div class="card crecs">${show.map(b => recRow(b, rmode)).join('')}${board.length > 8 ? `<button class="btn ghost wide sm" data-act="recall">${S.recAll ? 'Weniger anzeigen' : `Alle ${board.length} Übungen anzeigen`}</button>` : ''}</div>` : '<p class="muted">Sobald jemand mit Gewicht trainiert, erscheinen hier die Bestwerte pro Übung.</p>'}
@@ -1043,6 +1056,7 @@ function shMe() {
   ${stepsOn() ? `<button class="btn sec wide sm" style="margin-top:10px" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Neu einrichten & Link anzeigen' : 'Schritte einrichten'}</button>` : ''}
   <h3 class="sh-h">Ernährung</h3>
   <div class="sw"><div><b id="sw-food">Kalorien &amp; Makros zählen</b><small>Zeigt unten den Tab „Ernährung“: Kalorien und Makros zählen, Barcode-Scanner und Diktieren. Was du isst, sieht nur du.</small></div><button class="tg" role="switch" aria-labelledby="sw-food" aria-checked="${foodOn()}" data-act="pref" data-id="food"></button></div>
+  ${foodOn() && S.crew ? `<div class="sw"><div><b id="sw-fshare">Ernährungs-Wertung in der Crew</b><small>Standard aus. Wer mitmacht, sieht ein Ranking: Tage im Kalorienziel, Proteinziel und eingetragene Tage. Was du isst, bleibt privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-fshare" aria-checked="${foodShareOn()}" data-act="sharefood"></button></div>` : ''}
   <h3 class="sh-h">Cardio</h3>
   <div class="sw"><div><b id="sw-cardio">Cardio-Bereich</b><small>Zeigt unten den Tab „Cardio“: Laufen, Rad, Skifahren & Co. eintragen, Stoppuhr, Intervall-Trainer und Lauf-Plan bis zum Marathon.</small></div><button class="tg" role="switch" aria-labelledby="sw-cardio" aria-checked="${cardioOn()}" data-act="pref" data-id="cardio"></button></div>
   ${cardioOn() && foodOn() ? `<div class="sw"><div><b id="sw-cfood">Cardio-Kalorien zum Tagesziel</b><small>Was du beim Cardio verbrennst, kommt am selben Tag auf dein Kalorienziel drauf – als Kohlenhydrate.</small></div><button class="tg" role="switch" aria-labelledby="sw-cfood" aria-checked="${!!cset().food}" data-act="cfood"></button></div>` : ''}
@@ -1130,6 +1144,7 @@ function shExOpt() {
   const nx = W.ex[i + 1], note = S.notes[low(e.n)], ar = S.arm === 'x' + i;
   const o = (act, icn, t, sub, dis, cls) => `<button class="opt${cls ? ' ' + cls : ''}" data-act="${act}" data-i="${i}"${dis ? ' disabled' : ''}>${ic(icn)}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   return `<div class="grab"></div><h2 id="shT">${esc(e.n)}</h2><div class="optlist">
+  ${e.sets.some(x => !x.done && !x.sk) ? o('skipall', 'skip', 'Restliche Sätze überspringen', 'Zählen nicht zu Sätzen und Volumen') : ''}
   ${o('swapex', 'swap', 'Übung austauschen', 'Satzanzahl bleibt, Gewicht wird neu vorgeschlagen')}
   ${o('exup', 'chevup', 'Nach oben verschieben', '', !i)}
   ${o('exdown', 'chev', 'Nach unten verschieben', '', !nx)}
@@ -1319,7 +1334,7 @@ function shSum() {
   ${S.sheet.pd ? `<div class="note">${ic('save')}<p>Du hast Übungen geändert. Für nächstes Mal in „${esc(S.sheet.pd.day)}“ übernehmen?</p><button class="btn sm sec" data-act="sumplan">Speichern</button></div>` : ''}
   <button class="btn pri big" data-act="sumdone">Fertig</button>${cardioOn() ? `<button class="btn sec wide" style="margin-top:8px" data-act="cnewsum">${ic('run')}Cardio dazu eintragen</button>` : ''}</div>`;
 }
-const CSH = () => ({ cnew: shCNew, cgoal: shCGoal, ivlist: shIvList, ivedit: shIvEdit, ivrun: shIvRun, cplannew: shPlanNew, cplanview: shPlanView, cpsess: shPSess });
+const CSH = () => ({ fshare: shFShare, cnew: shCNew, cgoal: shCGoal, ivlist: shIvList, ivedit: shIvEdit, ivrun: shIvRun, cplannew: shPlanNew, cplanview: shPlanView, cpsess: shPSess });
 function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
@@ -2296,6 +2311,44 @@ function seedCardio(ids, me) {
   return out;
 }
 
+
+/* ===== Ernährungs-Wertung in der Crew (nur mit Zustimmung) ===== */
+const foodShareOn = () => !!(S.profile && S.profile.share_food === true);
+function demoCrewFood(D, me) {
+  if (!me || !me.share_food) return [];
+  const out = [], t = todayStr(), g = (D.nset && D.nset.goals) || {}, gk = num(g.kcal) || 2500, gp = num(g.p) || 150;
+  const mine = {}; for (const e of D.food || []) { const o = mine[e.day] || (mine[e.day] = { k: 0, p: 0 }); o.k += num(e.kcal); o.p += num(e.p) }
+  for (const [day, o] of Object.entries(mine)) if (day >= dadd(t, -35)) out.push({ owner: me.id, day, tracked: true, kcal_ok: Math.abs(o.k - gk) <= gk * .1, p_ok: o.p >= gp * .9 });
+  let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  for (const x of D.profiles.filter(x => x.id !== me.id && x.share_food && x.crew_id && x.crew_id === me.crew_id)) {
+    const tr = x.id === 'demo-lena' ? .92 : .7, ok = x.id === 'demo-lena' ? .65 : .45;
+    for (let i = 35; i >= 0; i--) { const r = R(); if (r < tr) out.push({ owner: x.id, day: dadd(t, -i), tracked: true, kcal_ok: R() < ok, p_ok: R() < ok + .1 }) }
+  }
+  return out;
+}
+function cfdWeek(id, ws) { const we = dadd(ws, 6), l = arr(S.cfd).filter(r => r.owner === id && r.day >= ws && r.day <= we); return { trk: l.filter(r => r.tracked).length, goal: l.filter(r => r.kcal_ok).length, p: l.filter(r => r.p_ok).length } }
+function cfdStreak(id) { const set = new Set(arr(S.cfd).filter(r => r.owner === id && r.tracked).map(r => r.day)); let d = set.has(todayStr()) ? todayStr() : dadd(todayStr(), -1), n = 0; while (set.has(d) && n < 400) { n++; d = dadd(d, -1) } return n }
+function crewFoodCard(ids) {
+  if (!foodOn() || !S.crew) return '';
+  if (!foodShareOn()) return '';
+  const ws = wsOf(Date.now()), mode = ['goal', 'p', 'trk'].includes(S.cfMode) ? S.cfMode : 'goal';
+  const part = ids.filter(id => id === S.me || arr(S.cfd).some(r => r.owner === id));
+  const rows = part.map(id => ({ id, ...cfdWeek(id, ws), st: cfdStreak(id) })).sort((a, b) => b[mode] - a[mode] || b.st - a.st);
+  const days = Math.min(7, Math.floor((Date.now() - dparse(ws).getTime()) / DAY) + 1);
+  return `<div class="sec-h"><h3>Ernährung</h3><div class="seg mini">${[['goal', 'Im Ziel'], ['p', 'Protein'], ['trk', 'Getrackt']].map(([k, l]) => `<button data-act="cfmode" data-id="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
+  <div class="card lbc cf-lb">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[mode] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[mode] / days * 100}%"></i></div></div><span class="v">${r[mode]}<small>von ${days} ${days === 1 ? 'Tag' : 'Tagen'}${r.st > 1 ? ` · ${ic('flame')}${r.st}` : ''}</small></span></div>`).join('')}
+  ${part.length < 2 ? `<p class="muted small cf-hint">Noch macht niemand außer dir mit. Die anderen schalten es im Menü unter „Ernährung“ ein.</p>` : ''}
+  <p class="muted small cf-hint">${mode === 'goal' ? 'Tage, an denen die Kalorien höchstens 10 % neben dem eigenen Ziel lagen.' : mode === 'p' ? 'Tage, an denen mindestens 90 % vom eigenen Proteinziel erreicht waren.' : 'Tage, an denen überhaupt etwas eingetragen wurde.'} Was gegessen wurde und wie viel, bleibt privat.</p></div>`;
+}
+function shFShare() {
+  return `<div class="grab"></div><h2 id="shT">Ernährungs-Wertung</h2><p class="muted">Vergleich dich mit deiner Crew – aber nur, wenn du zustimmst. Die Wertung sehen nur die, die selbst mitmachen.</p>
+  <div class="cf-what"><p class="cf-y">${ic('check')}<span><b>Das sieht deine Crew</b>an wie vielen Tagen du eingetragen hast, im Kalorienziel warst und dein Proteinziel erreicht hast</span></p>
+  <p class="cf-n">${ic('close')}<span><b>Das bleibt privat</b>was du isst, deine Kalorien, Makros und Ziele</span></p></div>
+  <p class="muted small">Du kannst jederzeit im Menü wieder austreten. Dann verschwindest du aus der Wertung und siehst sie auch nicht mehr.</p>
+  <button class="btn pri big" data-act="sharefoodyes">${ic('check')}Zustimmen & mitmachen</button>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="closesheet">Nicht jetzt</button>`;
+}
+
 /* ===== Sheets per Wischen nach unten schließen ===== */
 (() => {
   const pn = document.getElementById('panel'); if (!pn) return;
@@ -2441,21 +2494,21 @@ function tick(i, j) {
     const b = row.querySelector('.chk'); b.setAttribute('aria-pressed', s.done); b.classList.remove('pop'); void b.offsetWidth; if (s.done) b.classList.add('pop');
   }
   updEx(i); updTotals();
-  if (s.done && e.sets.every(x => x.done)) setTimeout(() => { if (W && W.ex[i] === e && e.sets.every(x => x.done) && !isTyping()) { e.c = true; saveDraft(); render() } }, 900);
+  if (s.done && handled(e.sets)) setTimeout(() => { if (W && W.ex[i] === e && handled(e.sets) && !isTyping()) { e.c = true; saveDraft(); render() } }, 900);
 }
 function updEx(i) {
   const e = W.ex[i], card = $(`.exc[data-ex="${i}"]`); if (!card) return;
-  const d = e.sets.filter(s => s.done).length, t = e.sets.length, fin = t > 0 && d === t;
+  const d = e.sets.filter(s => s.done).length, t = actv(e.sets).length, sk = e.sets.length - t, fin = handled(e.sets);
   card.classList.toggle('fin', fin);
   const rp = card.querySelector('.rp'); rp.style.strokeDashoffset = String(100 - (t ? d / t * 100 : 0)); rp.style.opacity = d ? 1 : 0;
-  card.querySelector('.ring b').innerHTML = fin ? ic('check') : d;
-  card.querySelector('.cnt').textContent = `${d} von ${t} Sätzen`;
+  card.querySelector('.ring b').innerHTML = fin ? ic(d ? 'check' : 'skip') : d;
+  card.querySelector('.cnt').textContent = `${d} von ${t} Sätzen${sk ? ` · ${sk} übersprungen` : ''}`;
 }
 function wMap() { const plan = mPlan(W.ex.map(e => ({ n: e.n, s: e.sets.filter(x => !x.w).length }))), done = mLoad(W.ex.map(e => ({ n: e.n, sets: e.sets.filter(x => x.done) }))); return bodyMap(done, { plan, cap: Math.max(...Object.values(plan), 1), id: 'wm', when: 'heute' }) }
 function updTotals() {
   const wm = $('#wmap'); if (wm && W) wm.innerHTML = wMap();
-  const all = W.ex.flatMap(e => e.sets), dn = all.filter(s => s.done).length;
-  const a = $('#wdone'); if (a) a.textContent = dn;
+  const all = W.ex.flatMap(e => actv(e.sets)), dn = all.filter(s => s.done).length;
+  const a = $('#wdone'); if (a) a.textContent = dn; const al = $('#wall'); if (al) al.textContent = all.length;
   const b = $('#wprog'); if (b) b.style.width = (all.length ? dn / all.length * 100 : 0) + '%';
   const v = $('#wvol'); if (v) v.textContent = fmt(liveVol() / 1000, 2);
 }
@@ -2466,7 +2519,7 @@ function saveReps(r) {
   saveDraft(); closeSheet(); render();
   const b = $(`.sr[data-i="${i}"][data-j="${j}"] .chk`); if (b) b.classList.add('pop');
   repsFeedback(e, j, s);
-  if (!edit && e.sets.every(x => x.done)) setTimeout(() => { if (W && W.ex[i] === e && e.sets.every(x => x.done) && !isTyping()) { e.c = true; saveDraft(); render() } }, 1100);
+  if (!edit && handled(e.sets)) setTimeout(() => { if (W && W.ex[i] === e && handled(e.sets) && !isTyping()) { e.c = true; saveDraft(); render() } }, 1100);
 }
 function repsFeedback(e, j, s) {
   const pv = (lastSets(e.n) || [])[j]; if (!pv || s.w || !num(pv.r)) return;
@@ -2484,8 +2537,8 @@ async function finish() {
   const prs = exs.filter(e => { const b = bestOf(e); return b > 0 && prev.some(w => arr(w.exercises).some(x => xk(x.n) === xk(e.n))) && b > bestIn(e.n, prev) + .01 }).map(e => e.n);
   const cprev = S.crew ? WK().filter(x => crewIdsNow().includes(x.owner)) : [];
   const crs = exs.map(e => { const mx = topKg(e); if (!mx) return null; let b = 0, bo = null; for (const x of cprev) for (const y of arr(x.exercises)) if (xk(y.n) === xk(e.n)) { const t = topKg(y); if (t > b) { b = t; bo = x.owner } } return b > 0 && mx > b + 1e-9 ? { n: e.n, kg: mx, prev: bo } : null }).filter(Boolean);
-  const now = Date.now();
-  const w = { id: W.id || uuid(), owner: S.me, plan_id: W.plan_id || null, plan_name: W.plan_name || null, day_name: W.day_name || null, day_idx: W.day_idx ?? null, started_at: new Date(W.start).toISOString(), finished_at: new Date(now).toISOString(), duration_min: Math.max(1, Math.round((now - W.start) / 60000)), exercises: exs, volume: Math.round(volOf(exs)), prs, note: (W.note || '').trim() || null };
+  const now = Date.now(), skipped = W.ex.reduce((a, e) => a + e.sets.filter(s => s.sk && !s.done).length, 0);
+  const w = { id: W.id || uuid(), owner: S.me, plan_id: W.plan_id || null, plan_name: W.plan_name || null, day_name: W.day_name || null, day_idx: W.day_idx ?? null, started_at: new Date(W.start).toISOString(), finished_at: new Date(now).toISOString(), duration_min: Math.max(1, Math.round((now - W.start) / 60000)), exercises: exs, volume: Math.round(volOf(exs)), prs, note: (W.note || '').trim() || null, skipped };
   const st0 = bStats(); prev.slice().sort((a, b) => ts(a) - ts(b)).forEach(x => bAdd(st0, x));
   const had = new Set(BADGES.filter(b => b.id !== 'king' && b.t(st0)).map(b => b.id)); bAdd(st0, w);
   const nb = BADGES.filter(b => b.id !== 'king' && !had.has(b.id) && b.t(st0)).map(b => b.id);
@@ -2772,6 +2825,9 @@ document.addEventListener('click', async ev => {
     case 'stepkey': { if (!armed('stepkey')) break; const k2 = newStepKey(); try { await api.setStepKey(k2); S.stepKey = k2; renderSheet(); toast('Neue Adresse erzeugt – füg sie im Kurzbefehl neu ein.') } catch (e) { fail(e) } break }
     case 'stepgoal': P.stepGoal = +id; saveP(); renderSheet(); render(); break;
     case 'stmode': S.stMode = id; render(); break;
+    case 'sharefood': if (foodShareOn()) { try { await api.updateProfile({ share_food: false }); S.profile.share_food = false; S.cfd = []; renderSheet(); render(); toast('Du bist aus der Ernährungs-Wertung raus.') } catch (e) { fail(e) } } else openSheet({ k: 'fshare' }); break;
+    case 'sharefoodyes': try { await api.updateProfile({ share_food: true }); S.profile.share_food = true; S.cfd = await api.crewFood(); closeSheet(); toast('Du bist dabei – die Wertung findest du unter „Crew“.'); go('crew') } catch (e) { fail(e) } break;
+    case 'cfmode': S.cfMode = id; render(); break;
     case 'sharecardio': { const v = !!(S.profile && S.profile.share_cardio === false); try { await api.updateProfile({ share_cardio: v }); S.profile.share_cardio = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Cardio.' : 'Dein Cardio ist jetzt privat.') } catch (e) { fail(e) } break }
     case 'cfood': await saveCset({ food: !cset().food }); renderSheet(); render(); toast(cset().food ? 'Cardio-Kalorien kommen jetzt auf dein Tagesziel.' : 'Cardio-Kalorien zählen nicht mehr zum Tagesziel.'); break;
     case 'sharesteps': { const v = !!(S.profile && S.profile.share_steps === false); try { await api.updateProfile({ share_steps: v }); S.profile.share_steps = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt deine Schritte.' : 'Deine Schritte sind jetzt privat.') } catch (e) { fail(e) } break }
@@ -2858,6 +2914,9 @@ document.addEventListener('click', async ev => {
     case 'dupday': { const c = JSON.parse(JSON.stringify(S.edit.days[d])); c.name = (c.name || 'Tag') + ' (Kopie)'; c.wd = []; S.edit.days.splice(d + 1, 0, c); render(); toast('Tag dupliziert.'); break }
     case 'rowss': { const x = S.edit.days[d].ex[k]; if (x && S.edit.days[d].ex[k + 1]) { x.ss = !x.ss; render() } break }
     case 'tick': tick(i, j); break;
+    case 'skipset': { const e = W && W.ex[i]; if (!e) break; const s = e.sets.find(x => !x.done && !x.sk); if (!s) break; s.sk = true; saveDraft(); try { navigator.vibrate && navigator.vibrate(8) } catch (_) { } if (handled(e.sets)) e.c = true; render(); break }
+    case 'unskip': { const s = W && W.ex[i] && W.ex[i].sets[j]; if (!s) break; s.sk = false; W.ex[i].c = false; saveDraft(); render(); break }
+    case 'skipall': { const e = W && W.ex[i]; if (!e) break; let n = 0; e.sets.forEach(x => { if (!x.done && !x.sk) { x.sk = true; n++ } }); e.c = true; saveDraft(); closeSheet(); render(); toast(n === 1 ? '1 Satz übersprungen.' : n + ' Sätze übersprungen.'); break }
     case 'copyprev': { const pv = (lastSets(W.ex[i].n) || [])[j], s = W.ex[i].sets[j]; if (pv && s) { s.kg = String(num(pv.kg) || ''); if (P.reps) s.r = String(num(pv.r) || ''); saveDraft(); render() } break }
     case 'addset': { const st = W.ex[i].sets, l = st[st.length - 1] || {}; st.push({ kg: l.kg || '', r: '', tr: l.tr || l.r || '', w: false, done: false }); W.ex[i].c = false; saveDraft(); render(); break }
     case 'rmset': W.ex[i].sets.pop(); saveDraft(); render(); break;

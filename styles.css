@@ -1343,3 +1343,17 @@ button,a,.card,[data-act]{touch-action:manipulation}
 .stp-sh-h h2{margin:0}
 .stp-sh-h .btn .i{width:16px;height:16px}
 .stp-lnks{display:flex;gap:12px}
+/* 2.10: Sätze überspringen, Ernährungs-Wertung */
+.sr.sk{background:transparent;opacity:.62}
+.sr.sk .skl{grid-column:2 / span 3;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mut);text-decoration:line-through;text-decoration-color:var(--line)}
+.sr.sk .skl .i{width:15px;height:15px}
+.sr.sk .chk.unsk{background:var(--s2);color:var(--mut)}
+.sr.sk .chk.unsk .i{width:17px;height:17px}
+.cf-lb .tr i{background:linear-gradient(90deg,#fbbf24,#f97316)}
+.cf-lb .v small .i{width:12px;height:12px;vertical-align:-1px;color:#f97316}
+.cf-hint{padding:8px 4px 4px;margin:0}
+.cf-what{display:grid;gap:10px;margin:14px 0}
+.cf-what p{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--s2);margin:0;font-size:14px;color:var(--mut)}
+.cf-what p b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.cf-what p .i{flex:none;width:20px;height:20px;margin-top:2px}
+.cf-y .i{color:#22c55e}.cf-n .i{color:var(--red)}

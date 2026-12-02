@@ -634,3 +634,45 @@ drop policy if exists cset_own on public.cardio_settings;
 create policy cset_own on public.cardio_settings for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 revoke all on public.cardio_settings from anon;
 grant select, insert, update, delete on public.cardio_settings to authenticated;
+
+-- ===== 2.10: Sätze überspringen, Ernährungs-Wertung in der Crew =====
+alter table public.workouts add column if not exists skipped integer not null default 0 check (skipped between 0 and 1000);
+
+alter table public.profiles add column if not exists share_food boolean not null default false;
+grant select (share_food) on public.profiles to authenticated;
+grant update (share_food) on public.profiles to authenticated;
+
+-- Liefert nur Ja/Nein pro Tag (eingetragen, im Kalorienziel, Proteinziel erreicht) – keine Lebensmittel, keine Zahlen.
+-- Nur wer selbst mitmacht, bekommt überhaupt Daten; und nur von Crew-Mitgliedern, die zugestimmt haben.
+create or replace function public.crew_food_days(p_from date)
+returns table(owner uuid, day date, tracked boolean, kcal_ok boolean, p_ok boolean)
+language sql stable security definer set search_path = public as $$
+  with me as (
+    select coalesce((select pr.share_food from public.profiles pr where pr.id = auth.uid()), false) as ok
+  ),
+  mem as (
+    select pr.id from public.profiles pr, me
+    where me.ok and pr.share_food and public.same_crew(pr.id)
+  ),
+  g as (
+    select m.id,
+      coalesce(
+        case when jsonb_typeof(ns.goals->'kcal') = 'number' and (ns.goals->>'kcal')::numeric > 0 then (ns.goals->>'kcal')::numeric end,
+        2500) as gk,
+      coalesce(
+        case when jsonb_typeof(ns.goals->'p') = 'number' and (ns.goals->>'p')::numeric > 0 then (ns.goals->>'p')::numeric end,
+        (select round(b.kg * 2 / 5) * 5 from public.body_weights b where b.owner = m.id order by b.day desc limit 1),
+        150) as gp
+    from mem m left join public.nutrition_settings ns on ns.owner = m.id
+  ),
+  d as (
+    select f.owner, f.day, sum(f.kcal) as k, sum(f.p) as pr
+    from public.food_entries f join mem on mem.id = f.owner
+    where f.day >= greatest(p_from, current_date - 400) and f.day <= current_date + 1
+    group by f.owner, f.day
+  )
+  select d.owner, d.day, true, abs(d.k - g.gk) <= g.gk * 0.1, d.pr >= g.gp * 0.9
+  from d join g on g.id = d.owner
+$$;
+revoke execute on function public.crew_food_days(date) from public, anon;
+grant execute on function public.crew_food_days(date) to authenticated;
