@@ -581,3 +581,56 @@ drop policy if exists skey_own on public.step_keys;
 create policy skey_own on public.step_keys for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 revoke all on public.step_keys from anon;
 grant select, insert, update, delete on public.step_keys to authenticated;
+
+-- ===== 2.9: Cardio =====
+alter table public.profiles add column if not exists share_cardio boolean not null default true;
+grant select (share_cardio) on public.profiles to authenticated;
+grant update (share_cardio) on public.profiles to authenticated;
+
+create table if not exists public.cardio_sessions (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  day date not null,
+  started_at timestamptz,
+  type text not null check (char_length(type) between 1 and 30),
+  min numeric not null check (min > 0 and min <= 1440),
+  km numeric check (km is null or (km >= 0 and km <= 1000)),
+  lvl text check (lvl is null or char_length(lvl) <= 20),
+  hm integer check (hm is null or hm between 0 and 20000),
+  kcal integer check (kcal is null or kcal between 0 and 20000),
+  kman boolean not null default false,
+  hr integer check (hr is null or hr between 30 and 250),
+  rpe text check (rpe is null or rpe in ('l','m','h')),
+  note text check (note is null or char_length(note) <= 120),
+  src text check (src is null or char_length(src) <= 20),
+  plan_ref text check (plan_ref is null or char_length(plan_ref) <= 60),
+  iv jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists cardio_owner_day on public.cardio_sessions (owner, day desc);
+alter table public.cardio_sessions enable row level security;
+drop policy if exists cardio_read on public.cardio_sessions;
+create policy cardio_read on public.cardio_sessions for select to authenticated
+  using (owner = auth.uid() or (public.same_crew(owner) and exists (select 1 from public.profiles p where p.id = owner and p.share_cardio)));
+drop policy if exists cardio_insert on public.cardio_sessions;
+create policy cardio_insert on public.cardio_sessions for insert to authenticated with check (owner = auth.uid());
+drop policy if exists cardio_update on public.cardio_sessions;
+create policy cardio_update on public.cardio_sessions for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists cardio_delete on public.cardio_sessions;
+create policy cardio_delete on public.cardio_sessions for delete to authenticated using (owner = auth.uid());
+revoke all on public.cardio_sessions from anon;
+grant select, insert, update, delete on public.cardio_sessions to authenticated;
+
+create table if not exists public.cardio_settings (
+  owner uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  goal integer not null default 150 check (goal between 10 and 3000),
+  food boolean not null default false,
+  programs jsonb not null default '[]'::jsonb,
+  plan jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.cardio_settings enable row level security;
+drop policy if exists cset_own on public.cardio_settings;
+create policy cset_own on public.cardio_settings for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+revoke all on public.cardio_settings from anon;
+grant select, insert, update, delete on public.cardio_settings to authenticated;
