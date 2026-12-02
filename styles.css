@@ -1202,3 +1202,4 @@ label small,.lbl small{font-weight:500;opacity:.8}
 .stp-build code{padding:1px 5px;border-radius:6px;background:var(--s2);font-size:12.5px}
 .stp-chart{padding-top:18px;height:168px}
 .stp-ring>.i{stroke-width:2.2}
+.stp-plat{margin:4px 0 12px}

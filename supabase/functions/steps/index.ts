@@ -1,6 +1,7 @@
 // GYVORA – nimmt Schritte & aktive Kalorien vom iPhone-Kurzbefehl „GYVORA Schritte“ an.
 // Aufruf: POST https://<projekt>.supabase.co/functions/v1/steps?k=<persönlicher Schlüssel>
 // Body (JSON): { "steps": 8432, "kcal": 512 }  – optional "date": "2026-12-02"
+// Android: Format der App „Health Connect Webhook“ – { timezone, steps: [{count, start_time, end_time}], active_calories: [{calories, start_time, end_time}] }
 // Ohne Anmeldung (verify_jwt = false): Der Schlüssel aus der Tabelle step_keys bestimmt, wem die Zahlen gehören.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -18,6 +19,15 @@ function num(v: unknown): number {
   return parseFloat(s);
 }
 const berlinDay = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(d);
+// Tag eines Zeitstempels: lokale Zeit mit Versatz → Datum direkt; UTC („Z“) → in die Zeitzone des Handys umrechnen
+function dayOf(iso: unknown, tz: string): string | null {
+  const s = String(iso ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return null;
+  if (!/z$/i.test(s) && /[+-]\d{2}:?\d{2}$/.test(s)) return s.slice(0, 10);
+  const d = new Date(s); if (isNaN(+d)) return null;
+  try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz && tz !== 'UTC' ? tz : 'Europe/Berlin' }).format(d) } catch { return berlinDay(d) }
+}
+const okDay = (day: string, today: string) => { const diff = (Date.parse(today) - Date.parse(day)) / 864e5; return diff >= -1 && diff <= 7 };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return txt('', 204);
@@ -31,6 +41,33 @@ Deno.serve(async (req) => {
   const key = String(body.key ?? url.searchParams.get('k') ?? '').trim();
   if (!/^[A-Za-z0-9]{16,64}$/.test(key)) return txt('Adresse unvollständig – kopier sie in GYVORA unter „Schritte einrichten“ neu.', 400);
 
+  // ---- Android: Health Connect Webhook (Listen mit Zeiträumen) ----
+  if (Array.isArray(body.steps) || Array.isArray(body.active_calories)) {
+    const tz = String(body.timezone ?? 'Europe/Berlin'), today = berlinDay(), days: Record<string, { steps?: number; kcal?: number }> = {};
+    for (const r of (Array.isArray(body.steps) ? body.steps : []) as Record<string, unknown>[]) {
+      const d = dayOf(r?.start_time, tz), c = num(r?.count);
+      if (d && Number.isFinite(c) && c >= 0) (days[d] ??= {}).steps = (days[d].steps ?? 0) + c;
+    }
+    for (const r of (Array.isArray(body.active_calories) ? body.active_calories : []) as Record<string, unknown>[]) {
+      const d = dayOf(r?.start_time, tz), c = num(r?.calories ?? r?.energy ?? r?.kcal);
+      if (d && Number.isFinite(c) && c >= 0) (days[d] ??= {}).kcal = (days[d].kcal ?? 0) + c;
+    }
+    const list = Object.entries(days).filter(([d]) => okDay(d, today));
+    const { data: k, error: ke } = await db.from('step_keys').select('owner').eq('key', key).maybeSingle();
+    if (ke) return txt('Serverfehler – versuch es gleich nochmal.', 500);
+    if (!k) return txt('Diese Adresse kennt GYVORA nicht (mehr). Kopier sie in GYVORA unter „Schritte einrichten“ neu.', 401);
+    if (!list.length) return txt('OK – keine neuen Schritte im Paket.');
+    let n = 0;
+    for (const [day, v] of list) {
+      const row: Record<string, unknown> = { owner: k.owner, day, updated_at: new Date().toISOString() };
+      if (v.steps !== undefined) row.steps = Math.min(200000, Math.round(v.steps));
+      if (v.kcal !== undefined) row.kcal = Math.min(20000, Math.round(v.kcal));
+      const { error } = await db.from('steps_daily').upsert(row, { onConflict: 'owner,day' });
+      if (!error) n++;
+    }
+    return txt(n ? `✓ ${n} ${n === 1 ? 'Tag' : 'Tage'} an GYVORA gesendet` : 'Konnte nicht speichern – versuch es gleich nochmal.', n ? 200 : 500);
+  }
+
   const steps = Math.round(num(body.steps ?? url.searchParams.get('steps')));
   const kcalIn = body.kcal ?? url.searchParams.get('kcal');
   const kcal = kcalIn == null || kcalIn === '' ? null : Math.round(num(kcalIn));
@@ -40,8 +77,7 @@ Deno.serve(async (req) => {
   const today = berlinDay();
   let day = String(body.date ?? url.searchParams.get('date') ?? '').slice(0, 10) || today;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) day = today;
-  const diff = (Date.parse(today) - Date.parse(day)) / 864e5;
-  if (!(diff >= -1 && diff <= 7)) return txt('Datum liegt zu weit zurück oder in der Zukunft.', 400);
+  if (!okDay(day, today)) return txt('Datum liegt zu weit zurück oder in der Zukunft.', 400);
 
   const { data: k, error: ke } = await db.from('step_keys').select('owner').eq('key', key).maybeSingle();
   if (ke) return txt('Serverfehler – versuch es gleich nochmal.', 500);

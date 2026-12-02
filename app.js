@@ -1,12 +1,15 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.7.0';
+const VERSION = '2.7.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.7.1', d: '2026-12-02', items: [
+    { i: 'steps', t: 'Schritte auch für Android', d: 'Android-Handys bekommen eine eigene Anleitung: Über die App „Health Connect Webhook“ kommen Schritte und Kalorien aus Samsung Health, Google Fit oder Fitbit automatisch zu GYVORA.' },
+    { i: 'edit', t: 'Schritte von Hand eintragen', d: 'Wer nichts einrichten will, tippt die Zahl einfach ab – unter „Schritte“ → „Von Hand eintragen“.' }] },
   { v: '2.7.0', d: '2026-12-02', items: [
     { i: 'steps', t: 'Neu: Schritte', d: 'GYVORA zählt jetzt deine Schritte und aktiven Kalorien aus Apple Health mit – über einen Kurzbefehl, den du einmal einrichtest. Auf der Startseite unter „Schritte“ auf „Einrichten“ tippen.' },
     { i: 'trophy', t: 'Schritte-Ranking', d: 'In der Crew gibt es ein Ranking für heute und die ganze Woche, dazu deinen 14-Tage-Verlauf und ein eigenes Tagesziel.' },
@@ -375,6 +378,7 @@ function makeLocal() {
     async pushLive(data) { D.live = (D.live || []).filter(l => l.owner !== me); D.live.push({ owner: me, data, updated_at: new Date().toISOString() }); sv() },
     async clearLive() { D.live = (D.live || []).filter(l => l.owner !== me); sv() },
     async setStepKey(k) { D.stepKey = k; sv() },
+    async saveSteps(r) { D.steps = (D.steps || []).filter(x => !(x.owner === me && x.day === r.day)); D.steps.push({ ...r, owner: me }); sv() },
     async addFood(e) { if (!D.food) D.food = []; D.food.unshift(e); sv() },
     async updFood(e) { D.food = (D.food || []).map(x => x.id === e.id ? e : x); sv() },
     async delFood(id) { D.food = (D.food || []).filter(x => x.id !== id); sv() },
@@ -454,6 +458,7 @@ async function makeSupa() {
     async pushLive(data) { chk(await sb.from('live_sessions').upsert({ owner: S.me, data, updated_at: new Date().toISOString() })) },
     async clearLive() { chk(await sb.from('live_sessions').delete().eq('owner', S.me)) },
     async setStepKey(k) { chk(await sb.from('step_keys').upsert({ owner: S.me, key: k, created_at: new Date().toISOString() })) },
+    async saveSteps(r, withK) { const o = { owner: S.me, day: r.day, steps: r.steps, updated_at: r.updated_at }; if (withK) o.kcal = r.kcal; chk(await sb.from('steps_daily').upsert(o, { onConflict: 'owner,day' })) },
     async addFood(e) { chk(await sb.from('food_entries').insert(e)) },
     async updFood(e) { chk(await sb.from('food_entries').update({ day: e.day, meal: e.meal, name: e.name, brand: e.brand, ref: e.ref, amount: e.amount, unit: e.unit, grams: e.grams, kcal: e.kcal, p: e.p, c: e.c, f: e.f, base: e.base }).eq('id', e.id)) },
     async delFood(id) { chk(await sb.from('food_entries').delete().eq('id', id)) },
@@ -1274,7 +1279,7 @@ function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
   scanStop();
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : '');
   if (window.GVB) GVB.start(p);
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
@@ -1772,7 +1777,9 @@ function shFVoice() {
 /* ===== Schritte (Apple Health über Kurzbefehl) ===== */
 const STEPS_FN = String(CFG.supabaseUrl || 'https://dein-projekt.supabase.co') + '/functions/v1/steps';
 const SC_NAME = 'GYVORA Schritte';
-const SC_LINK = ''; /* iCloud-Link zum fertigen Kurzbefehl – sobald er geteilt ist, bekommt jeder den Knopf „Kurzbefehl öffnen“ */
+const SC_LINK = '';
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const HCW_PLAY = 'https://play.google.com/store/apps/details?id=com.hcwebhook.app'; /* iCloud-Link zum fertigen Kurzbefehl – sobald er geteilt ist, bekommt jeder den Knopf „Kurzbefehl öffnen“ */
 const stepsOn = () => P.steps !== false;
 const stepGoal = () => num(P.stepGoal) || 10000;
 const stepsOf = (id, day) => arr(S.steps).find(s => s.owner === id && s.day === day);
@@ -1806,7 +1813,7 @@ function stepsHome() {
     return `<article class="card stp-hint"><span class="stp-ic">${ic('steps')}</span><div><h3>Schritte aus Apple Health</h3><p class="muted">Einmal einrichten – dann zählt GYVORA deine Schritte und aktiven Kalorien automatisch mit${S.crew ? ' und ihr habt ein Schritte-Ranking in der Crew' : ''}.</p><div class="row"><button class="btn pri sm" data-act="stepsetup">Einrichten</button><button class="btn ghost sm" data-act="stepshide">Später</button></div></div></article>`;
   }
   const g = stepGoal(), v = td ? num(td.steps) : 0, days = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6));
-  return `<div class="sec-h"><h3>Schritte</h3><button class="lnk" data-act="steprun">${ic('refresh')}Aktualisieren</button></div>
+  return `<div class="sec-h"><h3>Schritte</h3>${IS_ANDROID ? `<button class="lnk" data-act="stepman">${ic('edit')}Eintragen</button>` : `<button class="lnk" data-act="steprun">${ic('refresh')}Aktualisieren</button>`}</div>
   <article class="card stp" data-act="steps" role="button" tabindex="0" aria-label="Schritte im Detail">
     ${stepRing(v, g, 74)}
     <div class="stp-m"><b data-count="${v}">${fmt(v, 0)}</b><span>${v >= g ? `<em>${ic('check')}Ziel geschafft</em>` : `noch ${fmt(g - v, 0)} bis ${kFmt(g)}`}</span><small>${td && num(td.kcal) ? `${ic('flame')}${fmt(td.kcal, 0)} kcal aktiv · ` : ''}${td ? esc(ago(Date.parse(td.updated_at))) : 'heute noch nicht gesendet'}</small></div>
@@ -1822,19 +1829,33 @@ function shSteps() {
   <div class="stp-kpi"><div><b>${fmt(avg, 0)}</b><span>Ø Schritte</span></div><div><b>${hit}/${lg.length || 0}</b><span>Tage im Ziel</span></div><div><b>${run}</b><span>${run === 1 ? 'Tag' : 'Tage'} in Folge</span></div><div><b>${fmt(kc, 0)}</b><span>Ø kcal aktiv</span></div></div>
   <h3 class="sh-h">Letzte 14 Tage</h3>${stepBars(d14, g, 'sh')}
   <span class="lbl">Tagesziel</span><div class="seg mini">${[6000, 8000, 10000, 12000, 15000].map(x => `<button data-act="stepgoal" data-id="${x}" aria-pressed="${g === x}">${kFmt(x)}</button>`).join('')}</div>
-  <button class="btn pri big" style="margin-top:16px" data-act="steprun">${ic('refresh')}Jetzt aktualisieren</button>
+  ${IS_ANDROID ? `<button class="btn pri big" style="margin-top:16px" data-act="stepman">${ic('edit')}Von Hand eintragen</button>` : `<button class="btn pri big" style="margin-top:16px" data-act="steprun">${ic('refresh')}Jetzt aktualisieren</button><button class="btn sec wide" style="margin-top:8px" data-act="stepman">${ic('edit')}Von Hand eintragen</button>`}
   <button class="btn ghost wide" style="margin-top:8px" data-act="stepsetup">${ic('info')}Einrichtung & Anleitung</button>
-  <p class="muted small center" style="margin-top:10px">${td ? 'Zuletzt gesendet ' + esc(ago(Date.parse(td.updated_at))) + ' · ' : ''}Quelle: Apple Health über deinen Kurzbefehl</p>`;
+  <p class="muted small center" style="margin-top:10px">${td ? 'Zuletzt gesendet ' + esc(ago(Date.parse(td.updated_at))) + ' · ' : ''}Quelle: ${IS_ANDROID ? 'Health Connect oder von Hand' : 'Apple Health über deinen Kurzbefehl'}</p>`;
 }
 function shStepSetup() {
-  const url = stepUrl(), mine = myStepDays(), last = mine[mine.length - 1], k = S.stepKey || '';
-  return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>
+  const url = stepUrl(), mine = myStepDays(), last = mine[mine.length - 1], k = S.stepKey || '', plat = S.sheet.plat || (IS_ANDROID ? 'a' : 'i');
+  const urlBox = `<div class="stp-url"><code>${url ? esc(url.replace(k, k.slice(0, 4) + '••••••' + k.slice(-3))) : 'wird erzeugt …'}</code><button class="btn pri sm" data-act="stepcopy"${url ? '' : ' disabled'}>${ic('copy')}Kopieren</button></div>`;
+  const okLine = last ? `<p class="stp-ok">${ic('check')}Läuft – zuletzt ${esc(ago(Date.parse(last.updated_at)))} gesendet (${fmt(last.steps, 0)} Schritte).</p>` : '';
+  const tail = `<button class="btn sec wide sm" style="margin-top:12px" data-act="stepman">${ic('edit')}Lieber von Hand eintragen</button>
+  <button class="btn wide sm ${S.arm === 'stepkey' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="stepkey">${S.arm === 'stepkey' ? 'Alte Adresse hört auf zu funktionieren – nochmal tippen' : 'Neue Adresse erzeugen'}</button>`;
+  const seg = `<div class="seg mini stp-plat">${[['i', 'iPhone'], ['a', 'Android']].map(([v, l]) => `<button data-act="stplat" data-id="${v}" aria-pressed="${plat === v}">${l}</button>`).join('')}</div>`;
+  if (plat === 'a') return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>${seg}
+  <p class="muted">Auf Android liegen deine Schritte in Health Connect – dort sammeln Samsung Health, Google Fit und Fitbit ihre Daten. Web-Apps dürfen das nicht direkt lesen, deshalb schickt eine kleine Zusatz-App die Zahlen an GYVORA.</p>
+  <ol class="stp-steps">
+    <li><b>App „Health Connect Webhook“ holen</b><p>Sie liest Schritte und aktive Kalorien aus Health Connect und schickt sie an deine Adresse. Im Play Store kostet sie einmalig 14,99 $ – wer das nicht will, trägt die Schritte einfach von Hand ein (unten).</p><a class="btn sec sm" href="${HCW_PLAY}" target="_blank" rel="noopener">${ic('plus')}Im Play Store öffnen</a></li>
+    <li><b>Schritte-App mit Health Connect verbinden</b><p>Deine Schritte-App muss an Health Connect weitergeben: <i>Einstellungen → Health Connect → App-Berechtigungen</i> → Samsung Health, Google Fit oder Fitbit → Schritte erlauben. Bei vielen Handys ist das schon an.</p></li>
+    <li><b>Deine persönliche Adresse einfügen</b><p>In Health Connect Webhook als Webhook-Adresse (URL) einfügen. Nur damit landen die Zahlen bei dir – gib sie nicht weiter.</p>${urlBox}</li>
+    <li><b>Einstellen</b><p>Die Datentypen <i>Schritte</i> und <i>Aktive Kalorien</i> einschalten und den Zugriff erlauben. Die Auflösung auf <i>täglich</i> stellen – dann kommt immer die Tagessumme. Als Intervall reicht stündlich.</p></li>
+    <li><b>Testen</b><p>In der App auf „Jetzt synchronisieren“ tippen, dann zurück zu GYVORA.</p>${okLine}</li>
+  </ol>${tail}`;
+  return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>${seg}
   <p class="muted">GYVORA darf Apple Health nicht direkt lesen – das erlaubt Apple nur echten App-Store-Apps. Ein Kurzbefehl auf deinem iPhone schickt die Zahlen rüber. Einmal einrichten, dann läuft es von allein.</p>
   <ol class="stp-steps">
     <li><b>Kurzbefehl holen</b>${SC_LINK ? `<p>Tipp auf den Knopf und dann auf „Kurzbefehl hinzufügen“.</p><a class="btn sec sm" href="${esc(SC_LINK)}" target="_blank" rel="noopener">${ic('plus')}Kurzbefehl öffnen</a>` : `<p>Lass dir den iCloud-Link zum Kurzbefehl „${SC_NAME}“ aus deiner Crew schicken – oder bau ihn selbst (Anleitung unten, dauert 3 Minuten).</p>`}</li>
     <li><b>Deine persönliche Adresse einfügen</b><p>Kopier sie und füg sie im Kurzbefehl ins oberste Textfeld ein. Nur mit dieser Adresse landen die Zahlen bei dir – gib sie nicht weiter.</p>
-      <div class="stp-url"><code>${url ? esc(url.replace(k, k.slice(0, 4) + '••••••' + k.slice(-3))) : 'wird erzeugt …'}</code><button class="btn pri sm" data-act="stepcopy"${url ? '' : ' disabled'}>${ic('copy')}Kopieren</button></div></li>
-    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – erlauben. Danach zurück zu GYVORA.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${last ? `<p class="stp-ok">${ic('check')}Läuft – zuletzt ${esc(ago(Date.parse(last.updated_at)))} gesendet (${fmt(last.steps, 0)} Schritte).</p>` : ''}</li>
+      ${urlBox}</li>
+    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – erlauben. Danach zurück zu GYVORA.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${okLine}</li>
     <li><b>Automatisch senden</b><p>Kurzbefehle-App → <i>Automation</i> → <i>+</i> → <i>Tageszeit</i>: z. B. <b>22:30, täglich</b> → <i>Sofort ausführen</i> → Kurzbefehl „${SC_NAME}“. Wer es öfter will, legt noch eine für 12:00 und 18:00 an.</p></li>
   </ol>
   <div class="note">${ic('info')}<p><b>Apple Watch?</b> Vergleich die Zahl nach dem ersten Senden mit der Health-App. Ist sie deutlich höher, zählt der Kurzbefehl iPhone und Watch doppelt – dann im Kurzbefehl bei „Health-Samples suchen“ <i>Gruppieren nach: Tag</i> einstellen.</p></div>
@@ -1849,8 +1870,16 @@ function shStepSetup() {
       <li>Optional <b>Ergebnis anzeigen</b> – dann siehst du „✓ 8.432 Schritte an GYVORA gesendet“.</li>
     </ol>
     <p class="muted small">Teilen: Kurzbefehl lange drücken → <i>Teilen</i> → <i>iCloud-Link kopieren</i> und an die Crew schicken. <b>Vorher deine Adresse aus dem Textfeld löschen</b> – jeder fügt seine eigene ein.</p>
-  </details>
-  <button class="btn wide sm ${S.arm === 'stepkey' ? 'danger' : 'ghost'}" style="margin-top:12px" data-act="stepkey">${S.arm === 'stepkey' ? 'Alte Adresse hört auf zu funktionieren – nochmal tippen' : 'Neue Adresse erzeugen'}</button>`;
+  </details>${tail}`;
+}
+function shStepMan() {
+  const sh = S.sheet, d = sh.day || todayStr(), cur = stepsOf(S.me, d);
+  return `<div class="grab"></div><h2 id="shT">Schritte eintragen</h2><p class="muted">Tipp die Zahl aus deiner Schritte-App ab. Kommt später eine automatische Übertragung, ersetzt sie diesen Wert.</p>
+  <form id="stepForm" autocomplete="off">
+  <div class="seg mini" style="margin-top:14px">${[[todayStr(), 'Heute'], [dadd(todayStr(), -1), 'Gestern']].map(([v, l]) => `<button type="button" data-act="stday" data-id="${v}" aria-pressed="${d === v}">${l}</button>`).join('')}</div>
+  <div class="fq-big"><input id="stN" name="steps" inputmode="numeric" placeholder="0" required value="${cur ? num(cur.steps) : ''}"><span>Schritte</span></div>
+  <label for="stK">Aktive Kalorien <small>(optional)</small></label><input id="stK" name="kcal" inputmode="numeric" placeholder="kcal" value="${cur && cur.kcal != null ? num(cur.kcal) : ''}">
+  <p class="err" id="stErr"></p><button class="btn pri big" style="margin-top:16px">Speichern</button></form>`;
 }
 function crewSteps(ids) {
   if (!stepsOn()) return '';
@@ -2263,6 +2292,9 @@ document.addEventListener('click', async ev => {
     case 'stepsetup': S.arm = null; openSheet({ k: 'stepsetup' }); if (!S.stepKey) { await ensureStepKey(); if (S.sheet && S.sheet.k === 'stepsetup') renderSheet() } break;
     case 'stepshide': P.stepsHint = false; saveP(); render(); toast('Ausgeblendet. Einrichten kannst du es jederzeit im Menü unter „Schritte“.'); break;
     case 'steprun': runShortcut(); break;
+    case 'stepman': S.arm = null; openSheet({ k: 'stepman', day: todayStr() }); break;
+    case 'stday': if (S.sheet) { S.sheet.day = id; renderSheet() } break;
+    case 'stplat': if (S.sheet) { S.sheet.plat = id; S.arm = null; renderSheet() } break;
     case 'stepcopy': { const u = stepUrl(); if (!u) break; try { await navigator.clipboard.writeText(u); toast('Adresse kopiert – jetzt im Kurzbefehl einfügen.') } catch (e) { prompt('Adresse kopieren:', u) } break }
     case 'stepkey': { if (!armed('stepkey')) break; const k2 = newStepKey(); try { await api.setStepKey(k2); S.stepKey = k2; renderSheet(); toast('Neue Adresse erzeugt – füg sie im Kurzbefehl neu ein.') } catch (e) { fail(e) } break }
     case 'stepgoal': P.stepGoal = +id; saveP(); renderSheet(); render(); break;
@@ -2475,6 +2507,15 @@ document.addEventListener('submit', async ev => {
     const code = String(fd.code || '').trim().toUpperCase(), err = $('#joinErr'); if (code.length < 6) { err.textContent = 'Der Code hat 6 oder 8 Zeichen.'; return }
     busy(true);
     try { const nm = await api.joinCrew(code); await reload(); S.animate = true; render(); toast(`Willkommen in „${nm || 'deiner Crew'}“!`); go('crew') } catch (e) { err.textContent = /ungültig|invalid/i.test(String(e.message)) ? String(e.message) : 'Beitritt hat nicht geklappt: ' + String(e.message || e); busy(false) }
+  }
+  if (f.id === 'stepForm') {
+    const sh = S.sheet || {}, err = $('#stErr'), st = Math.round(num(fd.steps)), kc = String(fd.kcal || '').trim() ? Math.round(num(fd.kcal)) : null;
+    if (!(st >= 0 && st <= 200000) || !String(fd.steps || '').trim()) { err.textContent = 'Gib eine Schrittzahl ein.'; return }
+    if (kc !== null && !(kc >= 0 && kc <= 20000)) { err.textContent = 'Die Kalorien sehen nicht richtig aus.'; return }
+    const day = sh.day || todayStr(), old = stepsOf(S.me, day), row = { owner: S.me, day, steps: st, kcal: kc !== null ? kc : old ? old.kcal : null, updated_at: new Date().toISOString() };
+    busy(true);
+    try { await api.saveSteps(row, kc !== null); S.steps = [row, ...arr(S.steps).filter(x => !(x.owner === S.me && x.day === day))]; closeSheet(); S.animate = true; render(); toast(`${fmt(st, 0)} Schritte gespeichert.`) } catch (e) { busy(false); fail(e) }
+    return;
   }
   if (f.id === 'bcForm') { const c = String(fd.bc || '').replace(/\D/g, ''); if (c.length < 8) { toast('Gib die Nummer unter dem Barcode ein (8 oder 13 Ziffern).'); return } $$('input', f).forEach(x => x.blur()); scanStop(); lookupCode(c); return }
   if (f.id === 'fnewForm') {
