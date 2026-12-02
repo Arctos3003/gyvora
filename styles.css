@@ -1336,3 +1336,10 @@ button,a,.card,[data-act]{touch-action:manipulation}
 .cr-chart .stp-goal{border-top-color:rgba(var(--ac),.55)}
 .cr-chart .stp-goal b{color:var(--red)}
 .stp-steps p b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
+.stp-url.full code{white-space:normal;word-break:break-all;color:var(--ink)}
+.stp-show{margin-top:6px;font-size:13px}
+.stp-show .i{width:16px;height:16px}
+.stp-sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.stp-sh-h h2{margin:0}
+.stp-sh-h .btn .i{width:16px;height:16px}
+.stp-lnks{display:flex;gap:12px}
