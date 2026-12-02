@@ -1,12 +1,16 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.7.1';
+const VERSION = '2.8.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.8.0', d: '2026-12-02', items: [
+    { i: 'search', t: 'Über 900 Lebensmittel', d: 'Die Liste ist dreimal so groß: 616 neue Lebensmittel und Gerichte – von Brettljause, Kaiserschmarrn und Käsekrainer über Döner-Box, Sushi und Pad Thai bis Whey Isolat, Proteinquark und Reiscreme. Alle mit typischen Portionen.' },
+    { i: 'flame', t: 'Österreichisch gesucht, gefunden', d: 'Topfen, Erdäpfel, Paradeiser, Karfiol, Fisolen, Schlagobers, Marillen, Eierschwammerl, Vogerlsalat, Kren, Faschiertes, Palatschinken – die Suche kennt jetzt die österreichischen Namen.' },
+    { i: 'mic', t: 'Spracheingabe versteht mehr', d: 'Neue Mengen wie „ein Stamperl“, „zwei Spieße“, „ein Viertel“ oder „ein Beutel“ – und „ein halbes Hendl“ wird richtig berechnet.' }] },
   { v: '2.7.1', d: '2026-12-02', items: [
     { i: 'steps', t: 'Schritte auch für Android', d: 'Android-Handys bekommen eine eigene Anleitung: Über die App „Health Connect Webhook“ kommen Schritte und Kalorien aus Samsung Health, Google Fit oder Fitbit automatisch zu GYVORA.' },
     { i: 'edit', t: 'Schritte von Hand eintragen', d: 'Wer nichts einrichten will, tippt die Zahl einfach ab – unter „Schritte“ → „Von Hand eintragen“.' }] },
@@ -1668,7 +1672,7 @@ function seedFood(me) {
 
 /* ---------- Diktieren: „zwei Eier und ein Brötchen mit Butter“ ---------- */
 const NUMW = { ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eins: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, 'zwölf': 12, zwanzig: 20, 'dreißig': 30, vierzig: 40, 'fünfzig': 50, hundert: 100, einhundert: 100, zweihundert: 200, dreihundert: 300, vierhundert: 400, 'fünfhundert': 500, halb: .5, halbe: .5, halben: .5, halber: .5, halbes: .5, anderthalb: 1.5, eineinhalb: 1.5, zweieinhalb: 2.5, paar: 2 };
-const UNW = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', kilo: 'kg', kilogramm: 'kg', ml: 'ml', milliliter: 'ml', l: 'l', liter: 'l', cl: 'cl', 'stück': 'Stück', 'stücke': 'Stück', stk: 'Stück', scheibe: 'Scheibe', scheiben: 'Scheibe', glas: 'Glas', 'gläser': 'Glas', tasse: 'Tasse', tassen: 'Tasse', becher: 'Becher', portion: 'Portion', portionen: 'Portion', handvoll: 'Handvoll', 'esslöffel': 'EL', el: 'EL', 'teelöffel': 'TL', tl: 'TL', dose: 'Dose', dosen: 'Dose', flasche: 'Flasche', flaschen: 'Flasche', riegel: 'Riegel', kugel: 'Kugel', kugeln: 'Kugel', 'messlöffel': 'Messlöffel', scoop: 'Messlöffel', scoops: 'Messlöffel', shaker: 'Shaker', teller: 'Teller', 'schüssel': 'Schüssel', schale: 'Schale', schalen: 'Schale', packung: 'Packung', packungen: 'Packung', 'päckchen': 'Packung', tafel: 'Tafel', rippe: 'Rippe', rippen: 'Rippe', zehe: 'Zehe', zehen: 'Zehe', stange: 'Stange', stangen: 'Stange', 'hälfte': 'Hälfte', box: 'Box', schuss: 'Schuss' };
+const UNW = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', kilo: 'kg', kilogramm: 'kg', ml: 'ml', milliliter: 'ml', l: 'l', liter: 'l', cl: 'cl', 'stück': 'Stück', 'stücke': 'Stück', stk: 'Stück', scheibe: 'Scheibe', scheiben: 'Scheibe', glas: 'Glas', 'gläser': 'Glas', tasse: 'Tasse', tassen: 'Tasse', becher: 'Becher', portion: 'Portion', portionen: 'Portion', handvoll: 'Handvoll', 'esslöffel': 'EL', el: 'EL', 'teelöffel': 'TL', tl: 'TL', dose: 'Dose', dosen: 'Dose', flasche: 'Flasche', flaschen: 'Flasche', riegel: 'Riegel', kugel: 'Kugel', kugeln: 'Kugel', 'messlöffel': 'Messlöffel', scoop: 'Messlöffel', scoops: 'Messlöffel', shaker: 'Shaker', teller: 'Teller', 'schüssel': 'Schüssel', schale: 'Schale', schalen: 'Schale', packung: 'Packung', packungen: 'Packung', 'päckchen': 'Packung', tafel: 'Tafel', rippe: 'Rippe', rippen: 'Rippe', zehe: 'Zehe', zehen: 'Zehe', stange: 'Stange', stangen: 'Stange', 'hälfte': 'Hälfte', box: 'Box', schuss: 'Schuss', 'spieß': 'Spieß', 'spieße': 'Spieß', stamperl: 'Stamperl', shot: 'Shot', shots: 'Shot', beutel: 'Beutel', nest: 'Nest', nester: 'Nest', viertel: 'Viertel', filet: 'Filet', filets: 'Filet', becherl: 'Becher', semmel: 'Stück', semmeln: 'Stück', 'brötchen': 'Stück' };
 const UNG = { Glas: 250, Tasse: 200, Becher: 150, Teller: 350, 'Schüssel': 300, Schale: 250, EL: 15, TL: 5, Handvoll: 30, Scheibe: 30, Portion: 150, Dose: 150, Flasche: 500, Riegel: 50, Kugel: 60, 'Messlöffel': 30, Shaker: 330, Packung: 250, Box: 400, Schuss: 30, Rippe: 12, Tafel: 100 };
 const STOPW = new Set('ich hab habe hatte hatten haben gegessen getrunken gefrühstückt heute zum zu zur als am an beim bei im in auf vom von etwas bisschen bissl bisserl dann danach noch so ca circa etwa ungefähr rund ganz ganze ganzen großen große großer großes kleine kleinen kleiner kleines frisch frische frischen lecker leckere leckeren mal mir mein meine meinen meiner gerade eben vorhin frühstück mittag mittagessen abend abendessen snack snacks zwischendurch nachmittag nachmittags morgens mittags abends der die das dem den des davon dazu wir es also halt nur einfach'.split(' '));
 const SMALLU = ['Schuss', 'TL', 'EL', 'Portion'];
