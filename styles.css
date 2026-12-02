@@ -1335,3 +1335,4 @@ button,a,.card,[data-act]{touch-action:manipulation}
 .panel.drag{transition:none!important}
 .cr-chart .stp-goal{border-top-color:rgba(var(--ac),.55)}
 .cr-chart .stp-goal b{color:var(--red)}
+.stp-steps p b{display:inline;font-size:inherit;margin:0;color:var(--ink)}

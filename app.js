@@ -1,12 +1,15 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.9.0';
+const VERSION = '2.9.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.9.1', d: '2026-12-02', items: [
+    { i: 'steps', t: 'Schritte jetzt viel einfacher', d: 'Unter „Schritte“ → „Einrichtung“ gibt es den fertigen Kurzbefehl zum Holen: Link kopieren, Kurzbefehl holen, Link einfügen – fertig. Kein Basteln mehr.' },
+    { i: 'info', t: 'Hilfe bei „Keine Schritte gefunden“', d: 'Die Anleitung zeigt jetzt, wo du dem Kurzbefehl erlaubst, deine Schritte aus Health zu lesen.' }] },
   { v: '2.9.0', d: '2026-12-02', items: [
     { i: 'run', t: 'Neu: Cardio (zum Einschalten)', d: 'Laufen, Rad, Crosstrainer, Schwimmen, Skifahren, Langlauf, Skitour und mehr eintragen – mit Dauer, Distanz, Tempo und geschätzten Kalorien. Einschalten: oben rechts auf dein Profilbild → „Cardio“.' },
     { i: 'timer', t: 'Stoppuhr', d: 'Sportart wählen, Start drücken, am Ende speichern. Das Display bleibt dabei an.' },
@@ -1829,7 +1832,7 @@ function shFVoice() {
 /* ===== Schritte (Apple Health über Kurzbefehl) ===== */
 const STEPS_FN = String(CFG.supabaseUrl || 'https://dein-projekt.supabase.co') + '/functions/v1/steps';
 const SC_NAME = 'GYVORA Schritte';
-const SC_LINK = '';
+const SC_LINK = 'https://www.icloud.com/shortcuts/cb0fd8714c364a8f8e2e7e5d753f08f3';
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 const HCW_PLAY = 'https://play.google.com/store/apps/details?id=com.hcwebhook.app'; /* iCloud-Link zum fertigen Kurzbefehl – sobald er geteilt ist, bekommt jeder den Knopf „Kurzbefehl öffnen“ */
 const stepsOn = () => P.steps !== false;
@@ -1904,24 +1907,25 @@ function shStepSetup() {
   return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>${seg}
   <p class="muted">GYVORA darf Apple Health nicht direkt lesen – das erlaubt Apple nur echten App-Store-Apps. Ein Kurzbefehl auf deinem iPhone schickt die Zahlen rüber. Einmal einrichten, dann läuft es von allein.</p>
   <ol class="stp-steps">
-    <li><b>Kurzbefehl holen</b>${SC_LINK ? `<p>Tipp auf den Knopf und dann auf „Kurzbefehl hinzufügen“.</p><a class="btn sec sm" href="${esc(SC_LINK)}" target="_blank" rel="noopener">${ic('plus')}Kurzbefehl öffnen</a>` : `<p>Lass dir den iCloud-Link zum Kurzbefehl „${SC_NAME}“ aus deiner Crew schicken – oder bau ihn selbst (Anleitung unten, dauert 3 Minuten).</p>`}</li>
-    <li><b>Deine persönliche Adresse einfügen</b><p>Kopier sie und füg sie im Kurzbefehl ins oberste Textfeld ein. Nur mit dieser Adresse landen die Zahlen bei dir – gib sie nicht weiter.</p>
+    <li><b>Deinen Link kopieren</b><p>Das ist deine persönliche Adresse. Nur damit landen die Schritte bei dir – gib sie nicht weiter.</p>
       ${urlBox}</li>
-    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – erlauben. Danach zurück zu GYVORA.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${okLine}</li>
+    <li><b>Kurzbefehl holen und Link einfügen</b>${SC_LINK ? `<p>Tipp auf den Knopf → <i>Kurzbefehl einrichten</i>. Das iPhone fragt dann nach deinem Link: ins Feld tippen, gedrückt halten → <i>Einsetzen</i> → <i>Kurzbefehl hinzufügen</i>.</p><a class="btn sec sm" href="${esc(SC_LINK)}" target="_blank" rel="noopener">${ic('plus')}Kurzbefehl holen</a><p class="muted small" style="margin-top:8px">Hast du schon einen älteren Kurzbefehl „${SC_NAME}“? Lösch ihn vorher – sonst heißt der neue „${SC_NAME} 1“ und der Knopf „Jetzt senden“ findet ihn nicht.</p>` : `<p>Lass dir den iCloud-Link zum Kurzbefehl „${SC_NAME}“ aus deiner Crew schicken – oder bau ihn selbst (Anleitung unten).</p>`}</li>
+    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – <b>Schritte erlauben</b>. Danach zurück zu GYVORA.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${okLine}</li>
     <li><b>Automatisch senden</b><p>Kurzbefehle-App → <i>Automation</i> → <i>+</i> → <i>Tageszeit</i>: z. B. <b>22:30, täglich</b> → <i>Sofort ausführen</i> → Kurzbefehl „${SC_NAME}“. Wer es öfter will, legt noch eine für 12:00 und 18:00 an.</p></li>
   </ol>
-  <div class="note">${ic('info')}<p><b>Apple Watch?</b> Vergleich die Zahl nach dem ersten Senden mit der Health-App. Ist sie deutlich höher, zählt der Kurzbefehl iPhone und Watch doppelt – dann im Kurzbefehl bei „Health-Samples suchen“ <i>Gruppieren nach: Tag</i> einstellen.</p></div>
+  <div class="note">${ic('info')}<p><b>„Keine Schritte gefunden“ oder 0?</b> Dann darf der Kurzbefehl Health nicht lesen: Health-App → oben rechts dein Profilbild → <i>Apps</i> → <i>Kurzbefehle</i> → <i>Schritte</i> einschalten.</p></div>
   <details class="stp-build"><summary>${ic('edit')}Kurzbefehl selbst bauen</summary>
     <ol>
       <li>Kurzbefehle-App → <b>+</b> → Name <b>${SC_NAME}</b>.</li>
-      <li>Aktion <b>Text</b> → deine Adresse von oben einfügen.</li>
-      <li>Aktion <b>Health-Samples suchen</b> (in der Suche „Health“ tippen) → Typ <b>Schritte</b>, Filter <b>Startdatum ist heute</b>, <b>Gruppieren nach: Tag</b>.</li>
-      <li>Aktion <b>Statistik berechnen</b> → <b>Summe</b> der Health-Samples.</li>
-      <li>Nochmal <b>Health-Samples suchen</b> → Typ <b>Aktive Energie</b>, Startdatum ist heute, Gruppieren nach: Tag – danach wieder <b>Statistik berechnen → Summe</b>.</li>
-      <li>Aktion <b>Inhalte von URL abrufen</b> → URL: der <b>Text</b> aus Schritt 2 · Methode <b>POST</b> · Anforderungstext <b>JSON</b> mit zwei Feldern vom Typ Zahl: <code>steps</code> = erste Summe, <code>kcal</code> = zweite Summe.</li>
-      <li>Optional <b>Ergebnis anzeigen</b> – dann siehst du „✓ 8.432 Schritte an GYVORA gesendet“.</li>
+      <li>Aktion <b>Text</b> → nur deinen Link von oben einfügen.</li>
+      <li>Aktion <b>Health-Messungen suchen</b> (Suche „Health“) → Typ <b>Schritte</b>, <b>Startdatum ist heute</b>, <b>Gruppieren nach: Tag</b>, <b>Fehlende ausfüllen: aus</b>.</li>
+      <li>Aktion <b>Statistik berechnen</b> → <b>Summe</b> von Health-Messungen.</li>
+      <li>Aktion <b>Zahl runden</b> → <b>Statistik</b> auf <b>Ganzzahl</b> runden.</li>
+      <li>Nochmal Aktion <b>Text</b> → hinein: die Variable <b>Text</b> vom ersten Text-Block, direkt dahinter <code>&amp;steps=</code> und die Variable <b>Gerundete Zahl</b> – ohne Leerzeichen.</li>
+      <li>Aktion <b>Inhalte von URL abrufen</b> → als URL den <b>zweiten Text</b> wählen. Sonst nichts umstellen.</li>
     </ol>
-    <p class="muted small">Teilen: Kurzbefehl lange drücken → <i>Teilen</i> → <i>iCloud-Link kopieren</i> und an die Crew schicken. <b>Vorher deine Adresse aus dem Textfeld löschen</b> – jeder fügt seine eigene ein.</p>
+    <p class="muted small">Wichtig: nicht die Aktion „URL“ verwenden – die macht aus der Schrittzahl eine ungültige Adresse.</p>
+    <p class="muted small">Teilen: Unten auf ⓘ → <i>Einrichtung</i> → <i>Importfrage hinzufügen</i> → das Feld im ersten Text-Block wählen. Dort deinen Link durch „Hier deinen Link einfügen“ ersetzen, dann <i>Teilen</i> → <i>iCloud-Link kopieren</i>. Danach bei dir wieder deinen Link eintragen.</p>
   </details>${tail}`;
 }
 function shStepMan() {
