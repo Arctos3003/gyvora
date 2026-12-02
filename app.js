@@ -1,12 +1,14 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.10.0';
+const VERSION = '2.10.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.10.1', d: '2026-12-02', items: [
+    { i: 'flame', t: 'Ernährungs-Wertung zeigt jetzt Kalorien', d: 'Statt „Ziel erreicht“ siehst du die Kalorien der anderen – heute und im Schnitt der Woche. Weil sich geändert hat, was geteilt wird, musst du nochmal zustimmen, wenn du mitmachen willst (Menü → Ernährung).' }] },
   { v: '2.10.0', d: '2026-12-02', items: [
     { i: 'skip', t: 'Sätze überspringen', d: 'Keine Zeit oder keine Kraft mehr? Tipp bei einer Übung auf „Skip“ – oder unter ⋯ auf „Restliche Sätze überspringen“. Übersprungene Sätze zählen nicht zu Sätzen und Volumen. Mit dem Pfeil holst du einen Satz zurück.' },
     { i: 'crown', t: 'Neu im Monats-Rückblick: Größter Skipper', d: 'In der Crew steht jetzt auch, wer im Monat die meisten Sätze übersprungen hat.' },
@@ -1056,7 +1058,7 @@ function shMe() {
   ${stepsOn() ? `<button class="btn sec wide sm" style="margin-top:10px" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Neu einrichten & Link anzeigen' : 'Schritte einrichten'}</button>` : ''}
   <h3 class="sh-h">Ernährung</h3>
   <div class="sw"><div><b id="sw-food">Kalorien &amp; Makros zählen</b><small>Zeigt unten den Tab „Ernährung“: Kalorien und Makros zählen, Barcode-Scanner und Diktieren. Was du isst, sieht nur du.</small></div><button class="tg" role="switch" aria-labelledby="sw-food" aria-checked="${foodOn()}" data-act="pref" data-id="food"></button></div>
-  ${foodOn() && S.crew ? `<div class="sw"><div><b id="sw-fshare">Ernährungs-Wertung in der Crew</b><small>Standard aus. Wer mitmacht, sieht ein Ranking: Tage im Kalorienziel, Proteinziel und eingetragene Tage. Was du isst, bleibt privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-fshare" aria-checked="${foodShareOn()}" data-act="sharefood"></button></div>` : ''}
+  ${foodOn() && S.crew ? `<div class="sw"><div><b id="sw-fshare">Ernährungs-Wertung in der Crew</b><small>Standard aus. Wer mitmacht, sieht die Kalorien pro Tag der anderen, die auch mitmachen. Was du isst, bleibt privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-fshare" aria-checked="${foodShareOn()}" data-act="sharefood"></button></div>` : ''}
   <h3 class="sh-h">Cardio</h3>
   <div class="sw"><div><b id="sw-cardio">Cardio-Bereich</b><small>Zeigt unten den Tab „Cardio“: Laufen, Rad, Skifahren & Co. eintragen, Stoppuhr, Intervall-Trainer und Lauf-Plan bis zum Marathon.</small></div><button class="tg" role="switch" aria-labelledby="sw-cardio" aria-checked="${cardioOn()}" data-act="pref" data-id="cardio"></button></div>
   ${cardioOn() && foodOn() ? `<div class="sw"><div><b id="sw-cfood">Cardio-Kalorien zum Tagesziel</b><small>Was du beim Cardio verbrennst, kommt am selben Tag auf dein Kalorienziel drauf – als Kohlenhydrate.</small></div><button class="tg" role="switch" aria-labelledby="sw-cfood" aria-checked="${!!cset().food}" data-act="cfood"></button></div>` : ''}
@@ -2316,34 +2318,35 @@ function seedCardio(ids, me) {
 const foodShareOn = () => !!(S.profile && S.profile.share_food === true);
 function demoCrewFood(D, me) {
   if (!me || !me.share_food) return [];
-  const out = [], t = todayStr(), g = (D.nset && D.nset.goals) || {}, gk = num(g.kcal) || 2500, gp = num(g.p) || 150;
-  const mine = {}; for (const e of D.food || []) { const o = mine[e.day] || (mine[e.day] = { k: 0, p: 0 }); o.k += num(e.kcal); o.p += num(e.p) }
-  for (const [day, o] of Object.entries(mine)) if (day >= dadd(t, -35)) out.push({ owner: me.id, day, tracked: true, kcal_ok: Math.abs(o.k - gk) <= gk * .1, p_ok: o.p >= gp * .9 });
+  const out = [], t = todayStr(), mine = {};
+  for (const e of D.food || []) mine[e.day] = (mine[e.day] || 0) + num(e.kcal);
+  for (const [day, k] of Object.entries(mine)) if (day >= dadd(t, -35)) out.push({ owner: me.id, day, kcal: Math.round(k) });
   let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
   for (const x of D.profiles.filter(x => x.id !== me.id && x.share_food && x.crew_id && x.crew_id === me.crew_id)) {
-    const tr = x.id === 'demo-lena' ? .92 : .7, ok = x.id === 'demo-lena' ? .65 : .45;
-    for (let i = 35; i >= 0; i--) { const r = R(); if (r < tr) out.push({ owner: x.id, day: dadd(t, -i), tracked: true, kcal_ok: R() < ok, p_ok: R() < ok + .1 }) }
+    const base = x.id === 'demo-lena' ? 1900 : 2900, tr = x.id === 'demo-lena' ? .92 : .7;
+    for (let i = 35; i >= 0; i--) if (R() < tr) out.push({ owner: x.id, day: dadd(t, -i), kcal: Math.round((base + (R() - .5) * 700) * (i ? 1 : .6) / 10) * 10 });
   }
   return out;
 }
-function cfdWeek(id, ws) { const we = dadd(ws, 6), l = arr(S.cfd).filter(r => r.owner === id && r.day >= ws && r.day <= we); return { trk: l.filter(r => r.tracked).length, goal: l.filter(r => r.kcal_ok).length, p: l.filter(r => r.p_ok).length } }
-function cfdStreak(id) { const set = new Set(arr(S.cfd).filter(r => r.owner === id && r.tracked).map(r => r.day)); let d = set.has(todayStr()) ? todayStr() : dadd(todayStr(), -1), n = 0; while (set.has(d) && n < 400) { n++; d = dadd(d, -1) } return n }
+function cfdWeek(id, ws) {
+  const we = dadd(ws, 6), l = arr(S.cfd).filter(r => r.owner === id && r.day >= ws && r.day <= we && num(r.kcal) > 0), td = arr(S.cfd).find(r => r.owner === id && r.day === todayStr());
+  return { today: td ? num(td.kcal) : 0, avg: l.length ? l.reduce((a, r) => a + num(r.kcal), 0) / l.length : 0, n: l.length };
+}
 function crewFoodCard(ids) {
-  if (!foodOn() || !S.crew) return '';
-  if (!foodShareOn()) return '';
-  const ws = wsOf(Date.now()), mode = ['goal', 'p', 'trk'].includes(S.cfMode) ? S.cfMode : 'goal';
+  if (!foodOn() || !S.crew || !foodShareOn()) return '';
+  const ws = wsOf(Date.now()), mode = S.cfMode === 'avg' ? 'avg' : 'today';
   const part = ids.filter(id => id === S.me || arr(S.cfd).some(r => r.owner === id));
-  const rows = part.map(id => ({ id, ...cfdWeek(id, ws), st: cfdStreak(id) })).sort((a, b) => b[mode] - a[mode] || b.st - a.st);
-  const days = Math.min(7, Math.floor((Date.now() - dparse(ws).getTime()) / DAY) + 1);
-  return `<div class="sec-h"><h3>Ernährung</h3><div class="seg mini">${[['goal', 'Im Ziel'], ['p', 'Protein'], ['trk', 'Getrackt']].map(([k, l]) => `<button data-act="cfmode" data-id="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
-  <div class="card lbc cf-lb">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[mode] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[mode] / days * 100}%"></i></div></div><span class="v">${r[mode]}<small>von ${days} ${days === 1 ? 'Tag' : 'Tagen'}${r.st > 1 ? ` · ${ic('flame')}${r.st}` : ''}</small></span></div>`).join('')}
+  const rows = part.map(id => ({ id, ...cfdWeek(id, ws) })).sort((a, b) => b[mode] - a[mode]);
+  const mx = Math.max(1, ...rows.map(r => r[mode]));
+  return `<div class="sec-h"><h3>Ernährung</h3><div class="seg mini">${[['today', 'Heute'], ['avg', 'Ø Woche']].map(([k, l]) => `<button data-act="cfmode" data-id="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
+  <div class="card lbc cf-lb">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[mode] / mx * 100}%"></i></div></div><span class="v">${r[mode] ? fmt(r[mode], 0) : '–'}<small>${r[mode] ? 'kcal' : ''}${mode === 'avg' && r.n ? ` · ${r.n} ${r.n === 1 ? 'Tag' : 'Tage'}` : mode === 'today' && !r.today ? 'noch nichts' : ''}</small></span></div>`).join('')}
   ${part.length < 2 ? `<p class="muted small cf-hint">Noch macht niemand außer dir mit. Die anderen schalten es im Menü unter „Ernährung“ ein.</p>` : ''}
-  <p class="muted small cf-hint">${mode === 'goal' ? 'Tage, an denen die Kalorien höchstens 10 % neben dem eigenen Ziel lagen.' : mode === 'p' ? 'Tage, an denen mindestens 90 % vom eigenen Proteinziel erreicht waren.' : 'Tage, an denen überhaupt etwas eingetragen wurde.'} Was gegessen wurde und wie viel, bleibt privat.</p></div>`;
+  <p class="muted small cf-hint">${mode === 'avg' ? 'Durchschnitt pro Tag diese Woche – nur Tage, an denen etwas eingetragen wurde.' : 'Kalorien, die heute bisher eingetragen wurden.'} Was gegessen wurde, bleibt privat.</p></div>`;
 }
 function shFShare() {
   return `<div class="grab"></div><h2 id="shT">Ernährungs-Wertung</h2><p class="muted">Vergleich dich mit deiner Crew – aber nur, wenn du zustimmst. Die Wertung sehen nur die, die selbst mitmachen.</p>
-  <div class="cf-what"><p class="cf-y">${ic('check')}<span><b>Das sieht deine Crew</b>an wie vielen Tagen du eingetragen hast, im Kalorienziel warst und dein Proteinziel erreicht hast</span></p>
-  <p class="cf-n">${ic('close')}<span><b>Das bleibt privat</b>was du isst, deine Kalorien, Makros und Ziele</span></p></div>
+  <div class="cf-what"><p class="cf-y">${ic('check')}<span><b>Das sieht deine Crew</b>wie viele Kalorien du pro Tag eingetragen hast – nur die Summe</span></p>
+  <p class="cf-n">${ic('close')}<span><b>Das bleibt privat</b>was du isst, deine Makros und deine Ziele</span></p></div>
   <p class="muted small">Du kannst jederzeit im Menü wieder austreten. Dann verschwindest du aus der Wertung und siehst sie auch nicht mehr.</p>
   <button class="btn pri big" data-act="sharefoodyes">${ic('check')}Zustimmen & mitmachen</button>
   <button class="btn ghost wide" style="margin-top:8px" data-act="closesheet">Nicht jetzt</button>`;

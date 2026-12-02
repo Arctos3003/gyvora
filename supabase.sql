@@ -676,3 +676,25 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.crew_food_days(date) from public, anon;
 grant execute on function public.crew_food_days(date) to authenticated;
+
+-- ===== 2.10.1: Ernährungs-Wertung zeigt Kalorien pro Tag (nur Tagessumme) =====
+drop function if exists public.crew_food_days(date);
+create function public.crew_food_days(p_from date)
+returns table(owner uuid, day date, kcal integer)
+language sql stable security definer set search_path = public as $$
+  with me as (
+    select coalesce((select pr.share_food from public.profiles pr where pr.id = auth.uid()), false) as ok
+  ),
+  mem as (
+    select pr.id from public.profiles pr, me
+    where me.ok and pr.share_food and public.same_crew(pr.id)
+  )
+  select f.owner, f.day, round(sum(f.kcal))::integer
+  from public.food_entries f join mem on mem.id = f.owner
+  where f.day >= greatest(p_from, current_date - 400) and f.day <= current_date + 1
+  group by f.owner, f.day
+$$;
+revoke execute on function public.crew_food_days(date) from public, anon;
+grant execute on function public.crew_food_days(date) to authenticated;
+-- Geteilte Daten haben sich geändert: alle müssen neu zustimmen.
+update public.profiles set share_food = false where share_food;
