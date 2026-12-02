@@ -1,12 +1,16 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.7.0', d: '2026-12-02', items: [
+    { i: 'steps', t: 'Neu: Schritte', d: 'GYVORA zählt jetzt deine Schritte und aktiven Kalorien aus Apple Health mit – über einen Kurzbefehl, den du einmal einrichtest. Auf der Startseite unter „Schritte“ auf „Einrichten“ tippen.' },
+    { i: 'trophy', t: 'Schritte-Ranking', d: 'In der Crew gibt es ein Ranking für heute und die ganze Woche, dazu deinen 14-Tage-Verlauf und ein eigenes Tagesziel.' },
+    { i: 'crew', t: 'Deine Wahl', d: 'Wer seine Schritte nicht zeigen will, schaltet das im Menü unter „Schritte“ aus. Ohne eingerichteten Kurzbefehl wird ohnehin nichts geteilt.' }] },
   { v: '2.6.0', d: '2026-12-01', items: [
     { i: 'flame', t: 'Neu: Ernährung (zum Einschalten)', d: 'Kalorien und Makros zählen – mit Tagesring, Eiweiß, Kohlenhydraten und Fett, vier Mahlzeiten und deinem Wochenverlauf. Einschalten: oben rechts auf dein Profilbild → „Ernährung“.' },
     { i: 'barcode', t: 'Barcode-Scanner', d: 'Scann verpackte Produkte mit der Kamera, die Nährwerte kommen von Open Food Facts. Unbekannte Produkte legst du einmal an – danach kennt sie die ganze Crew.' },
@@ -102,6 +106,8 @@ const IP = {
   sunrise: '<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 3v5M9.5 5.5L12 3l2.5 2.5M4.2 11.2l1.4 1.4M19.8 11.2l-1.4 1.4"/>',
   cookie: '<path d="M20.5 12.5A8.5 8.5 0 1 1 11.5 3.5a3 3 0 0 0 4 3.6 3 3 0 0 0 5 5.4z"/><path d="M8.5 9.5h.01M8 14h.01M12 12.5h.01M15.5 15.5h.01M11.5 17h.01"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',
+  steps: '<circle cx="13.5" cy="4.2" r="2"/><path d="M12.4 7.6L11 13.4M11 13.4l-2.1 3.9-1.6 3.9M11 13.4l2.7 3.3.8 4.5M7.6 11.6l2.7-3.5 2.1-.5 2.4 3.1 2.8 1.1"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14.7 4.3L20 16M20 20v-4h-4"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
   chevr: '<path d="M9 6l6 6-6 6"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>'
@@ -229,7 +235,7 @@ const S = {
   view: 'home', me: null, email: '', profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], bwCrew: [], cex: [], aliasList: [], aliases: {},
   loaded: false, offline: false, fatal: '', edit: null, pick: null, sheet: null, arm: null, exSel: '', authMode: 'login',
   authMsg: '', afEmail: '', animate: true, lbMode: 'n', pq: '', pg: 'Alle', openH: new Set(), tmpColor: null,
-  skipCrew: ls.get('gv-skipcrew', false), notes: {}, live: [], food: [], nset: null, cfood: [], fday: '', fq: '', ftab: '', foff: null
+  skipCrew: ls.get('gv-skipcrew', false), notes: {}, live: [], food: [], nset: null, cfood: [], fday: '', fq: '', ftab: '', foff: null, steps: [], stepKey: null, stMode: 'd'
 };
 let api = null, W = ls.get('gv-draft', null), pending = false, lastLoad = 0, subscribed = false;
 const main = $('#main');
@@ -344,7 +350,7 @@ function makeLocal() {
   const inCrew = id => { const p = meP(), o = D.profiles.find(x => x.id === id); return id === me || (p.crew_id && o && o.crew_id === p.crew_id) };
   return {
     demo: true, me,
-    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => p.crew_id && x.crew_id === p.crew_id), aliasList: (D.aliases || []).filter(x => p.crew_id && x.crew_id === p.crew_id), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, cfood: (D.cfood || []).filter(x => p.crew_id && x.crew_id === p.crew_id), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
+    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } if (!D.steps) { D.steps = seedSteps(D.profiles.map(x => x.id), me); D.stepKey = 'demoKey7x2QpLm9RtVw4aZk'; sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => p.crew_id && x.crew_id === p.crew_id), aliasList: (D.aliases || []).filter(x => p.crew_id && x.crew_id === p.crew_id), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, steps: (D.steps || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_steps !== false)), stepKey: D.stepKey || null, cfood: (D.cfood || []).filter(x => p.crew_id && x.crew_id === p.crew_id), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
     async savePlan(p) { up(D.plans, p); sv() },
     async deletePlan(id) { D.plans = D.plans.filter(x => x.id !== id); sv() },
     async saveWorkout(w) { up(D.workouts, w); D.workouts.sort((a, b) => ts(b) - ts(a)); sv() },
@@ -368,6 +374,7 @@ function makeLocal() {
     async loadLive() { return JSON.parse(JSON.stringify((D.live || []).filter(l => inCrew(l.owner)))) },
     async pushLive(data) { D.live = (D.live || []).filter(l => l.owner !== me); D.live.push({ owner: me, data, updated_at: new Date().toISOString() }); sv() },
     async clearLive() { D.live = (D.live || []).filter(l => l.owner !== me); sv() },
+    async setStepKey(k) { D.stepKey = k; sv() },
     async addFood(e) { if (!D.food) D.food = []; D.food.unshift(e); sv() },
     async updFood(e) { D.food = (D.food || []).map(x => x.id === e.id ? e : x); sv() },
     async delFood(id) { D.food = (D.food || []).filter(x => x.id !== id); sv() },
@@ -409,13 +416,15 @@ async function makeSupa() {
         sb.from('exercise_aliases').select('*'),
         sb.from('food_entries').select('*').gte('day', dstr(new Date(Date.now() - 120 * DAY))).order('created_at', { ascending: false }).limit(4000),
         sb.from('nutrition_settings').select('*').eq('owner', uid).maybeSingle(),
-        sb.from('crew_foods').select('*').order('name')]);
+        sb.from('crew_foods').select('*').order('name'),
+        sb.from('steps_daily').select('owner,day,steps,kcal,updated_at').gte('day', dstr(new Date(Date.now() - 62 * DAY))),
+        sb.from('step_keys').select('key').eq('owner', uid).maybeSingle()]);
       rs.forEach(r => { if (r.error) throw r.error });
       const profile = rs[0].data.find(p => p.id === uid) || null;
       let crew = null;
       if (profile && profile.crew_id) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data }
       const notes = {}; for (const n of rs[5].data) notes[low(n.name)] = n.note;
-      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data };
+      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null };
     },
     async savePlan(p) { chk(await sb.from('plans').upsert(p)) },
     async deletePlan(id) { chk(await sb.from('plans').delete().eq('id', id)) },
@@ -444,6 +453,7 @@ async function makeSupa() {
     async clearRestTimer() { chk(await sb.from('rest_timers').delete().eq('owner', S.me)) },
     async pushLive(data) { chk(await sb.from('live_sessions').upsert({ owner: S.me, data, updated_at: new Date().toISOString() })) },
     async clearLive() { chk(await sb.from('live_sessions').delete().eq('owner', S.me)) },
+    async setStepKey(k) { chk(await sb.from('step_keys').upsert({ owner: S.me, key: k, created_at: new Date().toISOString() })) },
     async addFood(e) { chk(await sb.from('food_entries').insert(e)) },
     async updFood(e) { chk(await sb.from('food_entries').update({ day: e.day, meal: e.meal, name: e.name, brand: e.brand, ref: e.ref, amount: e.amount, unit: e.unit, grams: e.grams, kcal: e.kcal, p: e.p, c: e.c, f: e.f, base: e.base }).eq('id', e.id)) },
     async delFood(id) { chk(await sb.from('food_entries').delete().eq('id', id)) },
@@ -654,6 +664,7 @@ function vHome() {
     ${days.length > 1 ? `<div class="sec-h"><h3>Anderen Tag wählen</h3></div><div class="chips">${days.map(x => `<button class="chip${x.key === S.pick ? ' sel' : ''}" data-act="pick" data-id="${esc(x.key)}">${pOpt(x.p).order ? `<em>${x.i + 1}</em>` : ''}${esc(x.d.name)}<small>${esc(x.p.name)}${pOpt(x.p).wd && arr(x.d.wd).length ? ' · ' + arr(x.d.wd).map(k => WDN[k]).join('/') : ''}</small></button>`).join('')}</div>` : ''}`
   : `<article class="card empty">${LOGO()}<h3>Leg deinen ersten Plan an</h3><p class="muted">Bau dir deinen eigenen Plan oder starte mit einer Vorlage.</p><div class="row"><button class="btn pri" data-act="newplan">${ic('plus')}Eigener Plan</button><button class="btn" data-act="tpl" data-id="ppl">Push / Pull / Beine</button><button class="btn" data-act="tpl" data-id="ou">Ober- / Unterkörper</button></div></article>`}
   <button class="btn sec wide" data-act="startfree">${ic('plus')}Freies Training starten</button>
+  ${stepsHome()}
   ${others.length ? `<div class="sec-h"><h3>Aus deiner Crew</h3><a href="#crew">Alle ansehen</a></div>${others.map(feedCard).join('')}` : ''}`;
 }
 
@@ -770,6 +781,7 @@ function vProgress() {
   return `<h1 class="vt">Fortschritt</h1>
   <div class="stats">${stat('dumbbell', mw.length, 0, 'Trainings gesamt')}${stat('check', wk.length, 0, 'diese Woche')}${stat('layers', volOf(wk.flatMap(w => arr(w.exercises))) / 1000, 1, 'Tonnen diese Woche')}${stat('flame', st, 0, st === 1 ? 'Woche am Stück' : 'Wochen am Stück')}</div>
   <div class="card"><div class="card-h"><h3>Trainingstage</h3><small>letzte 17 Wochen</small></div>${heat(mw)}</div>
+  ${progSteps()}
   ${reviewCard()}
   <div class="card"><div class="card-h"><h3>Kraftkurve</h3><small>geschätztes 1RM</small></div>
     <div class="chips">${names.slice(0, 14).map(n => `<button class="chip${n === S.exSel ? ' sel' : ''}" data-act="exsel" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -950,6 +962,7 @@ function vCrew() {
   <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'} · ${earned(badgeState(id, cm)).length} Abzeichen</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
   <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
   <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.st ? r.st + (r.st === 1 ? ' Woche' : ' Wochen') + ' Serie' : 'keine Serie'}</small></span></div>`).join('')}</div>
+  ${crewSteps(ids)}
   <div class="sec-h"><h3>Crew-Rekorde</h3><div class="seg mini"><button data-act="recmode" data-id="kg" aria-pressed="${rmode === 'kg'}">Gewicht</button><button data-act="recmode" data-id="e1" aria-pressed="${rmode === 'e1'}">1RM</button></div></div>
   ${board.length ? `<p class="muted small rec-sum">Du hältst <b>${held}</b> von ${board.length} ${board.length === 1 ? 'Rekord' : 'Rekorden'}. Tipp auf eine Übung für die Rangliste.</p>
   <div class="card crecs">${show.map(b => recRow(b, rmode)).join('')}${board.length > 8 ? `<button class="btn ghost wide sm" data-act="recall">${S.recAll ? 'Weniger anzeigen' : `Alle ${board.length} Übungen anzeigen`}</button>` : ''}</div>` : '<p class="muted">Sobald jemand mit Gewicht trainiert, erscheinen hier die Bestwerte pro Übung.</p>'}
@@ -980,6 +993,10 @@ function shMe() {
   <span class="lbl">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${s < 120 ? s + ' s' : fmt(s / 60) + ' min'}</button>`).join('')}</div>
   ${swH('prog', 'Automatisch steigern', 'Schaffst du bei allen Sätzen das Wiederholungsziel, schlägt die App beim nächsten Mal mehr Gewicht vor.')}
   ${P.prog ? `<span class="lbl">Steigerung pro Schritt</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>` : ''}
+  <h3 class="sh-h">Schritte</h3>
+  <div class="sw"><div><b id="sw-steps">Schritte anzeigen</b><small>Schritte und aktive Kalorien aus Apple Health – über einen Kurzbefehl, den du einmal einrichtest.</small></div><button class="tg" role="switch" aria-labelledby="sw-steps" aria-checked="${stepsOn()}" data-act="pref" data-id="steps"></button></div>
+  ${S.crew && stepsOn() ? `<div class="sw"><div><b id="sw-sst">Schritte in der Crew zeigen</b><small>Deine Crew sieht deine Schritte im Ranking und in deinem Profil. Aus = nur du siehst sie.</small></div><button class="tg" role="switch" aria-labelledby="sw-sst" aria-checked="${!(S.profile && S.profile.share_steps === false)}" data-act="sharesteps"></button></div>` : ''}
+  ${stepsOn() ? `<button class="btn sec wide sm" style="margin-top:10px" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Einrichtung & Anleitung' : 'Schritte einrichten'}</button>` : ''}
   <h3 class="sh-h">Ernährung</h3>
   <div class="sw"><div><b id="sw-food">Kalorien &amp; Makros zählen</b><small>Zeigt unten den Tab „Ernährung“: Kalorien und Makros zählen, Barcode-Scanner und Diktieren. Was du isst, sieht nur du.</small></div><button class="tg" role="switch" aria-labelledby="sw-food" aria-checked="${foodOn()}" data-act="pref" data-id="food"></button></div>
   <h3 class="sh-h">Darstellung</h3><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
@@ -1121,6 +1138,7 @@ function shMember() {
     <div class="mp-map">${Object.keys(L).length ? bodyMap(L, { cap: R === 'w' ? 12 : 0, when, sex: sexOf(id) }) + `<p class="muted small center">${esc(topMus(L, 4).join(' · '))}</p>` : `<p class="muted center" style="padding:24px 0">${ws.some(w => ts(w) >= from) ? 'Für diese Trainings sind keine Muskeln hinterlegt.' : R === 'w' ? 'Diese Woche noch kein Training.' : 'Noch keine Trainings.'}</p>`}</div>` })()}
   ${showBw ? `<h3 class="sh-h">Körpergewicht</h3><div class="mp-bw"><div><b>${fmt(num(bwl.kg))} kg</b><small>${bwd === null ? esc(dayFmt(Date.parse(bwl.day))) : `${bwd > 0 ? '+' : bwd < 0 ? '−' : '±'}${fmt(Math.abs(bwd))} kg in 30 Tagen`}</small></div><svg id="mpbw" class="mp-spark" aria-hidden="true"></svg></div>`
       : me ? `<div class="mp-fav muted-n">${ic('info')}<p>Dein Körpergewicht ist privat. Wenn du willst, gibst du es im Menü unter „Crew“ für deine Crew frei.</p></div>` : ''}
+  ${memberSteps(id, me)}
   ${bs.length ? `<h3 class="sh-h">Abzeichen <small class="muted">· ${bs.length} von ${BADGES.length}</small></h3><div class="mp-badges">${bs.map(b => `<span title="${esc(b.n)}">${bHex(b, 'on sm')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}
   ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
@@ -1256,12 +1274,13 @@ function renderSheet() {
   const p = $('#panel'), k = S.sheet && (S.sheet.k || S.sheet);
   if (!k) return;
   scanStop();
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : '');
   if (window.GVB) GVB.start(p);
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
   if (k === 'fscan' && (S.sheet.st || 'cam') === 'cam') requestAnimationFrame(scanStart);
   if (k === 'fgoal') fgUpdate();
+  if (k === 'steps') fAnim(p);
   if (k === 'fvoice') { if (REC) $$('.vmic').forEach(x => x.classList.add('on')); vGrow() }
 }
 function openSheet(x) { S.sheet = x; renderSheet(); const sh = $('#sheet'); $('#panel').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))) }
@@ -1750,6 +1769,113 @@ function shFVoice() {
     <button class="btn pri big" data-act="vsave" style="margin-top:16px"${items.length ? '' : ' disabled'}>${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} speichern · ${fmt(tk, 0)} kcal</button>`}`;
 }
 
+/* ===== Schritte (Apple Health über Kurzbefehl) ===== */
+const STEPS_FN = String(CFG.supabaseUrl || 'https://dein-projekt.supabase.co') + '/functions/v1/steps';
+const SC_NAME = 'GYVORA Schritte';
+const SC_LINK = ''; /* iCloud-Link zum fertigen Kurzbefehl – sobald er geteilt ist, bekommt jeder den Knopf „Kurzbefehl öffnen“ */
+const stepsOn = () => P.steps !== false;
+const stepGoal = () => num(P.stepGoal) || 10000;
+const stepsOf = (id, day) => arr(S.steps).find(s => s.owner === id && s.day === day);
+const myStepDays = () => arr(S.steps).filter(s => s.owner === S.me).sort((a, b) => a.day < b.day ? -1 : 1);
+const stepUrl = () => S.stepKey ? `${STEPS_FN}?k=${S.stepKey}` : '';
+const kFmt = v => v >= 1000 ? fmt(v / 1000, v % 1000 ? 1 : 0) + 'k' : fmt(v, 0);
+function newStepKey() { const ch = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(22); crypto.getRandomValues(a); return Array.from(a, b => ch[b % ch.length]).join('') }
+async function ensureStepKey() { if (S.stepKey) return S.stepKey; const k = newStepKey(); try { await api.setStepKey(k); S.stepKey = k } catch (e) { fail(e) } return S.stepKey }
+function runShortcut() {
+  if (api && api.demo) { toast('In der Vorschau kann GYVORA keinen Kurzbefehl starten – in der App öffnet sich jetzt die Kurzbefehle-App.'); return }
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME);
+}
+function stepBars(days, g, cls = '') {
+  const t = todayStr(), vals = days.map(d => num((stepsOf(S.me, d) || {}).steps)), mx = Math.max(g * 1.15, ...vals);
+  return `<div class="stp-chart ${cls}">${days.map((d, i) => { const v = vals[i], h = mx ? v / mx * 100 : 0; return `<div class="${d === t ? 'td' : ''}${v >= g ? ' ok' : ''}"><div class="c"><i data-fa="sb${cls}${i}" data-prop="height" data-from="0%" data-to="${h.toFixed(1)}%" style="height:${h.toFixed(1)}%">${v ? `<em>${kFmt(v)}</em>` : ''}</i></div><span>${WDN[(dparse(d).getDay() + 6) % 7].slice(0, 2)}</span></div>` }).join('')}<span class="stp-goal" style="bottom:calc(22px + ${(g / mx).toFixed(4)} * (100% - 40px))"><b>${kFmt(g)}</b></span></div>`;
+}
+function stepRing(v, g, size) {
+  const p = Math.min(1, g ? v / g : 0);
+  return `<div class="stp-ring" style="--sz:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="sgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#5eead4"/><stop offset="1" style="stop-color:#22c55e"/></linearGradient></defs><g transform="rotate(-90 50 50)"><circle class="t" cx="50" cy="50" r="42"/><circle class="p${p > 0 ? '' : ' z'}" cx="50" cy="50" r="42" pathLength="100" data-fa="sr${size}" data-prop="strokeDashoffset" data-from="100" data-to="${(100 - p * 100).toFixed(1)}" style="stroke-dashoffset:${(100 - p * 100).toFixed(1)}"/></g></svg>${ic('steps')}</div>`;
+}
+function seedSteps(ids, me) {
+  const out = [], t = todayStr(), now = Date.now();
+  ids.forEach((id, k) => { const base = [9800, 7400, 11800, 6200, 8600][k % 5]; for (let i = 20; i >= 0; i--) { const d = dadd(t, -i); if (id !== me && (i * 7 + k * 3) % 11 === 0) continue; const f = i === 0 ? (new Date().getHours() + 1) / 24 : 1, st = Math.round((base * (.62 + ((i * 37 + k * 13) % 70) / 100)) * Math.min(1, f + .15)); out.push({ owner: id, day: d, steps: st, kcal: Math.round(st * .045 + 180 * Math.min(1, f + .1)), updated_at: new Date(i === 0 ? now - (14 + k * 9) * 60000 : dparse(d).getTime() + 22.5 * 3600e3).toISOString() }) } });
+  return out;
+}
+function stepsHome() {
+  if (!stepsOn()) return '';
+  const t = todayStr(), mine = myStepDays(), td = stepsOf(S.me, t);
+  if (!mine.length) {
+    if (P.stepsHint === false) return '';
+    return `<article class="card stp-hint"><span class="stp-ic">${ic('steps')}</span><div><h3>Schritte aus Apple Health</h3><p class="muted">Einmal einrichten – dann zählt GYVORA deine Schritte und aktiven Kalorien automatisch mit${S.crew ? ' und ihr habt ein Schritte-Ranking in der Crew' : ''}.</p><div class="row"><button class="btn pri sm" data-act="stepsetup">Einrichten</button><button class="btn ghost sm" data-act="stepshide">Später</button></div></div></article>`;
+  }
+  const g = stepGoal(), v = td ? num(td.steps) : 0, days = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6));
+  return `<div class="sec-h"><h3>Schritte</h3><button class="lnk" data-act="steprun">${ic('refresh')}Aktualisieren</button></div>
+  <article class="card stp" data-act="steps" role="button" tabindex="0" aria-label="Schritte im Detail">
+    ${stepRing(v, g, 74)}
+    <div class="stp-m"><b data-count="${v}">${fmt(v, 0)}</b><span>${v >= g ? `<em>${ic('check')}Ziel geschafft</em>` : `noch ${fmt(g - v, 0)} bis ${kFmt(g)}`}</span><small>${td && num(td.kcal) ? `${ic('flame')}${fmt(td.kcal, 0)} kcal aktiv · ` : ''}${td ? esc(ago(Date.parse(td.updated_at))) : 'heute noch nicht gesendet'}</small></div>
+    <div class="stp-mini">${days.map(d => { const s = num((stepsOf(S.me, d) || {}).steps), mx = Math.max(g, ...days.map(x => num((stepsOf(S.me, x) || {}).steps))); return `<i class="${d === t ? 'td' : ''}${s >= g ? ' ok' : ''}" style="height:${Math.max(6, s / mx * 100).toFixed(0)}%"></i>` }).join('')}</div>
+  </article>`;
+}
+function shSteps() {
+  const t = todayStr(), g = stepGoal(), td = stepsOf(S.me, t), v = td ? num(td.steps) : 0, d14 = Array.from({ length: 14 }, (_, i) => dadd(t, i - 13));
+  const lg = d14.map(d => stepsOf(S.me, d)).filter(Boolean), avg = lg.length ? lg.reduce((a, x) => a + num(x.steps), 0) / lg.length : 0, hit = lg.filter(x => num(x.steps) >= g).length, kc = lg.length ? lg.reduce((a, x) => a + num(x.kcal), 0) / lg.length : 0;
+  let run = 0; { let d = num((td || {}).steps) >= g ? t : dadd(t, -1); while (num((stepsOf(S.me, d) || {}).steps) >= g) { run++; d = dadd(d, -1) } }
+  return `<div class="grab"></div><h2 id="shT">Schritte</h2>
+  <div class="stp-big">${stepRing(v, g, 168)}<div><b>${fmt(v, 0)}</b><span>von ${fmt(g, 0)} Schritten</span>${td && num(td.kcal) ? `<small>${ic('flame')}${fmt(td.kcal, 0)} kcal aktiv verbrannt</small>` : ''}</div></div>
+  <div class="stp-kpi"><div><b>${fmt(avg, 0)}</b><span>Ø Schritte</span></div><div><b>${hit}/${lg.length || 0}</b><span>Tage im Ziel</span></div><div><b>${run}</b><span>${run === 1 ? 'Tag' : 'Tage'} in Folge</span></div><div><b>${fmt(kc, 0)}</b><span>Ø kcal aktiv</span></div></div>
+  <h3 class="sh-h">Letzte 14 Tage</h3>${stepBars(d14, g, 'sh')}
+  <span class="lbl">Tagesziel</span><div class="seg mini">${[6000, 8000, 10000, 12000, 15000].map(x => `<button data-act="stepgoal" data-id="${x}" aria-pressed="${g === x}">${kFmt(x)}</button>`).join('')}</div>
+  <button class="btn pri big" style="margin-top:16px" data-act="steprun">${ic('refresh')}Jetzt aktualisieren</button>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="stepsetup">${ic('info')}Einrichtung & Anleitung</button>
+  <p class="muted small center" style="margin-top:10px">${td ? 'Zuletzt gesendet ' + esc(ago(Date.parse(td.updated_at))) + ' · ' : ''}Quelle: Apple Health über deinen Kurzbefehl</p>`;
+}
+function shStepSetup() {
+  const url = stepUrl(), mine = myStepDays(), last = mine[mine.length - 1], k = S.stepKey || '';
+  return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>
+  <p class="muted">GYVORA darf Apple Health nicht direkt lesen – das erlaubt Apple nur echten App-Store-Apps. Ein Kurzbefehl auf deinem iPhone schickt die Zahlen rüber. Einmal einrichten, dann läuft es von allein.</p>
+  <ol class="stp-steps">
+    <li><b>Kurzbefehl holen</b>${SC_LINK ? `<p>Tipp auf den Knopf und dann auf „Kurzbefehl hinzufügen“.</p><a class="btn sec sm" href="${esc(SC_LINK)}" target="_blank" rel="noopener">${ic('plus')}Kurzbefehl öffnen</a>` : `<p>Lass dir den iCloud-Link zum Kurzbefehl „${SC_NAME}“ aus deiner Crew schicken – oder bau ihn selbst (Anleitung unten, dauert 3 Minuten).</p>`}</li>
+    <li><b>Deine persönliche Adresse einfügen</b><p>Kopier sie und füg sie im Kurzbefehl ins oberste Textfeld ein. Nur mit dieser Adresse landen die Zahlen bei dir – gib sie nicht weiter.</p>
+      <div class="stp-url"><code>${url ? esc(url.replace(k, k.slice(0, 4) + '••••••' + k.slice(-3))) : 'wird erzeugt …'}</code><button class="btn pri sm" data-act="stepcopy"${url ? '' : ' disabled'}>${ic('copy')}Kopieren</button></div></li>
+    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – erlauben. Danach zurück zu GYVORA.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${last ? `<p class="stp-ok">${ic('check')}Läuft – zuletzt ${esc(ago(Date.parse(last.updated_at)))} gesendet (${fmt(last.steps, 0)} Schritte).</p>` : ''}</li>
+    <li><b>Automatisch senden</b><p>Kurzbefehle-App → <i>Automation</i> → <i>+</i> → <i>Tageszeit</i>: z. B. <b>22:30, täglich</b> → <i>Sofort ausführen</i> → Kurzbefehl „${SC_NAME}“. Wer es öfter will, legt noch eine für 12:00 und 18:00 an.</p></li>
+  </ol>
+  <div class="note">${ic('info')}<p><b>Apple Watch?</b> Vergleich die Zahl nach dem ersten Senden mit der Health-App. Ist sie deutlich höher, zählt der Kurzbefehl iPhone und Watch doppelt – dann im Kurzbefehl bei „Health-Samples suchen“ <i>Gruppieren nach: Tag</i> einstellen.</p></div>
+  <details class="stp-build"><summary>${ic('edit')}Kurzbefehl selbst bauen</summary>
+    <ol>
+      <li>Kurzbefehle-App → <b>+</b> → Name <b>${SC_NAME}</b>.</li>
+      <li>Aktion <b>Text</b> → deine Adresse von oben einfügen.</li>
+      <li>Aktion <b>Health-Samples suchen</b> (in der Suche „Health“ tippen) → Typ <b>Schritte</b>, Filter <b>Startdatum ist heute</b>, <b>Gruppieren nach: Tag</b>.</li>
+      <li>Aktion <b>Statistik berechnen</b> → <b>Summe</b> der Health-Samples.</li>
+      <li>Nochmal <b>Health-Samples suchen</b> → Typ <b>Aktive Energie</b>, Startdatum ist heute, Gruppieren nach: Tag – danach wieder <b>Statistik berechnen → Summe</b>.</li>
+      <li>Aktion <b>Inhalte von URL abrufen</b> → URL: der <b>Text</b> aus Schritt 2 · Methode <b>POST</b> · Anforderungstext <b>JSON</b> mit zwei Feldern vom Typ Zahl: <code>steps</code> = erste Summe, <code>kcal</code> = zweite Summe.</li>
+      <li>Optional <b>Ergebnis anzeigen</b> – dann siehst du „✓ 8.432 Schritte an GYVORA gesendet“.</li>
+    </ol>
+    <p class="muted small">Teilen: Kurzbefehl lange drücken → <i>Teilen</i> → <i>iCloud-Link kopieren</i> und an die Crew schicken. <b>Vorher deine Adresse aus dem Textfeld löschen</b> – jeder fügt seine eigene ein.</p>
+  </details>
+  <button class="btn wide sm ${S.arm === 'stepkey' ? 'danger' : 'ghost'}" style="margin-top:12px" data-act="stepkey">${S.arm === 'stepkey' ? 'Alte Adresse hört auf zu funktionieren – nochmal tippen' : 'Neue Adresse erzeugen'}</button>`;
+}
+function crewSteps(ids) {
+  if (!stepsOn()) return '';
+  const t = todayStr(), ws = dstr(new Date(weekStart(Date.now()))), mode = S.stMode === 'w' ? 'w' : 'd';
+  const vis = id => id === S.me || (prof(id) || {}).share_steps !== false;
+  const rows = ids.filter(vis).map(id => { const ds = arr(S.steps).filter(s => s.owner === id); const d = num((ds.find(s => s.day === t) || {}).steps), w = ds.filter(s => s.day >= ws && s.day <= t).reduce((a, s) => a + num(s.steps), 0), wd = ds.filter(s => s.day >= ws && s.day <= t).length; return { id, v: mode === 'd' ? d : w, avg: wd ? w / wd : 0, has: ds.length > 0 } }).filter(r => r.has);
+  if (!rows.length) return '';
+  rows.sort((a, b) => b.v - a.v); const mx = Math.max(1, ...rows.map(r => r.v));
+  return `<div class="sec-h"><h3>Schritte</h3><div class="seg mini"><button data-act="stmode" data-id="d" aria-pressed="${mode === 'd'}">Heute</button><button data-act="stmode" data-id="w" aria-pressed="${mode === 'w'}">Woche</button></div></div>
+  <div class="card lbc stp-lb">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r.v > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r.v / mx * 100}%"></i></div></div><span class="v">${fmt(r.v, 0)}<small>${mode === 'd' ? 'Schritte' : `Ø ${fmt(r.avg, 0)} / Tag`}</small></span></div>`).join('')}
+  ${!rows.some(r => r.id === S.me) ? `<button class="btn ghost wide sm" data-act="stepsetup">${ic('steps')}Mach mit – Schritte verbinden</button>` : ''}</div>`;
+}
+function memberSteps(id, me) {
+  if (!stepsOn()) return '';
+  const p = me ? S.profile : prof(id); if (!me && p && p.share_steps === false) return '';
+  const t = todayStr(), ds = arr(S.steps).filter(s => s.owner === id); if (!ds.length) return '';
+  const d7 = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6)), l7 = ds.filter(s => d7.includes(s.day)), avg = l7.length ? l7.reduce((a, s) => a + num(s.steps), 0) / l7.length : 0, td = ds.find(s => s.day === t);
+  return `<h3 class="sh-h">Schritte</h3><div class="mp-bw"><div><b>${fmt(td ? td.steps : 0, 0)}</b><small>heute</small></div><div><b>${fmt(avg, 0)}</b><small>Ø letzte 7 Tage</small></div></div>`;
+}
+function progSteps() {
+  if (!stepsOn() || !myStepDays().length) return '';
+  const t = todayStr(), d14 = Array.from({ length: 14 }, (_, i) => dadd(t, i - 13)), lg = d14.map(d => stepsOf(S.me, d)).filter(Boolean), avg = lg.length ? lg.reduce((a, x) => a + num(x.steps), 0) / lg.length : 0;
+  return `<div class="card" data-act="steps" role="button" tabindex="0"><div class="card-h"><h3>Schritte</h3><small>Ø ${fmt(avg, 0)} · letzte 14 Tage</small></div>${stepBars(d14, stepGoal(), 'pg')}</div>`;
+}
+
 /* ===== Rendern ===== */
 const needsCrew = () => !!(S.me && S.loaded && !S.profile?.crew_id && !S.skipCrew);
 function appbarUpdate() {
@@ -1774,7 +1900,7 @@ function render() {
   keepX(main, () => { main.innerHTML = h });
   if (S.animate) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); S.animate = false; countUp(main) }
   else main.classList.remove('enter');
-  if (S.view === 'essen' && S.loaded) fAnim(main);
+  if (S.loaded) fAnim(main);
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.body.classList.toggle('nofood', !foodOn());
   appbarUpdate();
@@ -2053,7 +2179,7 @@ async function pickEx(id) {
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act, i = +b.dataset.i, j = +b.dataset.j, d = +b.dataset.d, k = +b.dataset.k, id = b.dataset.id;
-  if (!['cancel', 'rmex', 'delplan', 'dellog', 'leavecrew', 'resetdemo', 'kick', 'newcode', 'fdel', 'fcfdel'].includes(a) && S.arm) { S.arm = null; if (!['pref', 'color', 'restlen', 'inc', 'theme'].includes(a)) { render(); if (S.sheet) renderSheet() } }
+  if (!['cancel', 'rmex', 'delplan', 'dellog', 'leavecrew', 'resetdemo', 'kick', 'newcode', 'fdel', 'fcfdel', 'stepkey'].includes(a) && S.arm) { S.arm = null; if (!['pref', 'color', 'restlen', 'inc', 'theme'].includes(a)) { render(); if (S.sheet) renderSheet() } }
   switch (a) {
     case 'reload': location.reload(); break;
     case 'fday': S.fday = id; render(); break;
@@ -2133,6 +2259,15 @@ document.addEventListener('click', async ev => {
     case 'fgseg': if (S.sheet) { const g = b.dataset.g; S.sheet.calc = { ...(S.sheet.calc || {}), [g]: id }; $$(`#panel .seg[data-g="${g}"] button`).forEach(x => x.setAttribute('aria-pressed', x.dataset.id === id)) } break;
     case 'fgcalc': fgCalc(); break;
     case 'foffsearch': runOffSearch(); break;
+    case 'steps': openSheet({ k: 'steps' }); break;
+    case 'stepsetup': S.arm = null; openSheet({ k: 'stepsetup' }); if (!S.stepKey) { await ensureStepKey(); if (S.sheet && S.sheet.k === 'stepsetup') renderSheet() } break;
+    case 'stepshide': P.stepsHint = false; saveP(); render(); toast('Ausgeblendet. Einrichten kannst du es jederzeit im Menü unter „Schritte“.'); break;
+    case 'steprun': runShortcut(); break;
+    case 'stepcopy': { const u = stepUrl(); if (!u) break; try { await navigator.clipboard.writeText(u); toast('Adresse kopiert – jetzt im Kurzbefehl einfügen.') } catch (e) { prompt('Adresse kopieren:', u) } break }
+    case 'stepkey': { if (!armed('stepkey')) break; const k2 = newStepKey(); try { await api.setStepKey(k2); S.stepKey = k2; renderSheet(); toast('Neue Adresse erzeugt – füg sie im Kurzbefehl neu ein.') } catch (e) { fail(e) } break }
+    case 'stepgoal': P.stepGoal = +id; saveP(); renderSheet(); render(); break;
+    case 'stmode': S.stMode = id; render(); break;
+    case 'sharesteps': { const v = !!(S.profile && S.profile.share_steps === false); try { await api.updateProfile({ share_steps: v }); S.profile.share_steps = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt deine Schritte.' : 'Deine Schritte sind jetzt privat.') } catch (e) { fail(e) } break }
     case 'fvoice': { const sh = S.sheet; openSheet({ k: 'fvoice', txt: '', res: null, meal: sh && sh.meal != null ? sh.meal : mealNow(), day: (sh && sh.day) || fday(), back: sh && sh.k === 'fadd' ? { ...sh } : null }); if ((window.SpeechRecognition || window.webkitSpeechRecognition) && !ls.get('gv-nosr', false)) micStart(); break }
     case 'vmic': REC ? micStop() : micStart(); break;
     case 'vex': case 'vparse': {
@@ -2162,7 +2297,8 @@ document.addEventListener('click', async ev => {
     case 'togglereps': P.reps = !P.reps; saveP(); render(); toast(P.reps ? 'Wiederholungen werden wieder angezeigt.' : 'Blind-Modus: Du siehst die Wiederholungen erst beim Abhaken.'); break;
     case 'setreps': saveReps(+id); break;
     case 'editreps': openSheet({ k: 'reps', i, j, edit: true }); break;
-    case 'pref': if (id === 'food') { P.food = !foodOn(); saveP(); b.setAttribute('aria-checked', P.food); render(); toast(P.food ? 'Ernährung ist an – du findest sie unten in der Leiste.' : 'Ernährung ist ausgeblendet. Deine Einträge bleiben gespeichert.'); break }
+    case 'pref': if (id === 'steps') { P.steps = !stepsOn(); if (P.steps) P.stepsHint = true; saveP(); b.setAttribute('aria-checked', P.steps); render(); break }
+      if (id === 'food') { P.food = !foodOn(); saveP(); b.setAttribute('aria-checked', P.food); render(); toast(P.food ? 'Ernährung ist an – du findest sie unten in der Leiste.' : 'Ernährung ist ausgeblendet. Deine Einträge bleiben gespeichert.'); break }
       P[id] = !P[id]; saveP(); b.setAttribute('aria-checked', P[id]);
       if (id === 'push') { if (P.push) { try { await enablePush(true); toast('Du bekommst jetzt eine Nachricht, wenn die Pause vorbei ist.') } catch (e) { P.push = false; saveP(); b.setAttribute('aria-checked', false); toast(String(e.message || e)) } } else if (api && !api.demo) api.clearRestTimer().catch(() => { }); break } if (id === 'live') { P.live ? (W && liveSync()) : liveClear() } if (W && (id === 'reps' || id === 'prev')) render(); if (id === 'wake') P.wake ? wake() : releaseWake(); if (id === 'prog') { renderSheet(); if (!W) render() } break;
     case 'restlen': P.restLen = +id; saveP(); renderSheet(); break;

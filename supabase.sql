@@ -541,3 +541,43 @@ create policy cfood_delete on public.crew_foods for delete to authenticated
   using (crew_id = public.my_crew() and (created_by = auth.uid() or exists (select 1 from public.crews c where c.id = crew_id and c.created_by = auth.uid())));
 revoke all on public.crew_foods from anon;
 grant select, insert, update, delete on public.crew_foods to authenticated;
+
+-- ============================================================
+-- Update 2.7: Schritte & aktive Kalorien (Apple Health über Kurzbefehl)
+-- ============================================================
+alter table public.profiles add column if not exists share_steps boolean not null default true;
+grant select (share_steps) on public.profiles to authenticated;
+grant update (share_steps) on public.profiles to authenticated;
+
+create table if not exists public.steps_daily (
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  day date not null,
+  steps integer not null default 0 check (steps between 0 and 200000),
+  kcal integer check (kcal is null or kcal between 0 and 20000),
+  updated_at timestamptz not null default now(),
+  primary key (owner, day)
+);
+alter table public.steps_daily enable row level security;
+drop policy if exists steps_read on public.steps_daily;
+create policy steps_read on public.steps_daily for select to authenticated
+  using (owner = auth.uid() or (public.same_crew(owner) and exists (select 1 from public.profiles p where p.id = owner and p.share_steps)));
+drop policy if exists steps_insert on public.steps_daily;
+create policy steps_insert on public.steps_daily for insert to authenticated with check (owner = auth.uid());
+drop policy if exists steps_update on public.steps_daily;
+create policy steps_update on public.steps_daily for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists steps_delete on public.steps_daily;
+create policy steps_delete on public.steps_daily for delete to authenticated using (owner = auth.uid());
+revoke all on public.steps_daily from anon;
+grant select, insert, update, delete on public.steps_daily to authenticated;
+
+-- Persönlicher Schlüssel für den Kurzbefehl (nur der Besitzer sieht ihn; die Edge Function „steps“ liest ihn mit dem Service-Key)
+create table if not exists public.step_keys (
+  owner uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  key text not null unique check (key ~ '^[A-Za-z0-9]{16,64}$'),
+  created_at timestamptz not null default now()
+);
+alter table public.step_keys enable row level security;
+drop policy if exists skey_own on public.step_keys;
+create policy skey_own on public.step_keys for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+revoke all on public.step_keys from anon;
+grant select, insert, update, delete on public.step_keys to authenticated;
