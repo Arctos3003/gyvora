@@ -10,6 +10,7 @@ const CHANGES = [
   { v: '2.8.0', d: '2026-12-02', items: [
     { i: 'search', t: 'Über 900 Lebensmittel', d: 'Die Liste ist dreimal so groß: 616 neue Lebensmittel und Gerichte – von Brettljause, Kaiserschmarrn und Käsekrainer über Döner-Box, Sushi und Pad Thai bis Whey Isolat, Proteinquark und Reiscreme. Alle mit typischen Portionen.' },
     { i: 'flame', t: 'Österreichisch gesucht, gefunden', d: 'Topfen, Erdäpfel, Paradeiser, Karfiol, Fisolen, Schlagobers, Marillen, Eierschwammerl, Vogerlsalat, Kren, Faschiertes, Palatschinken – die Suche kennt jetzt die österreichischen Namen.' },
+    { i: 'edit', t: 'Eigenes Essen: pro Portion oder pro 100 g', d: 'Beim Anlegen wählst du, wie du die Nährwerte eingibst. Steht auf der Packung nur „pro Riegel“ oder kennst du nur die Werte für deinen Teller, tippst du sie pro Portion ein – GYVORA rechnet selbst auf 100 g um. Beim Eintragen wechselst du danach jederzeit zwischen Portionen und Gramm.' },
     { i: 'mic', t: 'Spracheingabe versteht mehr', d: 'Neue Mengen wie „ein Stamperl“, „zwei Spieße“, „ein Viertel“ oder „ein Beutel“ – und „ein halbes Hendl“ wird richtig berechnet.' }] },
   { v: '2.7.1', d: '2026-12-02', items: [
     { i: 'steps', t: 'Schritte auch für Android', d: 'Android-Handys bekommen eine eigene Anleitung: Über die App „Health Connect Webhook“ kommen Schritte und Kalorien aus Samsung Health, Google Fit oder Fitbit automatisch zu GYVORA.' },
@@ -1585,19 +1586,28 @@ async function lookupCode(code) {
 
 /* ---------- Eigenes Lebensmittel, Schnelleintrag ---------- */
 function shFNew() {
-  const sh = S.sheet, e = sh.edit ? arr(S.cfood).find(x => x.id === sh.edit) : null, v = (k, d = '') => esc(e ? (e[k] ?? d) : d), u = sh.u || 'g', p0 = e && arr(e.por)[0];
+  const sh = S.sheet, e = sh.edit ? arr(S.cfood).find(x => x.id === sh.edit) : null, v = (k, d = '') => esc(e ? (e[k] ?? d) : d), u = sh.u || 'g', p0 = e && arr(e.por)[0], bs = sh.basis || '100';
+  const porB = `<div id="fnPor"><span class="lbl">Portion <small id="fnPorH">${bs === 'por' ? '– wie viel wiegt eine? Schätzen reicht' : '(optional)'}</small></span><div class="fn-por"><input name="pn" maxlength="24" placeholder="z. B. Riegel, Teller" value="${p0 ? esc(p0[0]) : ''}"><input name="pg" inputmode="decimal" placeholder="${u === 'ml' ? 'ml' : 'Gramm'}" value="${p0 ? esc(p0[1]) : ''}"></div></div>`;
   return `<div class="grab"></div><h2 id="shT">${e ? 'Lebensmittel bearbeiten' : 'Neues Lebensmittel'}</h2><p class="muted">${S.crew ? 'Deine Crew kann es danach auch verwenden.' : 'Wird auf diesem Gerät gespeichert.'} Die Werte stehen auf der Packung.</p>
   <form id="fnewForm" autocomplete="off">
   <label for="fnN">Name</label><input id="fnN" name="name" required maxlength="60" value="${e ? v('name') : esc(sh.name || '')}" placeholder="z. B. Mamas Lasagne">
   <label for="fnB">Marke <small>(optional)</small></label><input id="fnB" name="brand" maxlength="40" value="${v('brand')}">
-  <div class="fn-uh"><span class="lbl">Nährwerte pro 100 <span id="fnU">${u}</span></span><div class="seg mini fn-u">${['g', 'ml'].map(x => `<button type="button" data-act="fnunit" data-id="${x}" aria-pressed="${u === x}">${x}</button>`).join('')}</div></div>
-  <div class="fn-grid"><label>Kalorien<input name="kcal" inputmode="decimal" placeholder="kcal" value="${v('kcal')}"></label><label class="fm-p">Eiweiß<input name="p" inputmode="decimal" placeholder="g" value="${v('p')}"></label><label class="fm-c">Kohlenhydrate<input name="c" inputmode="decimal" placeholder="g" value="${v('c')}"></label><label class="fm-f">Fett<input name="f" inputmode="decimal" placeholder="g" value="${v('f')}"></label></div>
-  <span class="lbl">Portion <small>(optional)</small></span><div class="fn-por"><input name="pn" maxlength="24" placeholder="z. B. Riegel, Teller" value="${p0 ? esc(p0[0]) : ''}"><input name="pg" inputmode="decimal" placeholder="${u === 'ml' ? 'ml' : 'Gramm'}" value="${p0 ? esc(p0[1]) : ''}"></div>
+  <span class="lbl">Nährwerte angeben</span><div class="seg fn-b">${[['100', 'Pro 100 <span class="fnU2">' + u + '</span>'], ['por', 'Pro Portion']].map(([x, l]) => `<button type="button" data-act="fnbasis" data-id="${x}" aria-pressed="${bs === x}">${l}</button>`).join('')}</div>
+  ${bs === 'por' ? porB : ''}
+  <div class="fn-uh" id="fnHdr"><span class="lbl">Nährwerte <span id="fnU">${bs === 'por' ? 'pro Portion' : 'pro 100 ' + u}</span></span><div class="seg mini fn-u">${['g', 'ml'].map(x => `<button type="button" data-act="fnunit" data-id="${x}" aria-pressed="${u === x}">${x}</button>`).join('')}</div></div>
+  <div class="fn-grid" id="fnGrid"><label>Kalorien<input name="kcal" inputmode="decimal" placeholder="kcal" value="${v('kcal')}"></label><label class="fm-p">Eiweiß<input name="p" inputmode="decimal" placeholder="g" value="${v('p')}"></label><label class="fm-c">Kohlenhydrate<input name="c" inputmode="decimal" placeholder="g" value="${v('c')}"></label><label class="fm-f">Fett<input name="f" inputmode="decimal" placeholder="g" value="${v('f')}"></label></div>
+  ${bs === 'por' ? '' : porB}
   <input type="hidden" name="bc" value="${esc(e ? e.barcode || '' : sh.bc || '')}">
   ${sh.bc && !e ? `<p class="muted small" style="margin-top:10px">${ic('barcode')} Barcode ${esc(sh.bc)} wird gespeichert – beim nächsten Scan erkennt GYVORA das Produkt sofort.</p>` : ''}
   <p class="err" id="fnErr"></p>
   <button class="btn pri big" style="margin-top:14px">${e ? 'Speichern' : 'Speichern & eintragen'}</button></form>
   ${e ? `<button class="btn wide ${S.arm === 'fcf' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="fcfdel" data-id="${esc(e.id)}">${ic('trash')}${S.arm === 'fcf' ? 'Wirklich löschen? Nochmal tippen' : 'Lebensmittel löschen'}</button>` : ''}`;
+}
+function fnLabels() {
+  const sh = S.sheet || {}, u = sh.u || 'g', por = sh.basis === 'por';
+  const a = $('#fnU'); if (a) a.textContent = por ? 'pro Portion' : 'pro 100 ' + u;
+  $$('.fnU2').forEach(x => x.textContent = u);
+  const h = $('#fnPorH'); if (h) h.textContent = por ? '– wie viel wiegt eine? Schätzen reicht' : '(optional)';
 }
 function shFQuick() {
   const sh = S.sheet, e = sh.edit ? arr(S.food).find(x => x.id === sh.edit) : null, v = k => e && num(e[k]) ? esc(String(e[k]).replace('.', ',')) : '';
@@ -2279,7 +2289,15 @@ document.addEventListener('click', async ev => {
     }
     case 'fquick': { const sh = S.sheet; openSheet({ k: 'fquick', meal: sh && sh.meal != null ? sh.meal : mealNow(), day: (sh && sh.day) || fday(), back: sh && sh.k === 'fadd' ? { ...sh } : null }); break }
     case 'fnew': { const sh = S.sheet || {}; openSheet({ k: 'fnew', u: 'g', bc: sh.k === 'fscan' ? String(id || sh.code || '') : '', name: sh.k === 'fadd' ? String(S.fq || '').trim() : '', meal: sh.meal != null ? sh.meal : mealNow(), day: sh.day || fday(), back: sh.k === 'fadd' ? { ...sh } : sh.back || null }); break }
-    case 'fnunit': if (S.sheet) { S.sheet.u = id; $$('.fn-u button').forEach(x => x.setAttribute('aria-pressed', x.dataset.id === id)); const u = $('#fnU'); if (u) u.textContent = id; const pg = $('#fnewForm [name=pg]'); if (pg) pg.placeholder = id === 'ml' ? 'ml' : 'Gramm' } break;
+    case 'fnunit': if (S.sheet) { S.sheet.u = id; $$('.fn-u button').forEach(x => x.setAttribute('aria-pressed', x.dataset.id === id)); fnLabels(); const pg = $('#fnewForm [name=pg]'); if (pg) pg.placeholder = id === 'ml' ? 'ml' : 'Gramm' } break;
+    case 'fnbasis': if (S.sheet && (S.sheet.basis || '100') !== id) {
+      S.sheet.basis = id; $$('.fn-b button').forEach(x => x.setAttribute('aria-pressed', x.dataset.id === id));
+      const fm = $('#fnewForm'), por = $('#fnPor'), pgv = num((fm.querySelector('[name=pg]') || {}).value);
+      /* Schon eingetippte Werte umrechnen, wenn das Portionsgewicht bekannt ist */
+      if (pgv > 0) for (const n of ['kcal', 'p', 'c', 'f']) { const el = fm.querySelector(`[name=${n}]`); if (el && String(el.value).trim()) { const v = num(el.value) * (id === 'por' ? pgv / 100 : 100 / pgv); el.value = String(n === 'kcal' ? Math.round(v) : r1(v)).replace('.', ',') } }
+      if (por) { if (id === 'por') $('#fnHdr').before(por); else $('#fnGrid').after(por) }
+      fnLabels(); if (id === 'por') { const pn = fm.querySelector('[name=pg]'); if (pn && !pgv) pn.focus() }
+    } break;
     case 'fcfedit': { const c = arr(S.cfood).find(x => x.id === id); if (!c) break; S.arm = null; openSheet({ k: 'fnew', edit: id, u: c.unit === 'ml' ? 'ml' : 'g', back: S.sheet && S.sheet.back || null }); break }
     case 'fcfdel': {
       if (!armed('fcf')) break;
@@ -2524,12 +2542,16 @@ document.addEventListener('submit', async ev => {
   if (f.id === 'bcForm') { const c = String(fd.bc || '').replace(/\D/g, ''); if (c.length < 8) { toast('Gib die Nummer unter dem Barcode ein (8 oder 13 Ziffern).'); return } $$('input', f).forEach(x => x.blur()); scanStop(); lookupCode(c); return }
   if (f.id === 'fnewForm') {
     const sh = S.sheet || {}, err = $('#fnErr'), nm = String(fd.name || '').trim().replace(/\s+/g, ' ');
-    let kc = num(fd.kcal); const pr = num(fd.p), ch = num(fd.c), fa = num(fd.f);
+    let kc = num(fd.kcal), pr = num(fd.p), ch = num(fd.c), fa = num(fd.f);
+    const perPor = sh.basis === 'por', pg = num(fd.pg), un = sh.u || 'g';
     if (nm.length < 2) { err.textContent = 'Gib einen Namen ein.'; return }
     if (!String(fd.kcal || '').trim()) kc = Math.round(pr * 4 + ch * 4 + fa * 9);
     if (!kc && !pr && !ch && !fa) { err.textContent = 'Trag mindestens die Kalorien ein.'; return }
-    if (!(kc >= 0 && kc <= 950) || pr < 0 || ch < 0 || fa < 0 || pr + ch + fa > 105) { err.textContent = 'Prüf die Werte – sie gelten pro 100 ' + (sh.u || 'g') + '.'; return }
-    const pg = num(fd.pg), por = String(fd.pn || '').trim() && pg > 0 ? [[String(fd.pn).trim().slice(0, 24), pg]] : [];
+    if (perPor && !(pg > 0)) { err.textContent = 'Gib an, wie viel eine Portion ungefähr wiegt – dann rechnet GYVORA auf 100 ' + un + ' um.'; return }
+    /* Werte pro Portion → pro 100 g/ml */
+    if (perPor) { const k = 100 / pg; kc *= k; pr *= k; ch *= k; fa *= k }
+    if (!(kc >= 0 && kc <= 950) || pr < 0 || ch < 0 || fa < 0 || pr + ch + fa > 105) { err.textContent = perPor ? 'Prüf die Werte und das Gewicht der Portion – das passt nicht zusammen.' : 'Prüf die Werte – sie gelten pro 100 ' + un + '.'; return }
+    const pnm = String(fd.pn || '').trim().slice(0, 24) || (perPor ? 'Portion' : ''), por = pnm && pg > 0 ? [[pnm, pg]] : [];
     const o = { name: nm.slice(0, 60), brand: String(fd.brand || '').trim().slice(0, 40) || null, barcode: String(fd.bc || '').replace(/\D/g, '') || null, cat: 'eigen', unit: sh.u === 'ml' ? 'ml' : 'g', kcal: r1(kc), p: r1(pr), c: r1(ch), f: r1(fa), por, source: 'own' };
     busy(true);
     try {
