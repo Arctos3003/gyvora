@@ -7,8 +7,6 @@ const VERSION = '2.9.2';
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
-  { v: '2.9.2', d: '2026-12-02', items: [
-    { i: 'link', t: 'Schritte jederzeit neu einrichten', d: 'Auf der Startseite neben „Aktualisieren“ und oben im Schritte-Fenster gibt es jetzt „Einrichten“. Dort siehst du deinen Link auch komplett und kannst ihn wieder kopieren – z. B. für ein neues iPhone.' }] },
   { v: '2.9.1', d: '2026-12-02', items: [
     { i: 'steps', t: 'Schritte jetzt viel einfacher', d: 'Unter „Schritte“ → „Einrichtung“ gibt es den fertigen Kurzbefehl zum Holen: Link kopieren, Kurzbefehl holen, Link einfügen – fertig. Kein Basteln mehr.' },
     { i: 'info', t: 'Hilfe bei „Keine Schritte gefunden“', d: 'Die Anleitung zeigt jetzt, wo du dem Kurzbefehl erlaubst, deine Schritte aus Health zu lesen.' }] },
