@@ -1,12 +1,16 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.10.1';
+const VERSION = '2.10.2';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.10.2', d: '2026-12-03', items: [
+    { i: 'flame', t: 'Ernährungs-Wertung repariert', d: 'In der Crew-Wertung standen bei allen keine Kalorien, obwohl eingetragen war. Jetzt kommen die Tagessummen an. Wer mitmachen will, stimmt einmal neu zu: Profilbild → Ernährung → „Ernährungs-Wertung in der Crew“.' },
+    { i: 'crew', t: 'Trainings im Crew-Ranking', d: 'Unter jedem Namen steht jetzt, wie viele Trainings jemand insgesamt hat – statt der Wochen-Serie.' },
+    { i: 'steps', t: 'Keine falsche 0 bei den Schritten', d: 'Wo bisher „0 Ø kcal aktiv“ stand, siehst du jetzt deinen besten Tag. Der Kurzbefehl schickt nur Schritte, keine Kalorien.' }] },
   { v: '2.10.1', d: '2026-12-02', items: [
     { i: 'flame', t: 'Ernährungs-Wertung zeigt jetzt Kalorien', d: 'Statt „Ziel erreicht“ siehst du die Kalorien der anderen – heute und im Schnitt der Woche. Weil sich geändert hat, was geteilt wird, musst du nochmal zustimmen, wenn du mitmachen willst (Menü → Ernährung).' }] },
   { v: '2.10.0', d: '2026-12-02', items: [
@@ -1006,7 +1010,7 @@ function vCrew() {
   if (!S.crew) return `<h1 class="vt">Crew</h1><div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Gründe eine Crew oder tritt mit einem Code bei – dann seht ihr gegenseitig eure Trainings, Pläne und Rekorde.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
   const ids = S.members.filter(p => p.crew_id === S.crew.id).map(p => p.id); if (!ids.includes(S.me)) ids.push(S.me);
   const ws = weekStart(Date.now()), all = WK(), key = S.lbMode === 'v' ? 'v' : 'n';
-  const rows = ids.map(id => { const l = all.filter(w => w.owner === id && ts(w) >= ws); return { id, n: l.length, v: volOf(l.flatMap(w => arr(w.exercises))), st: streak(all.filter(w => w.owner === id)) } }).sort((a, b) => b[key] - a[key] || b.n - a.n || b.v - a.v);
+  const rows = ids.map(id => { const l = all.filter(w => w.owner === id && ts(w) >= ws); return { id, n: l.length, v: volOf(l.flatMap(w => arr(w.exercises))), tot: all.filter(w => w.owner === id).length } }).sort((a, b) => b[key] - a[key] || b.n - a.n || b.v - a.v);
   const mx = Math.max(1, ...rows.map(r => r[key])), feed = all.filter(w => ids.includes(w.owner)).slice(0, 30);
   const rmode = S.recMode === 'e1' ? 'e1' : 'kg', board = crewBoard(ids, rmode), held = board.filter(b => b.rank[0].id === S.me).length, show = S.recAll ? board : board.slice(0, 8);
   const owner = S.crew.created_by === S.me, cm = crownMap(ids);
@@ -1018,7 +1022,7 @@ function vCrew() {
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
   <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'} · ${earned(badgeState(id, cm)).length} Abzeichen</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
   <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
-  <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.st ? r.st + (r.st === 1 ? ' Woche' : ' Wochen') + ' Serie' : 'keine Serie'}</small></span></div>`).join('')}</div>
+  <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.tot} ${r.tot === 1 ? 'Training' : 'Trainings'} gesamt</small></span></div>`).join('')}</div>
   ${crewSteps(ids)}
   ${crewCardio(ids)}
   ${crewFoodCard(ids)}
@@ -1895,11 +1899,11 @@ function stepsHome() {
 }
 function shSteps() {
   const t = todayStr(), g = stepGoal(), td = stepsOf(S.me, t), v = td ? num(td.steps) : 0, d14 = Array.from({ length: 14 }, (_, i) => dadd(t, i - 13));
-  const lg = d14.map(d => stepsOf(S.me, d)).filter(Boolean), avg = lg.length ? lg.reduce((a, x) => a + num(x.steps), 0) / lg.length : 0, hit = lg.filter(x => num(x.steps) >= g).length, kc = lg.length ? lg.reduce((a, x) => a + num(x.kcal), 0) / lg.length : 0;
+  const lg = d14.map(d => stepsOf(S.me, d)).filter(Boolean), avg = lg.length ? lg.reduce((a, x) => a + num(x.steps), 0) / lg.length : 0, hit = lg.filter(x => num(x.steps) >= g).length, lk = lg.filter(x => x.kcal != null && num(x.kcal) > 0), kc = lk.length ? lk.reduce((a, x) => a + num(x.kcal), 0) / lk.length : 0, best = lg.reduce((a, x) => Math.max(a, num(x.steps)), 0);
   let run = 0; { let d = num((td || {}).steps) >= g ? t : dadd(t, -1); while (num((stepsOf(S.me, d) || {}).steps) >= g) { run++; d = dadd(d, -1) } }
   return `<div class="grab"></div><div class="stp-sh-h"><h2 id="shT">Schritte</h2><button class="btn sec sm" data-act="stepsetup">${ic('link')}Neu einrichten</button></div>
   <div class="stp-big">${stepRing(v, g, 168)}<div><b>${fmt(v, 0)}</b><span>von ${fmt(g, 0)} Schritten</span>${td && num(td.kcal) ? `<small>${ic('flame')}${fmt(td.kcal, 0)} kcal aktiv verbrannt</small>` : ''}</div></div>
-  <div class="stp-kpi"><div><b>${fmt(avg, 0)}</b><span>Ø Schritte</span></div><div><b>${hit}/${lg.length || 0}</b><span>Tage im Ziel</span></div><div><b>${run}</b><span>${run === 1 ? 'Tag' : 'Tage'} in Folge</span></div><div><b>${fmt(kc, 0)}</b><span>Ø kcal aktiv</span></div></div>
+  <div class="stp-kpi"><div><b>${fmt(avg, 0)}</b><span>Ø Schritte</span></div><div><b>${hit}/${lg.length || 0}</b><span>Tage im Ziel</span></div><div><b>${run}</b><span>${run === 1 ? 'Tag' : 'Tage'} in Folge</span></div>${lk.length ? `<div><b>${fmt(kc, 0)}</b><span>Ø kcal aktiv</span></div>` : `<div><b>${fmt(best, 0)}</b><span>Bester Tag</span></div>`}</div>
   <h3 class="sh-h">Letzte 14 Tage</h3>${stepBars(d14, g, 'sh')}
   <span class="lbl">Tagesziel</span><div class="seg mini">${[6000, 8000, 10000, 12000, 15000].map(x => `<button data-act="stepgoal" data-id="${x}" aria-pressed="${g === x}">${kFmt(x)}</button>`).join('')}</div>
   ${IS_ANDROID ? `<button class="btn pri big" style="margin-top:16px" data-act="stepman">${ic('edit')}Von Hand eintragen</button>` : `<button class="btn pri big" style="margin-top:16px" data-act="steprun">${ic('refresh')}Jetzt aktualisieren</button><button class="btn sec wide" style="margin-top:8px" data-act="stepman">${ic('edit')}Von Hand eintragen</button>`}
