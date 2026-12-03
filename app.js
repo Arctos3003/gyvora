@@ -1,12 +1,15 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.12.0';
+const VERSION = '2.13.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.13.0', d: '2026-12-03', items: [
+    { i: 'edit', t: 'Training nachträglich bearbeiten', d: 'Zu lange laufen lassen? Unter „Fortschritt“ → Verlauf, auf der Crew-Seite bei deinen eigenen Trainings oder direkt nach dem Beenden: „Bearbeiten“ antippen. Dort korrigierst du Datum, Start und Ende, Gewichte, Wiederholungen und die Notiz – oder entfernst einzelne Sätze.' },
+    { i: 'timer', t: 'Dauer mit einem Tipp', d: 'Chips für 45 min, 1 h, 1 h 15, 1 h 30 und 2 h setzen das Ende passend zum Start. Volumen und Rekorde werden automatisch neu berechnet.' }] },
   { v: '2.12.0', d: '2026-12-03', items: [
     { i: 'dumbbell', t: 'Mehr Platz beim Training', d: 'Sobald du scrollst, schrumpft die Kopfzeile mit Zeit, Sätzen und „Beenden“ auf eine schmale Leiste – mehr Platz für deine Sätze.' },
     { i: 'layers', t: 'Schnell springen', d: 'Auf „Crew“ und „Fortschritt“ gibt es oben eine Leiste mit allen Abschnitten. Ein Tipp springt direkt hin, beim Scrollen leuchtet mit, wo du gerade bist.' },
@@ -838,12 +841,53 @@ function bwCard() {
   ${last ? `<div class="bw-top"><b>${fmt(last.kg)}<small> kg</small></b>${dl !== null ? `<span class="dl">${dl > 0 ? '+' : ''}${fmt(dl)} kg in 30 Tagen</span>` : ''}</div><div class="fig sm"><svg id="bwchart" role="img" aria-label="Verlauf Körpergewicht"></svg></div>` : '<p class="muted">Trag dein Gewicht ein, dann siehst du hier den Verlauf.</p>'}
   <form id="bwForm" class="bw-form"><input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="z. B. 80,5" aria-label="Körpergewicht in kg" required><input name="day" type="date" value="${todayStr()}" max="${todayStr()}" aria-label="Datum" required><button class="btn pri">Eintragen</button></form></div>`;
 }
+/* ===== Training nachträglich bearbeiten (Zeit, Sätze, Notiz) ===== */
+const p2 = n => String(n).padStart(2, '0');
+const dLoc = t => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` };
+const tLoc = t => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}` };
+const weFind = id => mine().find(x => x.id === id) || outbox().find(x => x.id === id);
+function weOpen(id) {
+  const w = weFind(id); if (!w) { toast('Training nicht gefunden.'); return }
+  const en = ts(w), st = Date.parse(w.started_at) || en - Math.max(1, num(w.duration_min)) * 60e3;
+  S.we = { id, date: dLoc(st), from: tLoc(st), to: tLoc(en), note: w.note || '', ex: arr(w.exercises).map(e => ({ ...e, sets: arr(e.sets).map(x => ({ ...x })) })) };
+  openSheet({ k: 'wedit' });
+}
+function weRange() {
+  const d = S.we; if (!d) return null; const st = Date.parse(`${d.date}T${d.from}`); let en = Date.parse(`${d.date}T${d.to}`);
+  if (!(st > 0) || !(en > 0)) return null; const night = en <= st; if (night) en += DAY; return { st, en, min: Math.round((en - st) / 60000), night };
+}
+function weSync() {
+  const f = $('#wEditForm'); if (!f || !S.we) return; const fd = new FormData(f), d = S.we;
+  for (const k of ['date', 'from', 'to']) if (fd.get(k)) d[k] = String(fd.get(k));
+  if (fd.get('note') !== null) d.note = String(fd.get('note'));
+  d.ex.forEach((e, i) => e.sets.forEach((x, j) => { const kg = fd.get(`kg${i}_${j}`), r = fd.get(`r${i}_${j}`); if (kg !== null) x.kg = num(kg); if (r !== null) x.r = num(r) }));
+}
+const weDurHtml = () => { const r = weRange(); return r ? `${ic('timer')}<span>Dauer <b>${durTxt(r.min)}</b>${r.night ? ' · endet am nächsten Tag' : ''}</span>` : `${ic('info')}<span>Bitte Datum und Uhrzeit prüfen.</span>` };
+function weDurUpd() { weSync(); const el = $('#weDur'); if (el) el.innerHTML = weDurHtml() }
+function shWEdit() {
+  const d = S.we, w = d && weFind(d.id); if (!w) return `<div class="grab"></div><h2 id="shT">Training bearbeiten</h2><p class="muted">Das Training gibt es nicht mehr.</p>`;
+  const r = weRange();
+  return `<div class="grab"></div><h2 id="shT">Training bearbeiten</h2><p class="muted">${esc(wTitle(w))}</p>
+  <form id="wEditForm" class="we" autocomplete="off" novalidate>
+    <span class="lbl">Wann warst du da?</span>
+    <div class="we-time"><label class="we-f we-d"><span>Datum</span><input type="date" name="date" value="${d.date}" max="${todayStr()}" required></label>
+      <label class="we-f"><span>Von</span><input type="time" name="from" value="${d.from}" required></label>
+      <label class="we-f"><span>Bis</span><input type="time" name="to" value="${d.to}" required></label></div>
+    <p class="we-dur${r && r.min > 180 ? ' warn' : ''}" id="weDur">${weDurHtml()}</p>
+    <div class="chips we-q" role="group" aria-label="Dauer schnell setzen">${[45, 60, 75, 90, 120].map(m => `<button type="button" class="chip${r && r.min === m ? ' sel' : ''}" data-act="wedur" data-id="${m}">${durTxt(m)}</button>`).join('')}</div>
+    <p class="muted small we-hint">Die Chips setzen das Ende passend zum Start.</p>
+    <span class="lbl">Sätze</span>
+    ${d.ex.map((e, i) => { let n = 0; const vis = e.sets.filter(x => !x.rm).length; return `<div class="we-ex${vis ? '' : ' gone'}"><b>${esc(canon(e.n))}</b>${vis ? e.sets.map((x, j) => { if (x.rm) return ''; const lab = x.w ? 'A' : x.d ? 'D' : String(++n); return `<div class="we-s"><span class="we-n${x.w ? ' w' : x.d ? ' d' : ''}" title="${x.w ? 'Aufwärmsatz' : x.d ? 'Dropsatz' : 'Satz ' + lab}">${lab}</span><input name="kg${i}_${j}" type="number" inputmode="decimal" step="any" min="0" max="1000" value="${num(x.kg) || ''}" placeholder="0" aria-label="${esc(canon(e.n))} Satz ${lab} Gewicht in kg"><span class="we-u">kg ×</span><input name="r${i}_${j}" type="number" inputmode="numeric" step="1" min="0" max="999" value="${num(x.r) || ''}" placeholder="0" aria-label="${esc(canon(e.n))} Satz ${lab} Wiederholungen"><button type="button" class="btn icon ghost sm" data-act="wesrm" data-i="${i}" data-j="${j}" aria-label="Satz ${lab} entfernen">${ic('close')}</button></div>` }).join('') : `<small class="muted">Alle Sätze entfernt – die Übung fällt beim Speichern weg.</small>`}</div>` }).join('')}
+    <span class="lbl">Notiz</span><textarea name="note" rows="2" maxlength="500" placeholder="Wie lief's?">${esc(d.note)}</textarea>
+    <button class="btn pri big" style="margin-top:16px">Speichern</button>
+  </form>`;
+}
 function histCard(w) {
   const ex = arr(w.exercises), open = S.openH.has(w.id), prs = arr(w.prs);
   return `<details class="card hist" data-id="${esc(w.id)}"${open ? ' open' : ''}><summary><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${fmt(w.duration_min, 0)} min · ${fmt((+w.volume || 0) / 1000)} t</small></div>${prs.length ? `<span class="pr">${ic('trophy')}${prs.length}</span>` : ''}${ic('chev', 'chev')}</summary>
   <div class="hist-b">${(() => { const L = mLoad(ex); return Object.keys(L).length ? `<div class="hist-map">${bodyMap(L, { labels: false, when: 'in diesem Training' })}</div>` : '' })()}${ex.map(e => `<div class="he"><b>${esc(canon(e.n))}</b><span>${arr(e.sets).map(s => `<i${s.w ? ' class="w"' : s.d ? ' class="dd"' : ''}>${s.d ? 'D ' : ''}${num(s.kg) ? fmt(s.kg) + '×' : ''}${fmt(s.r, 0)}</i>`).join('')}</span></div>`).join('')}
   ${w.note ? `<p class="fnote">„${esc(w.note)}“</p>` : ''}
-  <div class="plan-f"><button class="btn sm ${S.arm === 'l' + w.id ? 'danger' : 'ghost'}" data-act="dellog" data-id="${esc(w.id)}">${ic('trash')}${S.arm === 'l' + w.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></div></details>`;
+  <div class="plan-f"><button class="btn sm sec" data-act="wedit" data-id="${esc(w.id)}">${ic('edit')}Bearbeiten</button><button class="btn sm ${S.arm === 'l' + w.id ? 'danger' : 'ghost'}" data-act="dellog" data-id="${esc(w.id)}">${ic('trash')}${S.arm === 'l' + w.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></div></details>`;
 }
 function vProgress() {
   const mw = mine();
@@ -1022,7 +1066,7 @@ function feedCard(w) {
   <div class="fstats"><span><b>${fmt(w.duration_min, 0)} min</b>Dauer</span><span><b>${setsCount(ex)}</b>Sätze</span><span><b>${fmt((+w.volume || 0) / 1000)} t</b>Volumen</span></div>
   <ul class="fex">${ex.slice(0, 3).map(e => `<li>${esc(sumEx(e))}</li>`).join('')}${ex.length > 3 ? `<li>+ ${ex.length - 3} weitere</li>` : ''}</ul>
   ${w.note ? `<p class="fnote">„${esc(w.note)}“</p>` : ''}
-  <div class="ffoot"><button class="kudo${on ? ' on' : ''}" data-act="kudo" data-id="${esc(w.id)}"${own ? ' disabled' : ''} aria-pressed="${on}">${ic('bolt')}<span class="kn">${ks.length || ''}</span>Respekt</button>${ks.length ? `<div class="stack sm">${ks.slice(0, 5).map(k => av(k.user_id, 26)).join('')}</div>` : ''}</div></article>`;
+  <div class="ffoot"><button class="kudo${on ? ' on' : ''}" data-act="kudo" data-id="${esc(w.id)}"${own ? ' disabled' : ''} aria-pressed="${on}">${ic('bolt')}<span class="kn">${ks.length || ''}</span>Respekt</button>${ks.length ? `<div class="stack sm">${ks.slice(0, 5).map(k => av(k.user_id, 26)).join('')}</div>` : ''}${own ? `<button class="lnk fedit" data-act="wedit" data-id="${esc(w.id)}">${ic('edit')}Bearbeiten</button>` : ''}</div></article>`;
 }
 function vCrew() {
   if (!S.crew) return `<h1 class="vt">Crew</h1><div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Gründe eine Crew oder tritt mit einem Code bei – dann seht ihr gegenseitig eure Trainings, Pläne und Rekorde.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
@@ -1450,6 +1494,7 @@ function shSum() {
   <h2 id="shT">${crs.length ? 'Neuer Crew-Rekord' : prs.length ? 'Neuer Rekord' : 'Stark gemacht'}${nm ? ', ' + esc(nm) : ''}!</h2><p class="muted">${esc(wTitle(w))} · ${esc(dayFmt(ts(w)))}</p>
   ${(() => { const L = mLoad(ex); return Object.keys(L).length ? `<div class="sum-map">${bodyMap(L, { labels: false, when: 'in diesem Training' })}<p class="muted small">${esc(topMus(L, 5).join(' · '))}</p></div>` : '' })()}
   <div class="sum-grid"><div><b data-count="${w.duration_min}">${w.duration_min}</b><span>Minuten</span></div><div><b data-count="${setsCount(ex)}">${setsCount(ex)}</b><span>Arbeitssätze</span></div><div><b data-count="${(+w.volume || 0) / 1000}" data-dec="2">${fmt((+w.volume || 0) / 1000, 2)}</b><span>Tonnen bewegt</span></div><div><b data-count="${reps}">${reps}</b><span>Wiederholungen</span></div></div>
+  <button class="lnk we-fix" data-act="wedit" data-id="${esc(w.id)}">${ic('edit')}Zu lange laufen lassen? Zeit oder Sätze korrigieren</button>
   ${crs.length ? `<div class="prbox">${crs.map(c => `<div class="rec"><span class="ti crown">${ic('crown')}</span><div><b>${esc(c.n)} · ${fmt(c.kg)} kg</b><small>${c.prev === S.me ? 'Du hast deinen eigenen Crew-Rekord verbessert.' : `Du hast ${esc(first(nameOf(c.prev)))} vom Thron gestoßen!`}</small></div></div>`).join('')}</div>` : ''}
   ${(S.sheet.nb || []).length ? `<div class="prbox bbox">${S.sheet.nb.map(id => BADGES.find(b => b.id === id)).filter(Boolean).map(b => `<div class="rec">${bHex(b, 'on sm')}<div><b>Neues Abzeichen: ${esc(b.n)}</b><small>${esc(b.d)}</small></div></div>`).join('')}</div>` : ''}
   ${prs.length ? `<div class="prbox">${prs.map(n => `<div class="rec"><span class="ti gold">${ic('trophy')}</span><div><b>${esc(n)}</b><small>Neues geschätztes 1RM: ${fmt(bestOf(ex.find(e => e.n === n)))} kg</small></div></div>`).join('')}</div>` : ''}
@@ -1463,7 +1508,7 @@ function renderSheet() {
   if (!k) return;
   scanStop();
   const cs = CSH()[k]; if (cs) { keepX(p, () => p.innerHTML = cs()); if (k === 'cnew') cEstUpd(); if (k === 'ivedit') ivSumUpd(); return }
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : k === 'wedit' ? shWEdit() : '');
   if (window.GVB) GVB.start(p);
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
@@ -3076,6 +3121,9 @@ document.addEventListener('click', async ev => {
     case 'unmerge': try { await api.delAlias(id); await reload(); renderSheet(); render(); toast('Zuordnung gelöst.') } catch (e) { fail(e) } break;
     case 'sharebw': { const v = !!(S.profile && S.profile.share_bw === false); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
     case 'mall': S.mAll = !S.mAll; render(); break;
+    case 'wedit': weOpen(id); break;
+    case 'wedur': { weSync(); const st = Date.parse(`${S.we.date}T${S.we.from}`); if (st > 0) { S.we.to = tLoc(st + (+id) * 60e3); renderSheet() } break }
+    case 'wesrm': { weSync(); const x = S.we && S.we.ex[i] && S.we.ex[i].sets[j]; if (x) { x.rm = true; renderSheet() } break }
     case 'jump': { const el = document.getElementById(id); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - topOff(), behavior: RM.matches ? 'auto' : 'smooth' }); break }
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); if (S.sheet && S.sheet.k === 'member') closeSheet(); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
@@ -3178,6 +3226,7 @@ document.addEventListener('change', ev => { const t = ev.target; if (t.id === 'c
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.closest && t.closest('#cForm')) cEstUpd();
+  if (t.form && t.form.id === 'wEditForm' && ['date', 'from', 'to'].includes(t.name)) { weDurUpd(); $$('#wEditForm .we-q .chip').forEach(c => { const r = weRange(); c.classList.toggle('sel', !!r && r.min === +c.dataset.id) }); return }
   if (t.closest && t.closest('#ivForm')) ivSumUpd();
   if (t.id === 'pq') { S.pq = t.value; $('#plist').innerHTML = plist(); return }
   if (t.id === 'fq') { S.fq = t.value; if (S.foff && S.foff.q !== t.value.trim()) S.foff = null; const tb = $('.fa-tabs'); if (tb) tb.classList.toggle('hide', !!t.value.trim()); clearTimeout(fqT); fqT = setTimeout(() => { const l = $('#flist'); if (l) l.innerHTML = fList() }, 90); return }
@@ -3348,6 +3397,23 @@ document.addEventListener('submit', async ev => {
     const nm = String(fd.name || '').trim(); if (!nm) return;
     busy(true);
     try { await api.updateProfile({ name: nm.slice(0, 30), color: S.tmpColor || colorOf(S.me) }); await reload(); toast('Profil gespeichert.'); renderSheet() } catch (e) { fail(e); busy(false) }
+  }
+  if (f.id === 'wEditForm') {
+    weSync(); const d = S.we, r = weRange(), w = d && weFind(d.id); if (!w) { closeSheet(); return }
+    if (!r) { toast('Bitte Datum und Uhrzeit prüfen.'); return }
+    if (r.min < 1 || r.min > 720) { toast('Die Dauer muss zwischen 1 Minute und 12 Stunden liegen.'); return }
+    if (r.en > Date.now() + 5 * 60e3) { toast('Das Ende liegt in der Zukunft – bitte die Uhrzeit prüfen.'); return }
+    const exs = d.ex.map(e => ({ ...e, sets: e.sets.filter(x => !x.rm).map(x => { const o = { kg: Math.max(0, Math.min(1000, num(x.kg))), r: Math.max(0, Math.min(999, Math.round(num(x.r)))) }; if (x.w) o.w = true; if (x.d) o.d = true; return o }).filter(x => x.r > 0 || x.kg > 0) })).filter(e => e.sets.length);
+    if (!exs.length) { toast('Mindestens ein Satz muss bleiben – sonst lösch das Training lieber.'); return }
+    const prev = mine().filter(x => x.id !== w.id && ts(x) < r.en);
+    const prs = exs.filter(e => { const b = bestOf(e); return b > 0 && prev.some(x => arr(x.exercises).some(y => xk(y.n) === xk(e.n))) && b > bestIn(e.n, prev) + .01 }).map(e => e.n);
+    const w2 = { ...w, started_at: new Date(r.st).toISOString(), finished_at: new Date(r.en).toISOString(), duration_min: r.min, exercises: exs, volume: Math.round(volOf(exs)), prs, note: (d.note || '').trim() || null };
+    busy(true);
+    try {
+      if (outbox().some(o => o.id === w.id)) ls.set('gv-outbox', outbox().map(o => o.id === w.id ? w2 : o)); else await api.saveWorkout(w2);
+      S.we = null; closeSheet(); toast(`Gespeichert – ${durTxt(r.min)}, ${setsCount(exs)} Sätze.`); await reload();
+    } catch (e) { fail(e) } finally { busy(false) }
+    return;
   }
   if (f.id === 'bwForm') {
     const kg = num(fd.kg), day = String(fd.day || todayStr()); if (!(kg > 20 && kg < 400)) { toast('Bitte ein gültiges Gewicht eingeben.'); return }
