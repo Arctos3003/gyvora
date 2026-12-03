@@ -1,7 +1,7 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.11.1';
+const VERSION = '2.11.2';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
@@ -570,7 +570,7 @@ async function reload() {
   lastLoad = Date.now();
   try {
     const d = await api.load(S.me);
-    Object.assign(S, d); S.offline = false; S.loaded = true; mkAliases();
+    Object.assign(S, d); S.offline = false; S.loaded = true; mkAliases(); applyUi();
     if (!api.demo) ls.set('gv-cache:' + S.me, d);
   } catch (e) {
     console.warn(e); S.offline = true;
@@ -1077,6 +1077,13 @@ const TABS = [
   { v: 'crew', n: 'Crew', i: 'crew', c: '#14b8a6', d: 'Rankings, Crew-Rekorde, Rückblick und Aktivität.' }];
 function tabOn(v) { return v === 'essen' ? foodOn() : v === 'cardio' ? cardioOn() : v === 'home' && W ? true : !(P.hide && P.hide[v]) }
 const firstTab = () => (TABS.find(t => tabOn(t.v)) || TABS[0]).v;
+/* Vorgabe vom Server (profiles.ui), z. B. Training-Tabs für jemanden ausblenden – wird pro Gerät einmal übernommen und lässt sich danach selbst wieder ändern */
+function applyUi() {
+  const u = S.profile && S.profile.ui; if (!u || !u.rev || P.uiRev === u.rev) return;
+  P.hide = { ...(P.hide || {}) }; for (const v of arr(u.hide)) if (TABS.some(t => t.v === v)) P.hide[v] = true;
+  if (!TABS.some(t => tabOn(t.v))) P.hide = {};
+  P.uiRev = u.rev; saveP();
+}
 function crewShareLine() {
   const on = AREAS.filter(a => inCrew(a.k));
   return `<button class="crew-priv" data-act="menuareas">${ic(on.length ? 'crew' : 'lock')}<span>${on.length ? `Du teilst: <b>${on.map(a => a.n).join(', ')}</b>` : '<b>Du teilst gerade nichts mit der Crew.</b>'}</span><em>Ändern</em></button>`;

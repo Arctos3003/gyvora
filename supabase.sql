@@ -728,3 +728,8 @@ drop policy if exists cardio_read on public.cardio_sessions;
 create policy cardio_read on public.cardio_sessions for select to authenticated using (public.crew_can_see(owner, 'cardio'));
 drop policy if exists bw_crew_read on public.body_weights;
 create policy bw_crew_read on public.body_weights for select to authenticated using (public.crew_can_see(owner, 'bw'));
+
+-- ===== 2.11.2: Vorgabe für die Leiste (wird von der App pro Gerät einmal übernommen) =====
+-- Beispiel: update public.profiles set ui = '{"rev":1,"hide":["home","plaene","fortschritt"]}' where name = '…';
+alter table public.profiles add column if not exists ui jsonb;
+grant select (ui) on public.profiles to authenticated;
