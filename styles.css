@@ -1357,3 +1357,62 @@ button,a,.card,[data-act]{touch-action:manipulation}
 .cf-what p b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 .cf-what p .i{flex:none;width:20px;height:20px;margin-top:2px}
 .cf-y .i{color:#22c55e}.cf-n .i{color:var(--red)}
+
+/* ===== 2.11: Bereiche & Privatsphäre ===== */
+.crew-priv{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:500 13.5px/1.35 var(--fb);text-align:left;cursor:pointer}
+.crew-priv>.i{width:18px;height:18px;flex:none;color:var(--mut)}
+.crew-priv span{flex:1;min-width:0}
+.crew-priv b{font-weight:600}
+.crew-priv em{font-style:normal;font-weight:600;color:var(--redt);flex:none}
+.priv-note{display:flex;gap:12px;align-items:flex-start}
+.priv-note>.i{width:22px;height:22px;flex:none;color:var(--mut);margin-top:2px}
+.priv-note b{display:block;font:700 16px var(--fd);margin-bottom:4px}
+.priv-note .btn{margin-top:10px}
+
+/* Tabs ein-/ausblendbar */
+.tabs a[hidden]{display:none!important}
+body[data-tabs="1"] .tabs a,body[data-tabs="2"] .tabs a,body[data-tabs="3"] .tabs a,body[data-tabs="4"] .tabs a{font-size:11px;letter-spacing:0}
+body[data-tabs="1"] .tabs-in,body[data-tabs="2"] .tabs-in{max-width:320px}
+
+/* Profil-Menü mit Unterseiten */
+.mgrp{display:block;margin:22px 4px 8px;font:700 12px var(--fb);letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.mnav{background:var(--s2);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.mnav.pad{padding:0 14px}
+.mnav.pad .sw{border-bottom:0}
+.mnav.pad>*+*{border-top:1px solid var(--line)}
+.mnav-r{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.mnav-r+.mnav-r{border-top:1px solid var(--line)}
+.mnav-r:active{background:var(--s3)}
+.mnav-r>.i{width:17px;height:17px;color:var(--mut);flex:none}
+.mnav-i{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--s3);background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}
+.mnav-i .i{width:19px;height:19px}
+.mnav-t{flex:1;min-width:0}
+.mnav-t b{display:block;font-weight:600;font-size:15.5px}
+.mnav-t small{display:block;color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mnav .sw{gap:12px}
+.mnav .sw.sub{padding-left:46px;padding-top:4px}
+.mn-in{padding:2px 0 14px}
+.me-head-b{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:14px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.me-head-b>div{flex:1;min-width:0}
+.me-head-b>.i{width:18px;height:18px;color:var(--mut);flex:none}
+.me-head-b:active{background:var(--s3)}
+.me-head b{display:block;font:700 18px var(--fd)}
+.me-edit{display:block;color:var(--redt);font-weight:600;font-size:13px;margin-top:4px}
+.me-top{display:flex;align-items:center;gap:6px;margin:0 0 4px -8px}
+.me-top h2{margin:0}
+.me-sub{margin:2px 0 12px;font-size:14px}
+.tb-row.off .mnav-i,.pv-row.off .mnav-i{background:var(--s3);color:var(--mut)}
+.tb-row.off b{color:var(--mut)}
+.tb-note{display:flex;gap:8px;align-items:flex-start;padding:0 0 12px 46px;margin:0}
+.tb-note .i{width:15px;height:15px;flex:none;margin-top:2px}
+.tb-btn{margin:0 0 12px}
+.pv-row b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pv-row b em{font:600 11px var(--fb);font-style:normal;padding:3px 8px;border-radius:999px;background:var(--s3);color:var(--mut)}
+.pv-row.on b em{background:rgba(34,197,94,.15);color:#22c55e}
+.pv-row.off{opacity:.65}
+.tb-prev{display:flex;gap:2px;padding:10px 6px 8px;margin:6px 0 2px;border:1px solid var(--line);border-radius:18px;background:var(--s1)}
+.tb-prev span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:10px;font-weight:600;text-align:center}
+.tb-prev small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-prev .i{width:21px;height:21px}
+.tb-prev span.cur{color:var(--ink)}
+.tb-prev span.cur .i{color:var(--red)}

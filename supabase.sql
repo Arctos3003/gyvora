@@ -698,3 +698,33 @@ revoke execute on function public.crew_food_days(date) from public, anon;
 grant execute on function public.crew_food_days(date) to authenticated;
 -- Geteilte Daten haben sich geändert: alle müssen neu zustimmen.
 update public.profiles set share_food = false where share_food;
+
+-- ===== 2.11: Bereiche & Privatsphäre – pro Bereich teilen, und nur wer teilt, sieht die anderen =====
+alter table public.profiles add column if not exists share_train boolean not null default true;
+grant select (share_train), update (share_train) on public.profiles to authenticated;
+
+-- Eigene Daten immer; fremde nur, wenn beide in derselben Crew sind UND beide den Bereich teilen.
+create or replace function public.crew_can_see(u uuid, area text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select u = auth.uid() or (
+    public.same_crew(u)
+    and exists (select 1 from public.profiles p where p.id = u and case area
+      when 'train' then p.share_train when 'steps' then p.share_steps when 'cardio' then p.share_cardio when 'bw' then p.share_bw else false end)
+    and exists (select 1 from public.profiles m where m.id = auth.uid() and case area
+      when 'train' then m.share_train when 'steps' then m.share_steps when 'cardio' then m.share_cardio when 'bw' then m.share_bw else false end))
+$$;
+revoke execute on function public.crew_can_see(uuid, text) from public, anon;
+grant execute on function public.crew_can_see(uuid, text) to authenticated;
+
+drop policy if exists workouts_read on public.workouts;
+create policy workouts_read on public.workouts for select to authenticated using (public.crew_can_see(owner, 'train'));
+drop policy if exists live_read on public.live_sessions;
+create policy live_read on public.live_sessions for select to authenticated using (public.crew_can_see(owner, 'train'));
+drop policy if exists plans_read on public.plans;
+create policy plans_read on public.plans for select to authenticated using (public.crew_can_see(owner, 'train'));
+drop policy if exists steps_read on public.steps_daily;
+create policy steps_read on public.steps_daily for select to authenticated using (public.crew_can_see(owner, 'steps'));
+drop policy if exists cardio_read on public.cardio_sessions;
+create policy cardio_read on public.cardio_sessions for select to authenticated using (public.crew_can_see(owner, 'cardio'));
+drop policy if exists bw_crew_read on public.body_weights;
+create policy bw_crew_read on public.body_weights for select to authenticated using (public.crew_can_see(owner, 'bw'));

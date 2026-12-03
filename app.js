@@ -1,12 +1,17 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.10.2';
+const VERSION = '2.11.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.11.0', d: '2026-12-03', items: [
+    { i: 'layers', t: 'Bau dir deine App', d: 'Jeder Tab unten lässt sich ausblenden: Training, Pläne, Ernährung, Cardio, Fortschritt und Crew. Wer nur Kalorien zählen will, behält einfach „Ernährung“. Profilbild → „Leiste & Bereiche“.' },
+    { i: 'lock', t: 'Crew & Privatsphäre', d: 'Pro Bereich entscheidest du: in der Crew teilen oder privat. Privat gilt in beide Richtungen – die Crew sieht nichts davon, und du bekommst die Daten der anderen dort auch nicht. Auch dein Krafttraining kannst du jetzt privat halten.' },
+    { i: 'edit', t: 'Aufgeräumtes Profil-Menü', d: 'Hinter deinem Profilbild ist alles neu sortiert – Profil, Leiste & Bereiche, Crew & Privatsphäre, Darstellung und Training haben jeweils eine eigene Seite.' },
+    { i: 'eye', t: 'Auf einen Blick', d: 'Auf der Crew-Seite steht, was du gerade teilst. Ein Tipp darauf führt direkt zu den Einstellungen.' }] },
   { v: '2.10.2', d: '2026-12-03', items: [
     { i: 'flame', t: 'Ernährungs-Wertung repariert', d: 'In der Crew-Wertung standen bei allen keine Kalorien, obwohl eingetragen war. Jetzt kommen die Tagessummen an. Wer mitmachen will, stimmt einmal neu zu: Profilbild → Ernährung → „Ernährungs-Wertung in der Crew“.' },
     { i: 'crew', t: 'Trainings im Crew-Ranking', d: 'Unter jedem Namen steht jetzt, wie viele Trainings jemand insgesamt hat – statt der Wochen-Serie.' },
@@ -93,6 +98,11 @@ const DAY = 864e5;
 
 /* ===== Icons ===== */
 const IP = {
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  trend: '<path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+  apple: '<path d="M12 7.5c-1.6-1.4-5.2-1.6-6.6 1.2-1.6 3.1-.4 8 2 10.2 1.4 1.3 2.8 1.3 4.6.5 1.8.8 3.2.8 4.6-.5 2.4-2.2 3.6-7.1 2-10.2-1.4-2.8-5-2.6-6.6-1.2z"/><path d="M12 7.5c0-2.2.8-3.6 2.6-4.5"/>',
+  scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0M12 9.5l1.5-2"/>',
   skip: '<path d="M5 5.5l9 6.5-9 6.5zM18 5.5v13"/>',
   eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   run: '<circle cx="14.5" cy="4.5" r="2"/><path d="M8.5 21l3-5.5 3.5 2.5V22M5.5 12.5l3.5-4h4.5l2.5 3.5 3 1M11.5 15.5L13 8.5"/>',
@@ -528,11 +538,11 @@ async function makeSupa() {
 
 /* ===== Live-Modus (Trainingspartner) ===== */
 const LIVE_MAX = 45 * 60e3;
-const liveOthers = () => arr(S.live).filter(l => l.owner !== S.me && Date.now() - Date.parse(l.updated_at) < LIVE_MAX && l.data && arr(l.data.ex).length).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+const liveOthers = () => !inCrew('train') ? [] : arr(S.live).filter(l => l.owner !== S.me && crewSees(l.owner, 'train') && Date.now() - Date.parse(l.updated_at) < LIVE_MAX && l.data && arr(l.data.ex).length).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 const liveProg = d => { const all = arr(d.ex).flatMap(e => actv(e.sets)); return { dn: all.filter(s => s.done).length, all: all.length } };
 const livePayload = () => ({ title: W.title, plan: W.plan_name || null, start: W.start, ex: W.ex.map(e => ({ n: e.n, ss: !!e.ss, sets: e.sets.map(s => ({ kg: num(s.kg), r: num(s.r), done: !!s.done, w: !!s.w, d: !!s.d })) })) });
 let lsT;
-function liveSync() { clearTimeout(lsT); lsT = setTimeout(() => { if (W && P.live && S.crew && api && S.me) api.pushLive(livePayload()).catch(() => { }) }, 1200) }
+function liveSync() { clearTimeout(lsT); lsT = setTimeout(() => { if (W && P.live && inCrew('train') && api && S.me) api.pushLive(livePayload()).catch(() => { }) }, 1200) }
 function liveClear() { clearTimeout(lsT); if (api && S.me) api.clearLive().catch(() => { }) }
 let lrT;
 function liveRefresh() { clearTimeout(lrT); lrT = setTimeout(async () => { try { S.live = await api.loadLive() } catch (e) { return } if (S.sheet && S.sheet.k === 'partner') renderSheet(); if (W || S.view === 'home' || S.view === 'crew') soft() }, 400) }
@@ -706,7 +716,7 @@ function vHome() {
   const tr = new Set(wk.map(w => (new Date(ts(w)).getDay() + 6) % 7)), today = (new Date().getDay() + 6) % 7, st = streak(mw);
   const hr = new Date().getHours(), greet = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   const cx = cur ? arr(cur.d.ex).filter(x => x && x.n) : [], sg = cx.map(x => suggest(x.n, x.r)), ups = sg.filter(s => s && s.up).length;
-  const others = WK().filter(w => w.owner !== S.me).slice(0, 2);
+  const others = inCrew('train') ? WK().filter(w => w.owner !== S.me && crewSees(w.owner, 'train')).slice(0, 2) : [];
   return `${banners()}${installHint()}
   <div class="hello"><div><p class="muted">${greet}</p><h1>${esc(first(S.profile?.name) || 'Willkommen')}</h1></div>${st ? `<div class="streak" title="Wochen in Folge mit Training">${ic('flame')}<b>${st}</b>${st === 1 ? 'Woche' : 'Wochen'}</div>` : ''}</div>
   ${(() => { const sl = sp && pOpt(sp).wd ? weekSlots(sp) : null; return `<div class="card week${sl ? ' sched' : ''}">${WDN.map((n, i) => { const s = sl ? sl.filter(x => x.wd === i) : [], dn = sl ? s.length && s.every(x => x.done) : tr.has(i), ms = s.some(x => x.missed); return `<div class="wd${dn ? ' on' : ''}${i === today ? ' td' : ''}${i > today ? ' fut' : ''}${ms ? ' miss' : ''}${sl && !s.length ? ' rest' : ''}"><span>${n}</span><i>${dn ? ic('check') : ''}</i>${sl ? `<small>${s.length ? esc(s.map(x => x.name).join(' + ')) : '–'}</small>` : ''}</div>` }).join('')}` })()}
@@ -773,7 +783,7 @@ function planCard(p) {
 }
 function vPlans() {
   if (S.edit) return vEdit();
-  const my = S.plans.filter(p => p.owner === S.me), oth = S.plans.filter(p => p.owner !== S.me);
+  const my = S.plans.filter(p => p.owner === S.me), oth = inCrew('train') ? S.plans.filter(p => p.owner !== S.me && crewSees(p.owner, 'train')) : [];
   return `<div class="vh"><h1 class="vt">Pläne</h1><div class="vh-b"><button class="btn sec sm" data-act="import">${ic('paste')}Einfügen</button><button class="btn pri sm" data-act="newplan">${ic('plus')}Neu</button></div></div>
   ${my.map(planCard).join('') || `<div class="card empty">${LOGO()}<h3>Noch kein eigener Plan</h3><p class="muted">Bau dir deinen Plan selbst oder nimm unten eine Vorlage.</p></div>`}
   <div class="sec-h"><h3>Vorlagen</h3></div>
@@ -816,7 +826,7 @@ function heat(mw) {
 function bwCard() {
   const b = S.bw.slice().sort((a, c) => a.day < c.day ? -1 : 1), last = b[b.length - 1];
   const base = b.find(x => Date.parse(x.day) >= Date.now() - 31 * DAY), dl = last && base && base !== last ? num(last.kg) - num(base.kg) : null;
-  return `<div class="card"><div class="card-h"><h3>Körpergewicht</h3><button class="bw-vis" data-act="menu">${S.crew && !(S.profile && S.profile.share_bw === false) ? `${ic('crew')}für deine Crew sichtbar` : `${ic('info')}nur für dich sichtbar`}</button></div>
+  return `<div class="card"><div class="card-h"><h3>Körpergewicht</h3><button class="bw-vis" data-act="menuareas">${inCrew('bw') ? `${ic('crew')}für deine Crew sichtbar` : `${ic('lock')}nur für dich sichtbar`}</button></div>
   ${last ? `<div class="bw-top"><b>${fmt(last.kg)}<small> kg</small></b>${dl !== null ? `<span class="dl">${dl > 0 ? '+' : ''}${fmt(dl)} kg in 30 Tagen</span>` : ''}</div><div class="fig sm"><svg id="bwchart" role="img" aria-label="Verlauf Körpergewicht"></svg></div>` : '<p class="muted">Trag dein Gewicht ein, dann siehst du hier den Verlauf.</p>'}
   <form id="bwForm" class="bw-form"><input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="z. B. 80,5" aria-label="Körpergewicht in kg" required><input name="day" type="date" value="${todayStr()}" max="${todayStr()}" aria-label="Datum" required><button class="btn pri">Eintragen</button></form></div>`;
 }
@@ -850,7 +860,7 @@ function vProgress() {
   ${(() => { const L = mLoad(mw.filter(w => ts(w) >= d7).flatMap(w => arr(w.exercises))), top = Object.entries(L).sort((a, b) => b[1] - a[1]), mx = Math.max(10, ...Object.values(L)); return `<div class="card"><div class="card-h"><h3>Trainierte Muskeln</h3><small>letzte 7 Tage</small></div>
     ${bodyMap(L, { cap: 12, when: 'in den letzten 7 Tagen' })}<p class="muted small center" style="margin:4px 0 12px">Voll eingefärbt ab etwa 12 Sätzen pro Woche · Hilfsmuskeln zählen halb · Tippen zeigt die Sätze</p>
     ${top.length ? `<div class="bars mbars">${top.slice(0, 8).map(([k, v]) => `<div class="bar"><span>${esc(MUSN(k))}</span><div class="tr"><i style="width:${v / mx * 100}%"></i></div><b>${fmt(v, v % 1 ? 1 : 0)}</b></div>`).join('')}</div>` : '<p class="muted center">Diese Woche noch nichts trainiert.</p>'}</div>` })()}
-  ${bwCard()}
+  ${areaOn('bw') ? bwCard() : ''}
   ${recs.length ? `<div class="card"><div class="card-h"><h3>Rekorde</h3><small>bestes 1RM</small></div>${recs.map(r => `<div class="rec"><span class="ti">${ic('trophy')}</span><div><b>${esc(r.n)}</b><small>Max. Gewicht ${fmt(r.mx)} kg</small></div><span class="v">${fmt(r.b)} kg</span></div>`).join('')}</div>` : ''}
   ${(() => { const got = new Set(earned(badgeState(S.me, crownMap(crewIdsNow()))).map(b => b.id)); return `<div class="card"><div class="card-h"><h3>Abzeichen</h3><small>${got.size} von ${BADGES.length}</small></div><div class="bgrid">${BADGES.slice().sort((a, b) => got.has(b.id) - got.has(a.id) ? (got.has(b.id) ? 1 : -1) : 0).map(b => badgeTile(b, got.has(b.id))).join('')}</div></div>` })()}
   <div class="sec-h"><h3>Alle Trainings</h3></div>
@@ -1009,75 +1019,163 @@ function feedCard(w) {
 function vCrew() {
   if (!S.crew) return `<h1 class="vt">Crew</h1><div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Gründe eine Crew oder tritt mit einem Code bei – dann seht ihr gegenseitig eure Trainings, Pläne und Rekorde.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
   const ids = S.members.filter(p => p.crew_id === S.crew.id).map(p => p.id); if (!ids.includes(S.me)) ids.push(S.me);
-  const ws = weekStart(Date.now()), all = WK(), key = S.lbMode === 'v' ? 'v' : 'n';
-  const rows = ids.map(id => { const l = all.filter(w => w.owner === id && ts(w) >= ws); return { id, n: l.length, v: volOf(l.flatMap(w => arr(w.exercises))), tot: all.filter(w => w.owner === id).length } }).sort((a, b) => b[key] - a[key] || b.n - a.n || b.v - a.v);
-  const mx = Math.max(1, ...rows.map(r => r[key])), feed = all.filter(w => ids.includes(w.owner)).slice(0, 30);
-  const rmode = S.recMode === 'e1' ? 'e1' : 'kg', board = crewBoard(ids, rmode), held = board.filter(b => b.rank[0].id === S.me).length, show = S.recAll ? board : board.slice(0, 8);
-  const owner = S.crew.created_by === S.me, cm = crownMap(ids);
+  const ws = weekStart(Date.now()), all = WK(), key = S.lbMode === 'v' ? 'v' : 'n', tOn = inCrew('train'), tIds = ids.filter(id => crewSees(id, 'train'));
+  const rows = tIds.map(id => { const l = all.filter(w => w.owner === id && ts(w) >= ws); return { id, n: l.length, v: volOf(l.flatMap(w => arr(w.exercises))), tot: all.filter(w => w.owner === id).length } }).sort((a, b) => b[key] - a[key] || b.n - a.n || b.v - a.v);
+  const mx = Math.max(1, ...rows.map(r => r[key])), feed = tOn ? all.filter(w => tIds.includes(w.owner)).slice(0, 30) : [];
+  const rmode = S.recMode === 'e1' ? 'e1' : 'kg', board = tOn ? crewBoard(tIds, rmode) : [], held = board.filter(b => b.rank[0].id === S.me).length, show = S.recAll ? board : board.slice(0, 8);
+  const owner = S.crew.created_by === S.me, cm = crownMap(tIds);
   return `<h1 class="vt">Crew</h1>
   ${liveCards()}
   <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2 class="cname">${esc(S.crew.name)}${owner ? `<button class="btn icon sm ghost" data-act="crewname" aria-label="Crew-Namen ändern">${ic('edit')}</button>` : ''}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 5).map(id => av(id, 38)).join('')}</div></div>
     <div class="code"><div><small>Einladungscode</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
-    ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}</section>
+    ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}
+    ${crewShareLine()}</section>
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
-  <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'} · ${earned(badgeState(id, cm)).length} Abzeichen</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
-  <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
-  <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.tot} ${r.tot === 1 ? 'Training' : 'Trainings'} gesamt</small></span></div>`).join('')}</div>
+  <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${crewSees(id, 'train') ? ` · ${earned(badgeState(id, cm)).length} Abzeichen` : ''}</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
+  ${tOn ? `  <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
+  <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.tot} ${r.tot === 1 ? 'Training' : 'Trainings'} gesamt</small></span></div>`).join('')}</div>` : ''}
   ${crewSteps(ids)}
   ${crewCardio(ids)}
   ${crewFoodCard(ids)}
-  <div class="sec-h"><h3>Crew-Rekorde</h3><div class="seg mini"><button data-act="recmode" data-id="kg" aria-pressed="${rmode === 'kg'}">Gewicht</button><button data-act="recmode" data-id="e1" aria-pressed="${rmode === 'e1'}">1RM</button></div></div>
+  ${tOn ? `  <div class="sec-h"><h3>Crew-Rekorde</h3><div class="seg mini"><button data-act="recmode" data-id="kg" aria-pressed="${rmode === 'kg'}">Gewicht</button><button data-act="recmode" data-id="e1" aria-pressed="${rmode === 'e1'}">1RM</button></div></div>
   ${board.length ? `<p class="muted small rec-sum">Du hältst <b>${held}</b> von ${board.length} ${board.length === 1 ? 'Rekord' : 'Rekorden'}. Tipp auf eine Übung für die Rangliste.</p>
-  <div class="card crecs">${show.map(b => recRow(b, rmode)).join('')}${board.length > 8 ? `<button class="btn ghost wide sm" data-act="recall">${S.recAll ? 'Weniger anzeigen' : `Alle ${board.length} Übungen anzeigen`}</button>` : ''}</div>` : '<p class="muted">Sobald jemand mit Gewicht trainiert, erscheinen hier die Bestwerte pro Übung.</p>'}
-  ${crewReview(ids)}
-  <div class="sec-h"><h3>Aktivität</h3></div>
-  ${feed.map(feedCard).join('') || '<p class="muted">Noch keine Trainings in der Crew.</p>'}`;
+  <div class="card crecs">${show.map(b => recRow(b, rmode)).join('')}${board.length > 8 ? `<button class="btn ghost wide sm" data-act="recall">${S.recAll ? 'Weniger anzeigen' : `Alle ${board.length} Übungen anzeigen`}</button>` : ''}</div>` : '<p class="muted">Sobald jemand mit Gewicht trainiert, erscheinen hier die Bestwerte pro Übung.</p>'}` : ''}
+  ${tOn ? crewReview(tIds) : ''}
+  ${tOn ? `<div class="sec-h"><h3>Aktivität</h3></div>
+  ${feed.map(feedCard).join('') || '<p class="muted">Noch keine Trainings in der Crew.</p>'}` : `<div class="card priv-note">${ic('lock')}<div><b>Krafttraining ist privat</b><p class="muted small">Deine Crew sieht keine Trainings, Rekorde und Pläne von dir – und du siehst Ranking, Rekorde, Rückblick und Aktivität der anderen nicht.</p><button class="btn sec sm" data-act="menuareas">Ändern</button></div></div>`}`;
 }
 
 /* ===== Sheets ===== */
+/* ===== Bereiche & Privatsphäre =====
+   Jeder Bereich lässt sich ausblenden (nur auf diesem Gerät) und separat für die Crew freigeben.
+   „In der Crew“ aus = die Crew sieht nichts davon UND man selbst sieht diesen Bereich bei den anderen nicht. */
+const AREAS = [
+  { k: 'train', n: 'Krafttraining', i: 'dumbbell', d: 'Trainings, Pläne, Rekorde und Fortschritt – der Kern der App.', c: 'Deine Trainings im Ranking und in der Aktivität, Crew-Rekorde, Monats-Rückblick, Live-Training und deine Pläne.' },
+  { k: 'cardio', n: 'Cardio', i: 'run', d: 'Tab „Cardio“: Laufen, Rad, Skifahren & Co., Stoppuhr, Intervalle und Lauf-Plan.', c: 'Deine Minuten und Kilometer im Cardio-Ranking und in deinem Profil.' },
+  { k: 'food', n: 'Ernährung', i: 'apple', d: 'Tab „Ernährung“: Kalorien und Makros, Barcode-Scanner und Diktieren.', c: 'Deine Kalorien pro Tag im Ranking – nur mit denen, die auch mitmachen. Was du isst, bleibt privat.' },
+  { k: 'steps', n: 'Schritte', i: 'steps', d: 'Schritte aus Apple Health oder Health Connect.', c: 'Deine Schritte im Schritte-Ranking und in deinem Profil.' },
+  { k: 'bw', n: 'Körpergewicht', i: 'scale', d: 'Gewicht eintragen und den Verlauf unter „Fortschritt“ sehen.', c: 'Dein aktuelles Gewicht und der Verlauf in deinem Profil.' }];
+function areaOn(k) { return k === 'food' ? foodOn() : k === 'cardio' ? cardioOn() : k === 'steps' ? stepsOn() : k === 'bw' ? P.bw !== false : true }
+function shares(k, p) { if (!p) return false; return k === 'food' ? p.share_food === true : p['share_' + k] !== false }
+function inCrew(k) { return !!S.crew && areaOn(k) && shares(k, S.profile) }
+function crewSees(id, k) { return id === S.me ? inCrew(k) : inCrew(k) && shares(k, prof(id)) }
+async function setShare(k, v) {
+  await api.updateProfile({ ['share_' + k]: v }); S.profile['share_' + k] = v;
+  if (k === 'train' && !v) { liveClear(); S.live = arr(S.live).filter(l => l.owner === S.me) }
+  if (k === 'food' && !v) S.cfd = [];
+  if (!api.demo) reload(); /* Server liefert die Daten der anderen nur, wenn man selbst teilt */
+}
+/* Tabs unten in der Leiste – jeder lässt sich ausblenden (mindestens einer bleibt) */
+const TABS = [
+  { v: 'home', n: 'Training', i: 'dumbbell', c: 'var(--red)', d: 'Training starten, Vorschläge für heute, deine Woche.' },
+  { v: 'plaene', n: 'Pläne', i: 'list', c: '#0a84ff', d: 'Eigene Pläne, Vorlagen und Pläne der Crew.' },
+  { v: 'essen', n: 'Ernährung', i: 'apple', c: '#22c55e', d: 'Kalorien und Makros, Barcode-Scanner, Diktieren.' },
+  { v: 'cardio', n: 'Cardio', i: 'run', c: '#f97316', d: 'Laufen, Rad, Skifahren & Co., Stoppuhr, Intervalle, Lauf-Plan.' },
+  { v: 'fortschritt', n: 'Fortschritt', i: 'trend', c: '#8b5cf6', d: 'Kurven, Rekorde, Abzeichen und Körpergewicht.' },
+  { v: 'crew', n: 'Crew', i: 'crew', c: '#14b8a6', d: 'Rankings, Crew-Rekorde, Rückblick und Aktivität.' }];
+function tabOn(v) { return v === 'essen' ? foodOn() : v === 'cardio' ? cardioOn() : v === 'home' && W ? true : !(P.hide && P.hide[v]) }
+const firstTab = () => (TABS.find(t => tabOn(t.v)) || TABS[0]).v;
+function crewShareLine() {
+  const on = AREAS.filter(a => inCrew(a.k));
+  return `<button class="crew-priv" data-act="menuareas">${ic(on.length ? 'crew' : 'lock')}<span>${on.length ? `Du teilst: <b>${on.map(a => a.n).join(', ')}</b>` : '<b>Du teilst gerade nichts mit der Crew.</b>'}</span><em>Ändern</em></button>`;
+}
 const swH = (k, t, s) => `<div class="sw"><div><b id="sw-${k}">${t}</b><small>${s}</small></div><button class="tg" role="switch" aria-labelledby="sw-${k}" aria-checked="${!!P[k]}" data-act="pref" data-id="${k}"></button></div>`;
+const meTop = (t, sub) => `<div class="grab"></div><div class="me-top"><button class="btn icon ghost sm" data-act="meback" aria-label="Zurück">${ic('chevl')}</button><h2 id="shT">${t}</h2></div>${sub ? `<p class="muted me-sub">${sub}</p>` : ''}`;
+const mRow = (act, id, icon, c, t, sub) => `<button class="mnav-r" data-act="${act}" data-id="${esc(id)}"><span class="mnav-i" style="--c:${c}">${ic(icon)}</span><span class="mnav-t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('chevr')}</button>`;
+const restTxt = s => s < 120 ? s + ' s' : fmt(s / 60) + ' min';
 function shMe() {
-  const p = S.profile || {}, col = S.tmpColor || colorOf(S.me);
+  const pg = S.sheet && S.sheet.pg;
+  if (pg === 'profil') return shMeProfil();
+  if (pg === 'leiste') return shMeLeiste();
+  if (pg === 'priv') return shMePriv();
+  if (pg === 'train') return shMeTrain();
+  if (pg === 'look') return shMeLook();
+  const p = S.profile || {}, vis = TABS.filter(t => tabOn(t.v)), sh = AREAS.filter(a => inCrew(a.k));
+  const acc = (ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1], th = { dark: 'Dunkel', light: 'Hell', system: 'Wie iPhone' }[P.theme] || 'Dunkel';
   return `<div class="grab"></div>
-  <div class="me-head">${av(S.me, 58, col)}<div><h2 id="shT">${esc(p.name || 'Profil')}</h2><small class="muted">${esc(S.email)}${api && api.demo ? ' · Demo' : ''}</small></div></div>
+  <div class="me-head me-head-b" data-act="mepg" data-id="profil" role="button" tabindex="0">${av(S.me, 58, S.tmpColor || colorOf(S.me))}<div><h2 id="shT">${esc(p.name || 'Profil')}</h2><small class="muted">${esc(S.email)}${api && api.demo ? ' · Demo' : ''}</small><small class="me-edit">Profil bearbeiten</small></div>${ic('chevr')}</div>
+  <span class="mgrp">Deine App</span>
+  <div class="mnav">
+    ${mRow('mepg', 'leiste', 'layers', '#0a84ff', 'Leiste &amp; Bereiche', esc(vis.map(t => t.n).join(' · ')))}
+    ${mRow('mepg', 'priv', 'lock', '#22c55e', 'Crew &amp; Privatsphäre', S.crew ? (sh.length ? 'Du teilst: ' + esc(sh.map(a => a.n).join(', ')) : 'Du teilst gerade nichts') : 'Noch keine Crew')}
+    ${mRow('mepg', 'look', 'sun', '#f5a524', 'Darstellung', `${th} · ${esc(acc)}`)}</div>
+  <span class="mgrp">Einstellungen</span>
+  <div class="mnav">
+    ${mRow('mepg', 'train', 'dumbbell', 'var(--red)', 'Training', `Pause ${restTxt(P.restLen)} · ${P.reps ? 'Wdh. sichtbar' : 'Blind-Modus'}${P.prog ? ' · Auto-Steigern' : ''}`)}
+    ${stepsOn() ? mRow('stepsetup', '', 'steps', '#14b8a6', 'Schritte einrichten', myStepDays().length ? 'Kurzbefehl, Link, Anleitung' : 'Noch nicht eingerichtet') : ''}</div>
+  <div class="mnav">
+    ${S.crew ? mRow('member', S.me, 'eye', '#8b5cf6', 'Mein Profil ansehen', 'So sehen dich die anderen') : ''}
+    ${mRow('news', '', 'info', '#8f8f98', 'Neuigkeiten', 'Version ' + VERSION)}</div>
+  ${api && api.demo ? `<button class="btn wide ${S.arm === 'reset' ? 'danger' : 'sec'}" style="margin-top:6px" data-act="resetdemo">${S.arm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Demo-Daten zurücksetzen'}</button>` : `<button class="btn sec wide" style="margin-top:6px" data-act="logout">${ic('logout')}Abmelden</button>`}
+  <p class="muted small center" style="margin-top:10px">GYVORA ${VERSION}</p>`;
+}
+function shMeProfil() {
+  const p = S.profile || {}, col = S.tmpColor || colorOf(S.me);
+  return `${meTop('Profil')}
+  <div class="me-head">${av(S.me, 58, col)}<div><b>${esc(p.name || 'Profil')}</b><small class="muted">${esc(S.email)}</small></div></div>
   <form id="profForm" class="card flat"><label for="pfn" style="margin-top:0">Name</label><input id="pfn" name="name" value="${esc(p.name || '')}" maxlength="30" required>
     <span class="lbl">Farbe</span><div class="colors">${PAL.map(c => `<button type="button" class="cdot" style="--c:${c}" data-act="color" data-id="${c}" aria-label="Farbe wählen" aria-pressed="${c === col}"></button>`).join('')}</div>
     <button class="btn sec wide" style="margin-top:16px">Profil speichern</button></form>
-  <span class="lbl">Figur im Muskel-Männchen</span><div class="seg">${[['m', 'Männlich'], ['w', 'Weiblich']].map(([k, l]) => `<button data-act="figure" data-id="${k}" aria-pressed="${mySex() === k}">${l}</button>`).join('')}</div>
-  <h3 class="sh-h">Training</h3>
+  <span class="lbl">Figur im Muskel-Männchen</span><div class="seg">${[['m', 'Männlich'], ['w', 'Weiblich']].map(([k, l]) => `<button data-act="figure" data-id="${k}" aria-pressed="${mySex() === k}">${l}</button>`).join('')}</div>`;
+}
+function shMeTrain() {
+  return `${meTop('Training')}
+  <span class="mgrp">Beim Trainieren</span>
+  <div class="mnav pad">
   ${swH('reps', 'Wiederholungen vorher anzeigen', 'Aus = Blind-Modus: Ziel und letzte Wiederholungen bleiben verborgen. Erst beim Abhaken trägst du ein, wie viele du geschafft hast, und siehst den Vergleich.')}
   ${swH('prev', 'Werte vom letzten Mal', 'Zeigt die Spalte „Vorher“. Antippen übernimmt die Werte.')}
   ${swH('propKg', 'Gewicht auf folgende Sätze übernehmen', 'Änderst du das Gewicht eines Satzes, übernehmen die nächsten Sätze es automatisch.')}
+  ${swH('wake', 'Display anlassen', 'Das iPhone geht während des Trainings nicht in den Ruhezustand.')}</div>
+  <span class="mgrp">Pause</span>
+  <div class="mnav pad">
   ${swH('autoRest', 'Pausentimer automatisch', 'Startet nach jedem abgehakten Arbeitssatz – bei Supersätzen erst nach der letzten Übung.')}
-  ${swH('live', 'Training live mit Crew teilen', 'Deine Crew sieht dein laufendes Training in Echtzeit (Trainingspartner-Modus).')}
   ${swH('push', 'Nachricht bei Pausenende', 'Push-Nachricht, auch wenn das iPhone gesperrt ist. Auf dem iPhone nur über das Icon auf dem Home-Bildschirm.')}
   ${swH('sound', 'Ton bei Pausenende', 'Kurzer Signalton, wenn die Pause vorbei ist und die App offen ist.')}
-  ${swH('wake', 'Display anlassen', 'Das iPhone geht während des Trainings nicht in den Ruhezustand.')}
-  <span class="lbl">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${s < 120 ? s + ' s' : fmt(s / 60) + ' min'}</button>`).join('')}</div>
+  <div class="mn-in"><span class="lbl" style="margin-top:4px">Pausenlänge</span><div class="chips">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip${P.restLen === s ? ' sel' : ''}" data-act="restlen" data-id="${s}">${restTxt(s)}</button>`).join('')}</div></div></div>
+  <span class="mgrp">Steigerung</span>
+  <div class="mnav pad">
   ${swH('prog', 'Automatisch steigern', 'Schaffst du bei allen Sätzen das Wiederholungsziel, schlägt die App beim nächsten Mal mehr Gewicht vor.')}
-  ${P.prog ? `<span class="lbl">Steigerung pro Schritt</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div>` : ''}
-  <h3 class="sh-h">Schritte</h3>
-  <div class="sw"><div><b id="sw-steps">Schritte anzeigen</b><small>Schritte und aktive Kalorien aus Apple Health – über einen Kurzbefehl, den du einmal einrichtest.</small></div><button class="tg" role="switch" aria-labelledby="sw-steps" aria-checked="${stepsOn()}" data-act="pref" data-id="steps"></button></div>
-  ${S.crew && stepsOn() ? `<div class="sw"><div><b id="sw-sst">Schritte in der Crew zeigen</b><small>Deine Crew sieht deine Schritte im Ranking und in deinem Profil. Aus = nur du siehst sie.</small></div><button class="tg" role="switch" aria-labelledby="sw-sst" aria-checked="${!(S.profile && S.profile.share_steps === false)}" data-act="sharesteps"></button></div>` : ''}
-  ${stepsOn() ? `<button class="btn sec wide sm" style="margin-top:10px" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Neu einrichten & Link anzeigen' : 'Schritte einrichten'}</button>` : ''}
-  <h3 class="sh-h">Ernährung</h3>
-  <div class="sw"><div><b id="sw-food">Kalorien &amp; Makros zählen</b><small>Zeigt unten den Tab „Ernährung“: Kalorien und Makros zählen, Barcode-Scanner und Diktieren. Was du isst, sieht nur du.</small></div><button class="tg" role="switch" aria-labelledby="sw-food" aria-checked="${foodOn()}" data-act="pref" data-id="food"></button></div>
-  ${foodOn() && S.crew ? `<div class="sw"><div><b id="sw-fshare">Ernährungs-Wertung in der Crew</b><small>Standard aus. Wer mitmacht, sieht die Kalorien pro Tag der anderen, die auch mitmachen. Was du isst, bleibt privat.</small></div><button class="tg" role="switch" aria-labelledby="sw-fshare" aria-checked="${foodShareOn()}" data-act="sharefood"></button></div>` : ''}
-  <h3 class="sh-h">Cardio</h3>
-  <div class="sw"><div><b id="sw-cardio">Cardio-Bereich</b><small>Zeigt unten den Tab „Cardio“: Laufen, Rad, Skifahren & Co. eintragen, Stoppuhr, Intervall-Trainer und Lauf-Plan bis zum Marathon.</small></div><button class="tg" role="switch" aria-labelledby="sw-cardio" aria-checked="${cardioOn()}" data-act="pref" data-id="cardio"></button></div>
-  ${cardioOn() && foodOn() ? `<div class="sw"><div><b id="sw-cfood">Cardio-Kalorien zum Tagesziel</b><small>Was du beim Cardio verbrennst, kommt am selben Tag auf dein Kalorienziel drauf – als Kohlenhydrate.</small></div><button class="tg" role="switch" aria-labelledby="sw-cfood" aria-checked="${!!cset().food}" data-act="cfood"></button></div>` : ''}
-  ${cardioOn() && S.crew ? `<div class="sw"><div><b id="sw-scar">Cardio in der Crew zeigen</b><small>Deine Crew sieht deine Minuten und Kilometer im Ranking und in deinem Profil. Aus = nur du siehst sie.</small></div><button class="tg" role="switch" aria-labelledby="sw-scar" aria-checked="${!(S.profile && S.profile.share_cardio === false)}" data-act="sharecardio"></button></div>` : ''}
-  <h3 class="sh-h">Darstellung</h3><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
-  <span class="lbl">Akzentfarbe <small class="muted">· ${esc((ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1])}</small></span><div class="acc-row">${ACCENTS.map(([k, l, c1, c2]) => `<button class="acc" style="--a1:${c1};--a2:${c2}" data-act="accent" data-id="${k}" aria-label="Akzentfarbe ${l}" aria-pressed="${(P.accent || 'red') === k}"></button>`).join('')}</div>
-  <h3 class="sh-h">Crew</h3>
-  ${S.crew ? `<div class="sw"><div><b id="sw-sbw">Körpergewicht in der Crew zeigen</b><small>Deine Crew sieht dein aktuelles Körpergewicht und den Verlauf in deinem Profil. Aus = nur du siehst es.</small></div><button class="tg" role="switch" aria-labelledby="sw-sbw" aria-checked="${!(S.profile && S.profile.share_bw === false)}" data-act="sharebw"></button></div>
-  <button class="btn ghost wide" data-act="member" data-id="${esc(S.me)}">${ic('crew')}Mein Profil ansehen</button>
-  <button class="btn ghost wide" data-act="merge">${ic('link')}Übungen zusammenführen</button>` : ''}
-  ${S.crew ? `<div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div><button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>` : `<button class="btn sec wide" data-act="crewsetup">Crew gründen oder beitreten</button>`}
-  <h3 class="sh-h">Konto</h3>
-  ${api && api.demo ? `<button class="btn wide ${S.arm === 'reset' ? 'danger' : 'sec'}" data-act="resetdemo">${S.arm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Demo-Daten zurücksetzen'}</button>` : `<button class="btn sec wide" data-act="logout">${ic('logout')}Abmelden</button>`}
-  <button class="btn ghost wide" style="margin-top:14px" data-act="news">${ic('info')}Neuigkeiten</button>
-  <p class="muted small center" style="margin-top:8px">GYVORA ${VERSION}</p>`;
+  ${P.prog ? `<div class="mn-in"><span class="lbl" style="margin-top:4px">Steigerung pro Schritt</span><div class="seg">${[1, 2.5, 5].map(v => `<button data-act="inc" data-id="${v}" aria-pressed="${P.inc === v}">+${fmt(v)} kg</button>`).join('')}</div></div>` : ''}</div>`;
+}
+function shMeLook() {
+  return `${meTop('Darstellung')}
+  <span class="lbl">Modus</span><div class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie iPhone']].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${P.theme === k}">${l}</button>`).join('')}</div>
+  <span class="lbl">Akzentfarbe <small class="muted">· ${esc((ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1])}</small></span><div class="acc-row">${ACCENTS.map(([k, l, c1, c2]) => `<button class="acc" style="--a1:${c1};--a2:${c2}" data-act="accent" data-id="${k}" aria-label="Akzentfarbe ${l}" aria-pressed="${(P.accent || 'red') === k}"></button>`).join('')}</div>`;
+}
+function shMeLeiste() {
+  const vis = TABS.filter(t => tabOn(t.v));
+  const tabRow = t => {
+    const on = tabOn(t.v), lock = t.v === 'home' && !!W;
+    const extra = t.v === 'cardio' && on && foodOn() ? `<div class="sw sub"><div><b id="sw-cfood">Cardio-Kalorien zum Tagesziel</b><small>Was du beim Cardio verbrennst, kommt am selben Tag auf dein Kalorienziel drauf – als Kohlenhydrate.</small></div><button class="tg" role="switch" aria-labelledby="sw-cfood" aria-checked="${!!cset().food}" data-act="cfood"></button></div>`
+      : t.v === 'crew' && !on && S.crew ? `<p class="muted small tb-note">${ic('info')}<span>Ausgeblendet heißt nicht privat. Was deine Crew sieht, stellst du unter „Crew &amp; Privatsphäre“ ein.</span></p>` : '';
+    return `<div class="tb-row${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${t.c}">${ic(t.i)}</span><div><b id="tb-${t.v}">${t.n}</b><small>${lock ? 'Gerade läuft ein Training – deshalb bleibt es sichtbar.' : t.d}</small></div><button class="tg" role="switch" aria-labelledby="tb-${t.v}" aria-checked="${on}" data-act="tabtg" data-id="${t.v}"${lock ? ' disabled' : ''}></button></div>${extra}</div>`;
+  };
+  const xRow = (k, icon, c, n, d) => { const on = areaOn(k); return `<div class="tb-row${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${c}">${ic(icon)}</span><div><b id="ar-${k}">${n}</b><small>${d}</small></div><button class="tg" role="switch" aria-labelledby="ar-${k}" aria-checked="${on}" data-act="area" data-id="${k}"></button></div>${k === 'steps' && on ? `<button class="btn sec wide sm tb-btn" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Neu einrichten &amp; Link anzeigen' : 'Schritte einrichten'}</button>` : ''}</div>` };
+  return `${meTop('Leiste &amp; Bereiche', 'Bau dir GYVORA so, wie du es brauchst. Was du ausblendest, verschwindet – deine Daten bleiben gespeichert.')}
+  <div class="tb-prev" aria-hidden="true">${vis.map(t => `<span${t.v === S.view ? ' class="cur"' : ''}>${ic(t.i)}<small>${t.n}</small></span>`).join('')}</div>
+  <span class="mgrp">Unten in der Leiste</span>
+  <div class="mnav pad">${TABS.map(tabRow).join('')}</div>
+  <span class="mgrp">Weitere Bereiche</span>
+  <div class="mnav pad">
+    ${xRow('steps', 'steps', '#14b8a6', 'Schritte', 'Schritte aus Apple Health oder Health Connect – auf „Training“, „Fortschritt“ und in der Crew.')}
+    ${xRow('bw', 'scale', '#ec4899', 'Körpergewicht', 'Gewicht eintragen und den Verlauf unter „Fortschritt“ sehen.')}</div>
+  <p class="muted small center">Ein Tab bleibt immer sichtbar.</p>`;
+}
+function shMePriv() {
+  if (!S.crew) return `${meTop('Crew &amp; Privatsphäre')}<div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Sobald du in einer Crew bist, entscheidest du hier für jeden Bereich, was die anderen sehen.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
+  const pr = a => {
+    const on = areaOn(a.k), cr = on && shares(a.k, S.profile);
+    return `<div class="pv-row${cr ? ' on' : ''}${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${cr ? '#22c55e' : '#8f8f98'}">${ic(a.i)}</span><div><b id="pv-${a.k}">${a.n}<em>${cr ? 'In der Crew' : 'Privat'}</em></b><small>${!on ? 'Ausgeblendet – deshalb privat. Einblenden unter „Leiste &amp; Bereiche“.' : cr ? a.c : 'Die Crew sieht nichts davon – und du bekommst die Daten der anderen hier auch nicht.'}</small></div>${on ? `<button class="tg" role="switch" aria-labelledby="pv-${a.k}" aria-checked="${cr}" data-act="areacrew" data-id="${a.k}"></button>` : ''}</div>
+    ${a.k === 'train' && cr ? `<div class="sw sub"><div><b id="sw-live">Training live teilen</b><small>Deine Crew sieht dein laufendes Training in Echtzeit.</small></div><button class="tg" role="switch" aria-labelledby="sw-live" aria-checked="${!!P.live}" data-act="pref" data-id="live"></button></div>` : ''}</div>`;
+  };
+  return `${meTop('Crew &amp; Privatsphäre', 'Du entscheidest pro Bereich: in der Crew teilen oder privat. Privat gilt in beide Richtungen.')}
+  <div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
+  <span class="mgrp">Was deine Crew sieht</span>
+  <div class="mnav pad">${AREAS.map(pr).join('')}</div>
+  <div class="mnav">
+    ${mRow('member', S.me, 'eye', '#8b5cf6', 'Mein Profil ansehen', 'So sehen dich die anderen')}
+    ${mRow('merge', '', 'link', '#0a84ff', 'Übungen zusammenführen', 'Gleiche Übung, verschiedene Namen')}</div>
+  <button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>`;
 }
 function exUse() { const u = {}; for (const w of mine()) for (const e of arr(w.exercises)) { const k = xk(e.n); u[k] = (u[k] || 0) + 1 } return u }
 function ownNames() { const m = new Map(), add = n => { if (!n || exInfo(n)) return; const k = NORM(n); if (k && !m.has(k)) m.set(k, String(n).trim()) }; for (const w of mine()) for (const e of arr(w.exercises)) add(e.n); for (const p of S.plans) for (const d of arr(p.days)) for (const x of arr(d.ex)) if (x) add(x.n); return [...m.values()] }
@@ -1175,9 +1273,9 @@ function shCrewName() {
 function shMember() {
   const id = S.sheet.id, p = id === S.me ? S.profile : prof(id);
   if (!p) return `<div class="grab"></div><h2 id="shT">Profil</h2><p class="muted">Diese Person ist nicht mehr in deiner Crew.</p>`;
-  const ws = WK().filter(w => w.owner === id).sort((a, b) => ts(b) - ts(a)), me = id === S.me, ids = S.crew ? crewIdsNow() : [S.me];
+  const me = id === S.me, tShow = me ? !S.crew || inCrew('train') : crewSees(id, 'train'), ws = tShow ? WK().filter(w => w.owner === id).sort((a, b) => ts(b) - ts(a)) : [], ids = S.crew ? crewIdsNow().filter(x => crewSees(x, 'train')) : [S.me];
   const all = mStats(ws), now = Date.now(), month = mStats(ws.filter(w => mKey(ts(w)) === mKey(now)));
-  const cm = crownMap(ids), st = badgeState(id, cm), bs = earned(st), lv = arr(S.live).find(l => l.owner === id && !me && now - Date.parse(l.updated_at) < LIVE_MAX);
+  const cm = crownMap(ids), st = badgeState(id, cm), bs = earned(st), lv = tShow ? arr(S.live).find(l => l.owner === id && !me && now - Date.parse(l.updated_at) < LIVE_MAX) : null;
   const avgDur = all.n ? Math.round(all.dur / all.n) : 0, since = p.created_at ? new Date(p.created_at).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : '';
   // Bestleistungen (schwerster Satz je Übung)
   const best = {}; for (const w of ws) for (const e of arr(w.exercises)) for (const x of work(e.sets)) { const kg = num(x.kg), r = num(x.r); if (kg <= 0 || r <= 0) continue; const k = xk(e.n), c = best[k]; if (!c || kg > c.kg || (kg === c.kg && r > c.r)) best[k] = { n: canon(e.n), kg, r, t: ts(w) } }
@@ -1187,13 +1285,13 @@ function shMember() {
   // Körpergewicht
   const bw = (me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id)).slice().sort((a, b) => a.day < b.day ? -1 : 1), bwl = bw[bw.length - 1];
   const bw30 = bwl ? bw.filter(e => Date.parse(e.day) >= Date.parse(bwl.day) - 30 * DAY)[0] : null, bwd = bwl && bw30 && bw30 !== bwl ? num(bwl.kg) - num(bw30.kg) : null;
-  const showBw = bw.length && (me ? p.share_bw !== false : true);
+  const showBw = bw.length && (me ? !S.crew || inCrew('bw') : crewSees(id, 'bw'));
   return `<div class="grab"></div>
   <div class="mp-head">${av(id, 84)}<h2 id="shT">${esc(p.name || nameOf(id))}${me ? ' <small>(du)</small>' : ''}</h2>
     <small class="muted">${S.crew && id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${S.crew ? ' · ' + esc(S.crew.name) : ''}${since ? ' · dabei seit ' + esc(since) : ''}</small>
     ${lv ? `<button class="livepill" data-act="partner" data-id="${esc(id)}"><span class="livedot"></span>Trainiert gerade · ${esc(lv.data && lv.data.title || 'Training')}</button>` : ''}
     ${me ? `<p class="mp-note">So sehen dich die anderen in der Crew.</p>` : ''}</div>
-  <div class="rv-grid mp-grid">
+  ${tShow ? `  <div class="rv-grid mp-grid">
     <div><b>${all.n}</b><span>Trainings</span></div>
     <div><b>${streak(ws)}</b><span>${streak(ws) === 1 ? 'Woche' : 'Wochen'} Serie</span></div>
     <div><b>${fmt(all.vol / 1000, all.vol >= 100000 ? 0 : 1)}</b><span>Tonnen bewegt</span></div>
@@ -1204,13 +1302,13 @@ function shMember() {
   ${top.length ? `<h3 class="sh-h">Bestleistungen</h3><div class="mp-list">${top.map(b => `<div class="mp-row">${held.has(xk(b.n)) ? `<span class="ti crown">${ic('crown')}</span>` : `<span class="ti">${ic('trophy')}</span>`}<div><b>${esc(b.n)}</b><small>${esc(dayFmt(b.t))}</small></div><span class="mp-v">${fmt(b.kg)} kg<small>× ${fmt(b.r, 0)}</small></span></div>`).join('')}</div>` : ''}
   ${(() => { const R = S.mpR || 'w', from = R === 'w' ? weekStart(now) : R === 'm' ? now - 30 * DAY : 0, L = mLoad(ws.filter(w => ts(w) >= from).flatMap(w => arr(w.exercises))), when = R === 'w' ? 'diese Woche' : R === 'm' ? 'in 30 Tagen' : 'insgesamt';
     return `<div class="sh-h mp-mh"><h3>Trainierte Muskeln</h3><div class="seg mini">${[['w', 'Woche'], ['m', '30 Tage'], ['a', 'Gesamt']].map(([k, l]) => `<button data-act="mpr" data-id="${k}" aria-pressed="${R === k}">${l}</button>`).join('')}</div></div>
-    <div class="mp-map">${Object.keys(L).length ? bodyMap(L, { cap: R === 'w' ? 12 : 0, when, sex: sexOf(id) }) + `<p class="muted small center">${esc(topMus(L, 4).join(' · '))}</p>` : `<p class="muted center" style="padding:24px 0">${ws.some(w => ts(w) >= from) ? 'Für diese Trainings sind keine Muskeln hinterlegt.' : R === 'w' ? 'Diese Woche noch kein Training.' : 'Noch keine Trainings.'}</p>`}</div>` })()}
+    <div class="mp-map">${Object.keys(L).length ? bodyMap(L, { cap: R === 'w' ? 12 : 0, when, sex: sexOf(id) }) + `<p class="muted small center">${esc(topMus(L, 4).join(' · '))}</p>` : `<p class="muted center" style="padding:24px 0">${ws.some(w => ts(w) >= from) ? 'Für diese Trainings sind keine Muskeln hinterlegt.' : R === 'w' ? 'Diese Woche noch kein Training.' : 'Noch keine Trainings.'}</p>`}</div>` })()}` : `<div class="mp-fav muted-n">${ic('lock')}<p>${me ? 'Dein Krafttraining ist privat: Die Crew sieht keine Trainings, Rekorde, Abzeichen und Pläne von dir.' : !inCrew('train') ? 'Du teilst dein Krafttraining nicht mit der Crew – deshalb siehst du hier auch keine Trainings der anderen.' : `${esc(first(p.name || nameOf(id)))} teilt das Krafttraining nicht mit der Crew.`}${me || !inCrew('train') ? ' <a class="lnk" data-act="menuareas">Ändern</a>' : ''}</p></div>`}
   ${showBw ? `<h3 class="sh-h">Körpergewicht</h3><div class="mp-bw"><div><b>${fmt(num(bwl.kg))} kg</b><small>${bwd === null ? esc(dayFmt(Date.parse(bwl.day))) : `${bwd > 0 ? '+' : bwd < 0 ? '−' : '±'}${fmt(Math.abs(bwd))} kg in 30 Tagen`}</small></div><svg id="mpbw" class="mp-spark" aria-hidden="true"></svg></div>`
-      : me ? `<div class="mp-fav muted-n">${ic('info')}<p>Dein Körpergewicht ist privat. Wenn du willst, gibst du es im Menü unter „Crew“ für deine Crew frei.</p></div>` : ''}
+      : me && S.crew && areaOn('bw') ? `<div class="mp-fav muted-n">${ic('lock')}<p>Dein Körpergewicht ist privat. <a class="lnk" data-act="menuareas">Für die Crew freigeben</a></p></div>` : ''}
   ${memberSteps(id, me)}
   ${memberCardio(id, me)}
-  ${bs.length ? `<h3 class="sh-h">Abzeichen <small class="muted">· ${bs.length} von ${BADGES.length}</small></h3><div class="mp-badges">${bs.map(b => `<span title="${esc(b.n)}">${bHex(b, 'on sm')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
-  ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}
+  ${tShow ? `  ${bs.length ? `<h3 class="sh-h">Abzeichen <small class="muted">· ${bs.length} von ${BADGES.length}</small></h3><div class="mp-badges">${bs.map(b => `<span title="${esc(b.n)}">${bHex(b, 'on sm')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
+  ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}` : ''}
   ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
 }
 /* ===== Neuigkeiten ===== */
@@ -1960,7 +2058,7 @@ function shStepMan() {
   <p class="err" id="stErr"></p><button class="btn pri big" style="margin-top:16px">Speichern</button></form>`;
 }
 function crewSteps(ids) {
-  if (!stepsOn()) return '';
+  if (!inCrew('steps')) return '';
   const t = todayStr(), ws = dstr(new Date(weekStart(Date.now()))), mode = S.stMode === 'w' ? 'w' : 'd';
   const vis = id => id === S.me || (prof(id) || {}).share_steps !== false;
   const rows = ids.filter(vis).map(id => { const ds = arr(S.steps).filter(s => s.owner === id); const d = num((ds.find(s => s.day === t) || {}).steps), w = ds.filter(s => s.day >= ws && s.day <= t).reduce((a, s) => a + num(s.steps), 0), wd = ds.filter(s => s.day >= ws && s.day <= t).length; return { id, v: mode === 'd' ? d : w, avg: wd ? w / wd : 0, has: ds.length > 0 } }).filter(r => r.has);
@@ -1971,8 +2069,7 @@ function crewSteps(ids) {
   ${!rows.some(r => r.id === S.me) ? `<button class="btn ghost wide sm" data-act="stepsetup">${ic('steps')}Mach mit – Schritte verbinden</button>` : ''}</div>`;
 }
 function memberSteps(id, me) {
-  if (!stepsOn()) return '';
-  const p = me ? S.profile : prof(id); if (!me && p && p.share_steps === false) return '';
+  if (!crewSees(id, 'steps')) return '';
   const t = todayStr(), ds = arr(S.steps).filter(s => s.owner === id); if (!ds.length) return '';
   const d7 = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6)), l7 = ds.filter(s => d7.includes(s.day)), avg = l7.length ? l7.reduce((a, s) => a + num(s.steps), 0) / l7.length : 0, td = ds.find(s => s.day === t);
   return `<h3 class="sh-h">Schritte</h3><div class="mp-bw"><div><b>${fmt(td ? td.steps : 0, 0)}</b><small>heute</small></div><div><b>${fmt(avg, 0)}</b><small>Ø letzte 7 Tage</small></div></div>`;
@@ -2279,7 +2376,7 @@ function shCGoal() {
 
 /* ---------- Crew & Profil ---------- */
 function crewCardio(ids) {
-  if (!cardioOn()) return '';
+  if (!inCrew('cardio')) return '';
   const ws = wsOf(Date.now()), mode = S.cMode === 'km' ? 'km' : 'min', vis = id => id === S.me || (prof(id) || {}).share_cardio !== false;
   const rows = ids.filter(vis).map(id => { const w = cWeek(id, ws); return { id, v: w[mode], n: w.n, has: arr(S.cardio).some(c => c.owner === id) } }).filter(r => r.has);
   if (!rows.length) return '';
@@ -2288,8 +2385,7 @@ function crewCardio(ids) {
   <div class="card lbc cr-lb">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r.v > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r.v / mx * 100}%"></i></div></div><span class="v">${fmt(r.v, mode === 'km' ? 1 : 0)}<small>${mode === 'km' ? 'km' : 'min'} · ${r.n}×</small></span></div>`).join('')}</div>`;
 }
 function memberCardio(id, me) {
-  if (!cardioOn()) return '';
-  const p = me ? S.profile : prof(id); if (!me && p && p.share_cardio === false) return '';
+  if (!crewSees(id, 'cardio')) return '';
   const l = arr(S.cardio).filter(c => c.owner === id).sort((a, b) => cTs(b) - cTs(a)); if (!l.length) return '';
   const w = cWeek(id, wsOf(Date.now())), last = l[0];
   return `<h3 class="sh-h">Cardio</h3><div class="mp-bw"><div><b>${fmt(w.min, 0)} min</b><small>diese Woche</small></div><div><b>${esc(ctype(last.type)[1])}</b><small>zuletzt · ${esc(dayTitle(last.day))}</small></div></div>`;
@@ -2337,7 +2433,7 @@ function cfdWeek(id, ws) {
   return { today: td ? num(td.kcal) : 0, avg: l.length ? l.reduce((a, r) => a + num(r.kcal), 0) / l.length : 0, n: l.length };
 }
 function crewFoodCard(ids) {
-  if (!foodOn() || !S.crew || !foodShareOn()) return '';
+  if (!inCrew('food')) return '';
   const ws = wsOf(Date.now()), mode = S.cfMode === 'avg' ? 'avg' : 'today';
   const part = ids.filter(id => id === S.me || arr(S.cfd).some(r => r.owner === id));
   const rows = part.map(id => ({ id, ...cfdWeek(id, ws) })).sort((a, b) => b[mode] - a[mode]);
@@ -2400,13 +2496,13 @@ function render() {
   else if (!S.me) h = vAuth();
   else if (!S.loaded) h = vSkeleton();
   else if (needsCrew()) h = vOnboard();
-  else { if (S.view === 'essen' && !foodOn()) { S.view = 'home'; if (location.hash === '#essen') history.replaceState(null, '', '#home') } if (S.view === 'cardio' && !cardioOn()) { S.view = 'home'; if (location.hash === '#cardio') history.replaceState(null, '', '#home') } CREV = S.crew ? crewEvents(crewIdsNow()) : {}; BADGEV = badgeEvents(S.crew ? crewIdsNow() : [S.me]); h = ({ home: vHome, plaene: vPlans, essen: vFood, cardio: vCardio, fortschritt: vProgress, crew: vCrew })[S.view]() }
+  else { if (!tabOn(S.view)) { const f = firstTab(); S.view = f; if (location.hash !== '#' + f) history.replaceState(null, '', '#' + f) } CREV = S.crew ? crewEvents(crewIdsNow().filter(id => id === S.me || crewSees(id, 'train'))) : {}; BADGEV = badgeEvents(S.crew ? crewIdsNow() : [S.me]); h = ({ home: vHome, plaene: vPlans, essen: vFood, cardio: vCardio, fortschritt: vProgress, crew: vCrew })[S.view]() }
   keepX(main, () => { main.innerHTML = h });
   if (S.animate) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); S.animate = false; countUp(main) }
   else main.classList.remove('enter');
   if (S.loaded) fAnim(main);
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.body.classList.toggle('nofood', !foodOn()); document.body.classList.toggle('nocardio', !cardioOn()); document.body.classList.toggle('tabs6', foodOn() && cardioOn());
+  { let n = 0; $$('.tabs a').forEach(a => { const on = tabOn(a.getAttribute('href').slice(1)); a.hidden = !on; if (on) n++ }); document.body.dataset.tabs = n; document.body.classList.toggle('tabs6', n >= 6) }
   appbarUpdate();
   chartRO.disconnect(); ['chart', 'bwchart'].forEach(id => { const s = $('#' + id); if (s) chartRO.observe(s) }); drawCharts();
   tickClock(); tickRest(); checkPendingPlan(); checkNews();
@@ -2862,6 +2958,37 @@ document.addEventListener('click', async ev => {
       break;
     }
     case 'menu': if (S.me && S.loaded) openSheet('me'); break;
+    case 'menuareas': if (S.me && S.loaded) openSheet({ k: 'me', pg: 'priv' }); break;
+    case 'mepg': S.sheet = { k: 'me', pg: id }; S.arm = null; renderSheet(); $('#panel').scrollTop = 0; break;
+    case 'meback': S.sheet = { k: 'me' }; S.arm = null; renderSheet(); $('#panel').scrollTop = 0; break;
+    case 'tabtg': {
+      const t = TABS.find(x => x.v === id); if (!t || (id === 'home' && W)) break;
+      const on = tabOn(id);
+      if (on && TABS.filter(x => tabOn(x.v)).length <= 1) { toast('Ein Tab muss bleiben.'); renderSheet(); break }
+      let msg = on ? `${t.n} ist ausgeblendet – deine Daten bleiben gespeichert.` : `${t.n} ist wieder unten in der Leiste.`;
+      if (id === 'essen' || id === 'cardio') {
+        const k = id === 'essen' ? 'food' : 'cardio'; P[k] = !on; saveP();
+        if (on && S.crew && shares(k, S.profile)) { try { await setShare(k, false); msg += ' Für die Crew ist es jetzt privat.' } catch (e) { fail(e) } }
+      } else { P.hide = { ...(P.hide || {}), [id]: on }; saveP() }
+      render(); renderSheet(); toast(msg); break;
+    }
+    case 'area': {
+      const a = AREAS.find(x => x.k === id); if (!a || id === 'train') break;
+      const was = areaOn(id), wasShared = !!S.crew && shares(id, S.profile);
+      if (id === 'steps') { P.steps = !was; if (P.steps) P.stepsHint = true } else P[id] = !was;
+      saveP();
+      let msg = was ? `${a.n} ist ausgeblendet. Deine Daten bleiben gespeichert.` : `${a.n} ist wieder da.`;
+      if (was && wasShared) { try { await setShare(id, false); msg += ' Deine Crew sieht den Bereich nicht mehr.' } catch (e) { fail(e) } }
+      else if (!was && S.crew && !shares(id, S.profile)) msg += ' In der Crew ist er privat – einschalten kannst du das direkt hier.';
+      render(); renderSheet(); toast(msg); break;
+    }
+    case 'areacrew': {
+      const a = AREAS.find(x => x.k === id); if (!a || !S.crew) break;
+      if (id === 'food') { if (shares('food', S.profile)) { try { await setShare('food', false); render(); renderSheet(); toast('Du bist aus der Ernährungs-Wertung raus.') } catch (e) { fail(e) } } else openSheet({ k: 'fshare' }); break }
+      const v = !shares(id, S.profile);
+      try { await setShare(id, v); render(); renderSheet(); toast(v ? `Deine Crew sieht jetzt: ${a.n}.` : `${a.n} ist jetzt privat – für die Crew und für dich in der Crew-Ansicht.`) } catch (e) { fail(e) }
+      break;
+    }
     case 'closesheet': { const w = closeSheet(); if (w && w.k === 'ivrun') render(); break }
     case 'sumdone': closeSheet(); go('fortschritt'); break;
     case 'togglereps': P.reps = !P.reps; saveP(); render(); toast(P.reps ? 'Wiederholungen werden wieder angezeigt.' : 'Blind-Modus: Du siehst die Wiederholungen erst beim Abhaken.'); break;
