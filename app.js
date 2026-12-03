@@ -1,12 +1,14 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.11.0';
+const VERSION = '2.11.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.11.1', d: '2026-12-03', items: [
+    { i: 'lock', t: 'Training ausblenden = privat', d: 'Blendest du den Tab „Training“ aus, machst du beim Training in der Crew nicht mehr mit: Die anderen sehen deine Trainings nicht, und du siehst Ranking, Rekorde, Rückblick und Trainings der anderen auch nicht. In der Crew siehst du nur noch die Bereiche, bei denen du selbst dabei bist.' }] },
   { v: '2.11.0', d: '2026-12-03', items: [
     { i: 'layers', t: 'Bau dir deine App', d: 'Jeder Tab unten lässt sich ausblenden: Training, Pläne, Ernährung, Cardio, Fortschritt und Crew. Wer nur Kalorien zählen will, behält einfach „Ernährung“. Profilbild → „Leiste & Bereiche“.' },
     { i: 'lock', t: 'Crew & Privatsphäre', d: 'Pro Bereich entscheidest du: in der Crew teilen oder privat. Privat gilt in beide Richtungen – die Crew sieht nichts davon, und du bekommst die Daten der anderen dort auch nicht. Auch dein Krafttraining kannst du jetzt privat halten.' },
@@ -1055,7 +1057,7 @@ const AREAS = [
   { k: 'food', n: 'Ernährung', i: 'apple', d: 'Tab „Ernährung“: Kalorien und Makros, Barcode-Scanner und Diktieren.', c: 'Deine Kalorien pro Tag im Ranking – nur mit denen, die auch mitmachen. Was du isst, bleibt privat.' },
   { k: 'steps', n: 'Schritte', i: 'steps', d: 'Schritte aus Apple Health oder Health Connect.', c: 'Deine Schritte im Schritte-Ranking und in deinem Profil.' },
   { k: 'bw', n: 'Körpergewicht', i: 'scale', d: 'Gewicht eintragen und den Verlauf unter „Fortschritt“ sehen.', c: 'Dein aktuelles Gewicht und der Verlauf in deinem Profil.' }];
-function areaOn(k) { return k === 'food' ? foodOn() : k === 'cardio' ? cardioOn() : k === 'steps' ? stepsOn() : k === 'bw' ? P.bw !== false : true }
+function areaOn(k) { return k === 'food' ? foodOn() : k === 'cardio' ? cardioOn() : k === 'steps' ? stepsOn() : k === 'bw' ? P.bw !== false : k === 'train' ? !(P.hide && P.hide.home) : true }
 function shares(k, p) { if (!p) return false; return k === 'food' ? p.share_food === true : p['share_' + k] !== false }
 function inCrew(k) { return !!S.crew && areaOn(k) && shares(k, S.profile) }
 function crewSees(id, k) { return id === S.me ? inCrew(k) : inCrew(k) && shares(k, prof(id)) }
@@ -1147,6 +1149,7 @@ function shMeLeiste() {
   const tabRow = t => {
     const on = tabOn(t.v), lock = t.v === 'home' && !!W;
     const extra = t.v === 'cardio' && on && foodOn() ? `<div class="sw sub"><div><b id="sw-cfood">Cardio-Kalorien zum Tagesziel</b><small>Was du beim Cardio verbrennst, kommt am selben Tag auf dein Kalorienziel drauf – als Kohlenhydrate.</small></div><button class="tg" role="switch" aria-labelledby="sw-cfood" aria-checked="${!!cset().food}" data-act="cfood"></button></div>`
+      : t.v === 'home' && !on && S.crew ? `<p class="muted small tb-note">${ic('lock')}<span>Ausgeblendet heißt hier auch privat: Die Crew sieht dein Training nicht, und du siehst Ranking, Rekorde und Trainings der anderen nicht.</span></p>`
       : t.v === 'crew' && !on && S.crew ? `<p class="muted small tb-note">${ic('info')}<span>Ausgeblendet heißt nicht privat. Was deine Crew sieht, stellst du unter „Crew &amp; Privatsphäre“ ein.</span></p>` : '';
     return `<div class="tb-row${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${t.c}">${ic(t.i)}</span><div><b id="tb-${t.v}">${t.n}</b><small>${lock ? 'Gerade läuft ein Training – deshalb bleibt es sichtbar.' : t.d}</small></div><button class="tg" role="switch" aria-labelledby="tb-${t.v}" aria-checked="${on}" data-act="tabtg" data-id="${t.v}"${lock ? ' disabled' : ''}></button></div>${extra}</div>`;
   };
@@ -1165,7 +1168,7 @@ function shMePriv() {
   if (!S.crew) return `${meTop('Crew &amp; Privatsphäre')}<div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Sobald du in einer Crew bist, entscheidest du hier für jeden Bereich, was die anderen sehen.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
   const pr = a => {
     const on = areaOn(a.k), cr = on && shares(a.k, S.profile);
-    return `<div class="pv-row${cr ? ' on' : ''}${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${cr ? '#22c55e' : '#8f8f98'}">${ic(a.i)}</span><div><b id="pv-${a.k}">${a.n}<em>${cr ? 'In der Crew' : 'Privat'}</em></b><small>${!on ? 'Ausgeblendet – deshalb privat. Einblenden unter „Leiste &amp; Bereiche“.' : cr ? a.c : 'Die Crew sieht nichts davon – und du bekommst die Daten der anderen hier auch nicht.'}</small></div>${on ? `<button class="tg" role="switch" aria-labelledby="pv-${a.k}" aria-checked="${cr}" data-act="areacrew" data-id="${a.k}"></button>` : ''}</div>
+    return `<div class="pv-row${cr ? ' on' : ''}${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${cr ? '#22c55e' : '#8f8f98'}">${ic(a.i)}</span><div><b id="pv-${a.k}">${a.n}<em>${cr ? 'In der Crew' : 'Privat'}</em></b><small>${!on ? 'Ausgeblendet – deshalb privat, in beide Richtungen. Einblenden unter „Leiste &amp; Bereiche“.' : cr ? a.c : 'Die Crew sieht nichts davon – und du bekommst die Daten der anderen hier auch nicht.'}</small></div>${on ? `<button class="tg" role="switch" aria-labelledby="pv-${a.k}" aria-checked="${cr}" data-act="areacrew" data-id="${a.k}"></button>` : ''}</div>
     ${a.k === 'train' && cr ? `<div class="sw sub"><div><b id="sw-live">Training live teilen</b><small>Deine Crew sieht dein laufendes Training in Echtzeit.</small></div><button class="tg" role="switch" aria-labelledby="sw-live" aria-checked="${!!P.live}" data-act="pref" data-id="live"></button></div>` : ''}</div>`;
   };
   return `${meTop('Crew &amp; Privatsphäre', 'Du entscheidest pro Bereich: in der Crew teilen oder privat. Privat gilt in beide Richtungen.')}
@@ -2966,10 +2969,10 @@ document.addEventListener('click', async ev => {
       const on = tabOn(id);
       if (on && TABS.filter(x => tabOn(x.v)).length <= 1) { toast('Ein Tab muss bleiben.'); renderSheet(); break }
       let msg = on ? `${t.n} ist ausgeblendet – deine Daten bleiben gespeichert.` : `${t.n} ist wieder unten in der Leiste.`;
-      if (id === 'essen' || id === 'cardio') {
-        const k = id === 'essen' ? 'food' : 'cardio'; P[k] = !on; saveP();
-        if (on && S.crew && shares(k, S.profile)) { try { await setShare(k, false); msg += ' Für die Crew ist es jetzt privat.' } catch (e) { fail(e) } }
-      } else { P.hide = { ...(P.hide || {}), [id]: on }; saveP() }
+      const ak = { essen: 'food', cardio: 'cardio', home: 'train' }[id];
+      if (id === 'essen' || id === 'cardio') { P[ak] = !on; saveP() } else { P.hide = { ...(P.hide || {}), [id]: on }; saveP() }
+      if (ak && on && S.crew && shares(ak, S.profile)) { try { await setShare(ak, false); msg = id === 'home' ? 'Training ist ausgeblendet und in der Crew privat – auch die Trainings der anderen siehst du dort nicht mehr.' : msg + ' Für die Crew ist es jetzt privat.' } catch (e) { fail(e) } }
+      else if (ak && !on && S.crew && !shares(ak, S.profile)) msg += ' In der Crew ist es privat – einschalten unter „Crew & Privatsphäre“.';
       render(); renderSheet(); toast(msg); break;
     }
     case 'area': {
