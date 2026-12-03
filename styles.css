@@ -1416,3 +1416,38 @@ body[data-tabs="1"] .tabs-in,body[data-tabs="2"] .tabs-in{max-width:320px}
 .tb-prev .i{width:21px;height:21px}
 .tb-prev span.cur{color:var(--ink)}
 .tb-prev span.cur .i{color:var(--red)}
+
+/* ===== 2.12: Quality of Life ===== */
+/* Schnellnavigation */
+.jumpbar{position:sticky;top:calc(var(--safe-t) + 58px);z-index:15;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px calc(-1 * max(4vw,16px)) 12px;padding:8px max(4vw,16px);background:var(--wkbg);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.jumpbar::-webkit-scrollbar{display:none}
+.jumpbar button{flex:none;border:1px solid var(--line);background:var(--s1);color:var(--mut);font:600 13px var(--fb);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s}
+.jumpbar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.jmp-t{scroll-margin-top:120px}
+/* Kompakte Trainings-Kopfzeile beim Scrollen */
+.wkhead{transition:padding .2s var(--ease)}
+.wkhead .wk-top h1{transition:font-size .2s var(--ease)}
+.wkhead.mini{padding-top:8px;padding-bottom:8px}
+.wkhead.mini .wk-top .muted,.wkhead.mini .livechips{display:none}
+.wkhead.mini .wk-top h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkhead.mini .wk-top>div{min-width:0}
+.wkhead.mini .wk-top .btn.pri{min-height:36px;padding:6px 16px;font-size:14px}
+.wkhead.mini .wk-stats{margin-top:6px;font-size:13px}
+.wkhead.mini .rt-tg{min-height:28px;padding:2px 4px 2px 10px}
+.wkhead.mini .prog{margin-top:7px;height:4px}
+/* Übungskarte: Aktionen in einer Zeile */
+.exact{flex-wrap:nowrap}
+@media (max-width:370px){.exact .lbt{display:none}.exact .btn.sm{padding-left:10px;padding-right:10px}}
+@media (max-width:380px){.stp-lnks .lbt{display:none}.stp-lnks{gap:4px}.stp-lnks .lnk{padding:6px}}
+/* Crew-Karte */
+.crew-h .stack{flex:none;margin-top:4px}
+.crew-h h2.cname{overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto;font-size:clamp(20px,6vw,26px)}
+.stack .av.more{background:var(--s3);color:var(--ink);font:700 12px var(--fb)}
+.mall{margin:2px 0 6px}
+/* Lange Namen in Rekorden, Rückblick und Ranglisten */
+.crec summary>div{min-width:0}
+.crec summary b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+@media (max-width:360px){.crec .v{font-size:16px}.crec summary{gap:10px}}
+.rv-rows p span{min-width:84px}
+.rv-rows p b{min-width:0;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.lb .v small{white-space:normal;max-width:8.5em;margin-left:auto}

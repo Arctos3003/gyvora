@@ -1,12 +1,18 @@
 /* GYVORA – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.11.2';
+const VERSION = '2.12.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.12.0', d: '2026-12-03', items: [
+    { i: 'dumbbell', t: 'Mehr Platz beim Training', d: 'Sobald du scrollst, schrumpft die Kopfzeile mit Zeit, Sätzen und „Beenden“ auf eine schmale Leiste – mehr Platz für deine Sätze.' },
+    { i: 'layers', t: 'Schnell springen', d: 'Auf „Crew“ und „Fortschritt“ gibt es oben eine Leiste mit allen Abschnitten. Ein Tipp springt direkt hin, beim Scrollen leuchtet mit, wo du gerade bist.' },
+    { i: 'crew', t: 'Aufgeräumte Crew-Seite', d: 'Die Mitgliederliste zeigt erst 5 Leute – der Rest mit „Alle anzeigen“. „Entfernen“ findet der Gründer jetzt im Profil der Person statt in jeder Zeile.' },
+    { i: 'up', t: 'Tabs wie bei iPhone-Apps', d: 'Den aktiven Tab nochmal antippen bringt dich nach oben. Und wenn du zwischen Tabs wechselst, bist du wieder genau da, wo du warst.' },
+    { i: 'check', t: 'Viele kleine Anzeigefehler behoben', d: 'Vor allem auf kleineren iPhones: Avatare und Crew-Name in der Crew-Karte, lange Übungsnamen bei Rekorden und im Rückblick, der ⋯-Knopf bei Übungen und die Schritte-Überschrift.' }] },
   { v: '2.11.1', d: '2026-12-03', items: [
     { i: 'lock', t: 'Training ausblenden = privat', d: 'Blendest du den Tab „Training“ aus, machst du beim Training in der Crew nicht mehr mit: Die anderen sehen deine Trainings nicht, und du siehst Ranking, Rekorde, Rückblick und Trainings der anderen auch nicht. In der Crew siehst du nur noch die Bereiche, bei denen du selbst dabei bist.' }] },
   { v: '2.11.0', d: '2026-12-03', items: [
@@ -772,8 +778,8 @@ function exCard(e, i) {
     <input type="number" inputmode="decimal" step="0.5" min="0" aria-label="Gewicht Satz ${j + 1}" data-f="kg" data-i="${i}" data-j="${j}" value="${esc(s.kg)}" placeholder="kg">
     <input class="cr" type="number" inputmode="numeric" min="0" aria-label="Wiederholungen Satz ${j + 1}" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${esc(s.tr || 'Wdh.')}">
     <button class="chk" data-act="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Satz ${j + 1} erledigt">${ic('check')}</button></div>` }).join('')}</div>
-  <div class="exact"><button class="btn sm" data-act="addset" data-i="${i}">${ic('plus')}Satz</button><button class="btn sm ghost" data-act="adddrop" data-i="${i}">${ic('drop')}Drop</button>${st.length > 1 ? `<button class="btn icon sm ghost" data-act="rmset" data-i="${i}" aria-label="Letzten Satz entfernen">${ic('minus')}</button>` : ''}<span class="sp"></span>
-  ${st.some(x => !x.done && !x.sk) ? `<button class="btn sm ghost" data-act="skipset" data-i="${i}" aria-label="Nächsten Satz überspringen">${ic('skip')}Skip</button>` : ''}<button class="btn icon sm ghost" data-act="exopt" data-i="${i}" aria-label="Optionen für ${esc(e.n)}">${ic('dots')}</button></div>`}
+  <div class="exact"><button class="btn sm" data-act="addset" data-i="${i}">${ic('plus')}Satz</button><button class="btn sm ghost" data-act="adddrop" data-i="${i}" aria-label="Dropsatz hinzufügen">${ic('drop')}<span class="lbt">Drop</span></button>${st.length > 1 ? `<button class="btn icon sm ghost" data-act="rmset" data-i="${i}" aria-label="Letzten Satz entfernen">${ic('minus')}</button>` : ''}<span class="sp"></span>
+  ${st.some(x => !x.done && !x.sk) ? `<button class="btn sm ghost" data-act="skipset" data-i="${i}" aria-label="Nächsten Satz überspringen">${ic('skip')}<span class="lbt">Skip</span></button>` : ''}<button class="btn icon sm ghost" data-act="exopt" data-i="${i}" aria-label="Optionen für ${esc(e.n)}">${ic('dots')}</button></div>`}
   </section>`;
 }
 
@@ -1028,12 +1034,14 @@ function vCrew() {
   const owner = S.crew.created_by === S.me, cm = crownMap(tIds);
   return `<h1 class="vt">Crew</h1>
   ${liveCards()}
-  <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2 class="cname">${esc(S.crew.name)}${owner ? `<button class="btn icon sm ghost" data-act="crewname" aria-label="Crew-Namen ändern">${ic('edit')}</button>` : ''}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 5).map(id => av(id, 38)).join('')}</div></div>
+  <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2 class="cname">${esc(S.crew.name)}${owner ? `<button class="btn icon sm ghost" data-act="crewname" aria-label="Crew-Namen ändern">${ic('edit')}</button>` : ''}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 4).map(id => av(id, 34)).join('')}${ids.length > 4 ? `<span class="av more" style="--s:34px">+${ids.length - 4}</span>` : ''}</div></div>
     <div class="code"><div><small>Einladungscode</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
     ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}
     ${crewShareLine()}</section>
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
-  <div class="card mlist">${ids.slice().sort((a, b) => (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')).map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${crewSees(id, 'train') ? ` · ${earned(badgeState(id, cm)).length} Abzeichen` : ''}</small></div>${owner && id !== S.me ? `<button class="btn sm ${S.arm === 'k' + id ? 'danger' : 'ghost'}" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich?' : 'Entfernen'}</button>` : ''}<i class="mchev">${ic('chev')}</i></div>`).join('')}</div>
+  ${(() => { const srt = ids.slice().sort((a, b) => (b === S.me) - (a === S.me) || (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')), show = S.mAll ? srt : srt.slice(0, 5);
+    return `<div class="card mlist">${show.map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${crewSees(id, 'train') ? ` · ${earned(badgeState(id, cm)).length} Abzeichen` : ''}</small></div><i class="mchev">${ic('chev')}</i></div>`).join('')}
+    ${srt.length > 5 ? `<button class="btn ghost wide sm mall" data-act="mall">${S.mAll ? 'Weniger anzeigen' : `Alle ${srt.length} Mitglieder anzeigen`}</button>` : ''}</div>` })()}
   ${tOn ? `  <div class="sec-h"><h3>Diese Woche</h3><div class="seg mini"><button data-act="lbmode" data-id="n" aria-pressed="${key === 'n'}">Trainings</button><button data-act="lbmode" data-id="v" aria-pressed="${key === 'v'}">Volumen</button></div></div>
   <div class="card lbc">${rows.map((r, k) => `<div class="lb" data-act="member" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="rk">${k === 0 && r[key] > 0 ? ic('trophy') : k + 1}</span>${av(r.id, 38)}<div class="nm"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' <small>(du)</small>' : ''}</b><div class="tr"><i style="width:${r[key] / mx * 100}%"></i></div></div><span class="v">${key === 'n' ? r.n : fmt(r.v / 1000) + ' t'}<small>${r.tot} ${r.tot === 1 ? 'Training' : 'Trainings'} gesamt</small></span></div>`).join('')}</div>` : ''}
   ${crewSteps(ids)}
@@ -1319,7 +1327,8 @@ function shMember() {
   ${memberCardio(id, me)}
   ${tShow ? `  ${bs.length ? `<h3 class="sh-h">Abzeichen <small class="muted">· ${bs.length} von ${BADGES.length}</small></h3><div class="mp-badges">${bs.map(b => `<span title="${esc(b.n)}">${bHex(b, 'on sm')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   ${ws.length ? `<h3 class="sh-h">Letzte Trainings</h3><div class="mp-list">${ws.slice(0, 5).map(w => `<div class="mp-row"><span class="ti">${ic('timer')}</span><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${w.duration_min || 0} min</small></div><span class="mp-v">${setsCount(w.exercises)} Sätze<small>${fmt((+w.volume || 0) / 1000, 1)} t</small></span></div>`).join('')}</div>` : `<p class="muted center" style="margin:18px 0">Noch keine Trainings.</p>`}` : ''}
-  ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}`;
+  ${me ? `<button class="btn sec wide" style="margin-top:18px" data-act="menu">${ic('edit')}Profil &amp; Einstellungen</button>` : ''}
+  ${!me && S.crew && S.crew.created_by === S.me ? `<button class="btn wide ${S.arm === 'k' + id ? 'danger' : 'ghost'}" style="margin-top:18px" data-act="kick" data-id="${esc(id)}">${S.arm === 'k' + id ? 'Wirklich entfernen? Nochmal tippen' : 'Aus der Crew entfernen'}</button>` : ''}`;
 }
 /* ===== Neuigkeiten ===== */
 const vNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
@@ -1998,7 +2007,7 @@ function stepsHome() {
     return `<article class="card stp-hint"><span class="stp-ic">${ic('steps')}</span><div><h3>Schritte aus Apple Health</h3><p class="muted">Einmal einrichten – dann zählt GYVORA deine Schritte und aktiven Kalorien automatisch mit${S.crew ? ' und ihr habt ein Schritte-Ranking in der Crew' : ''}.</p><div class="row"><button class="btn pri sm" data-act="stepsetup">Einrichten</button><button class="btn ghost sm" data-act="stepshide">Später</button></div></div></article>`;
   }
   const g = stepGoal(), v = td ? num(td.steps) : 0, days = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6));
-  return `<div class="sec-h"><h3>Schritte</h3><span class="stp-lnks"><button class="lnk" data-act="stepsetup">${ic('link')}Einrichten</button>${IS_ANDROID ? `<button class="lnk" data-act="stepman">${ic('edit')}Eintragen</button>` : `<button class="lnk" data-act="steprun">${ic('refresh')}Aktualisieren</button>`}</span></div>
+  return `<div class="sec-h"><h3>Schritte</h3><span class="stp-lnks"><button class="lnk" data-act="stepsetup" aria-label="Schritte einrichten">${ic('link')}<span class="lbt">Einrichten</span></button>${IS_ANDROID ? `<button class="lnk" data-act="stepman" aria-label="Schritte eintragen">${ic('edit')}<span class="lbt">Eintragen</span></button>` : `<button class="lnk" data-act="steprun" aria-label="Schritte aktualisieren">${ic('refresh')}<span class="lbt">Aktualisieren</span></button>`}</span></div>
   <article class="card stp" data-act="steps" role="button" tabindex="0" aria-label="Schritte im Detail">
     ${stepRing(v, g, 74)}
     <div class="stp-m"><b data-count="${v}">${fmt(v, 0)}</b><span>${v >= g ? `<em>${ic('check')}Ziel geschafft</em>` : `noch ${fmt(g - v, 0)} bis ${kFmt(g)}`}</span><small>${td && num(td.kcal) ? `${ic('flame')}${fmt(td.kcal, 0)} kcal aktiv · ` : ''}${td ? esc(ago(Date.parse(td.updated_at))) : 'heute noch nicht gesendet'}</small></div>
@@ -2514,6 +2523,7 @@ function render() {
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   { let n = 0; $$('.tabs a').forEach(a => { const on = tabOn(a.getAttribute('href').slice(1)); a.hidden = !on; if (on) n++ }); document.body.dataset.tabs = n; document.body.classList.toggle('tabs6', n >= 6) }
   appbarUpdate();
+  buildJump(); { const wh = $('.wkhead'); if (wh && scrollY > 120) wh.classList.add('mini') }
   chartRO.disconnect(); ['chart', 'bwchart'].forEach(id => { const s = $('#' + id); if (s) chartRO.observe(s) }); drawCharts();
   tickClock(); tickRest(); checkPendingPlan(); checkNews();
 }
@@ -2551,7 +2561,35 @@ const chartRO = new ResizeObserver(() => drawCharts());
 
 /* ===== Routing ===== */
 const VIEWS = ['home', 'plaene', 'essen', 'cardio', 'fortschritt', 'crew'];
-function route() { const h = location.hash.slice(1), pv = S.view; S.view = VIEWS.includes(h) ? h : 'home'; if (S.view === 'essen' && pv !== 'essen') S.fday = ''; S.arm = null; S.animate = true; render(); scrollTo({ top: 0 }) }
+function route() {
+  const h = location.hash.slice(1), pv = S.view, tn = S.tabNav; S.tabNav = false; S.scr = S.scr || {}; if (pv) S.scr[pv] = scrollY;
+  S.view = VIEWS.includes(h) ? h : 'home'; if (S.view === 'essen' && pv !== 'essen') S.fday = ''; S.arm = null; S.animate = true; render();
+  scrollTo({ top: tn && S.view !== pv && !(S.view === 'home' && W) ? S.scr[S.view] || 0 : 0 });
+}
+/* Tab-Leiste: aktiver Tab nochmal antippen = nach oben; Tab-Wechsel merkt sich die Scroll-Position */
+{ const tb = document.querySelector('.tabs'); if (tb) tb.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; if (a.getAttribute('href').slice(1) === S.view) { e.preventDefault(); scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' }) } else S.tabNav = true }) }
+/* Schnellnavigation (Crew, Fortschritt) und kompakte Trainings-Kopfzeile */
+const JUMP = { crew: '#main > .sec-h > h3', fortschritt: '#main > .card > .card-h > h3' };
+function buildJump() {
+  const sel = JUMP[S.view], main = $('#main'); if (!sel || !main || W && S.view === 'home') return;
+  const hs = $$(sel).filter(h => h.textContent.trim()); if (hs.length < 4) return;
+  const items = hs.map((h, k) => { const box = h.closest('.sec-h, .card'); if (!box.id) box.id = 'jmp-' + k; box.classList.add('jmp-t'); return [box.id, h.textContent.trim().replace(/\s+/g, ' ')] });
+  const bar = document.createElement('nav'); bar.id = 'jumpbar'; bar.className = 'jumpbar'; bar.setAttribute('aria-label', 'Abschnitte');
+  bar.innerHTML = items.map(([id, l]) => `<button type="button" data-act="jump" data-id="${esc(id)}">${esc(l)}</button>`).join('');
+  const t = main.querySelector(':scope > h1.vt, :scope > .vh'); t ? t.after(bar) : main.prepend(bar);
+  jumpSpy(true);
+}
+const topOff = () => { const a = $('.appbar'), j = $('#jumpbar'); return (a ? a.offsetHeight : 58) + (j ? j.offsetHeight : 0) + 10 };
+function jumpSpy(force) {
+  const bar = $('#jumpbar'); if (!bar) return;
+  const ts = $$('#main .jmp-t'), lim = topOff() + 30; let cur = null;
+  for (const t of ts) if (t.getBoundingClientRect().top <= lim) cur = t.id;
+  if (scrollY < 40) cur = null;
+  if (!force && bar.dataset.cur === String(cur)) return; bar.dataset.cur = String(cur);
+  $$('button', bar).forEach(b => { const on = b.dataset.id === cur; b.classList.toggle('on', on); if (on) bar.scrollTo({ left: b.offsetLeft - 16, behavior: RM.matches ? 'auto' : 'smooth' }) });
+}
+function wkMini() { const h = $('.wkhead'); if (!h) return; const m = h.classList.contains('mini'); if (!m && scrollY > 120) h.classList.add('mini'); else if (m && scrollY < 40) h.classList.remove('mini') }
+{ let tk = false; addEventListener('scroll', () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; jumpSpy(); wkMini() }) }, { passive: true }) }
 addEventListener('hashchange', route);
 function go(v) { if (location.hash === '#' + v) { S.animate = true; render(); scrollTo({ top: 0 }) } else location.hash = '#' + v }
 
@@ -3037,7 +3075,9 @@ document.addEventListener('click', async ev => {
     case 'mergepick': S.pq = ''; S.pg = 'Alle'; openSheet({ k: 'pick', t: 'merge', alias: id }); break;
     case 'unmerge': try { await api.delAlias(id); await reload(); renderSheet(); render(); toast('Zuordnung gelöst.') } catch (e) { fail(e) } break;
     case 'sharebw': { const v = !!(S.profile && S.profile.share_bw === false); try { await api.updateProfile({ share_bw: v }); S.profile.share_bw = v; render(); renderSheet(); toast(v ? 'Deine Crew sieht jetzt dein Körpergewicht.' : 'Dein Körpergewicht ist wieder privat.') } catch (e) { fail(e) } break }
-    case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
+    case 'mall': S.mAll = !S.mAll; render(); break;
+    case 'jump': { const el = document.getElementById(id); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - topOff(), behavior: RM.matches ? 'auto' : 'smooth' }); break }
+    case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); if (S.sheet && S.sheet.k === 'member') closeSheet(); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
     case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;
     case 'pick': S.pick = id; render(); break;
