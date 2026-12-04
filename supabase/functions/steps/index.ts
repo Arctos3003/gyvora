@@ -1,4 +1,4 @@
-// GYVORA – nimmt Schritte & aktive Kalorien vom iPhone-Kurzbefehl „GYVORA Schritte“ an.
+// GORDVIK – nimmt Schritte & aktive Kalorien vom iPhone-Kurzbefehl „GYVORA Schritte“ an.
 // Aufruf: POST https://<projekt>.supabase.co/functions/v1/steps?k=<persönlicher Schlüssel>
 // Body (JSON): { "steps": 8432, "kcal": 512 }  – optional "date": "2026-12-02"
 // Android: Format der App „Health Connect Webhook“ – { timezone, steps: [{count, start_time, end_time}], active_calories: [{calories, start_time, end_time}] }
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     if (!body || typeof body !== 'object') body = {};
   }
   const key = String(body.key ?? url.searchParams.get('k') ?? '').trim();
-  if (!/^[A-Za-z0-9]{16,64}$/.test(key)) return txt('Adresse unvollständig – kopier sie in GYVORA unter „Schritte einrichten“ neu.', 400);
+  if (!/^[A-Za-z0-9]{16,64}$/.test(key)) return txt('Adresse unvollständig – kopier sie in GORDVIK unter „Schritte einrichten“ neu.', 400);
 
   // ---- Android: Health Connect Webhook (Listen mit Zeiträumen) ----
   if (Array.isArray(body.steps) || Array.isArray(body.active_calories)) {
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const list = Object.entries(days).filter(([d]) => okDay(d, today));
     const { data: k, error: ke } = await db.from('step_keys').select('owner').eq('key', key).maybeSingle();
     if (ke) return txt('Serverfehler – versuch es gleich nochmal.', 500);
-    if (!k) return txt('Diese Adresse kennt GYVORA nicht (mehr). Kopier sie in GYVORA unter „Schritte einrichten“ neu.', 401);
+    if (!k) return txt('Diese Adresse kennt GORDVIK nicht (mehr). Kopier sie in GORDVIK unter „Schritte einrichten“ neu.', 401);
     if (!list.length) return txt('OK – keine neuen Schritte im Paket.');
     let n = 0;
     for (const [day, v] of list) {
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       const { error } = await db.from('steps_daily').upsert(row, { onConflict: 'owner,day' });
       if (!error) n++;
     }
-    return txt(n ? `✓ ${n} ${n === 1 ? 'Tag' : 'Tage'} an GYVORA gesendet` : 'Konnte nicht speichern – versuch es gleich nochmal.', n ? 200 : 500);
+    return txt(n ? `✓ ${n} ${n === 1 ? 'Tag' : 'Tage'} an GORDVIK gesendet` : 'Konnte nicht speichern – versuch es gleich nochmal.', n ? 200 : 500);
   }
 
   const steps = Math.round(num(body.steps ?? url.searchParams.get('steps')));
@@ -81,12 +81,12 @@ Deno.serve(async (req) => {
 
   const { data: k, error: ke } = await db.from('step_keys').select('owner').eq('key', key).maybeSingle();
   if (ke) return txt('Serverfehler – versuch es gleich nochmal.', 500);
-  if (!k) return txt('Diese Adresse kennt GYVORA nicht (mehr). Kopier sie in GYVORA unter „Schritte einrichten“ neu.', 401);
+  if (!k) return txt('Diese Adresse kennt GORDVIK nicht (mehr). Kopier sie in GORDVIK unter „Schritte einrichten“ neu.', 401);
 
   const row: Record<string, unknown> = { owner: k.owner, day, steps, updated_at: new Date().toISOString() };
   if (kcal !== null) row.kcal = kcal;
   const { error } = await db.from('steps_daily').upsert(row, { onConflict: 'owner,day' });
   if (error) return txt('Konnte nicht speichern – versuch es gleich nochmal.', 500);
 
-  return txt(`✓ ${steps.toLocaleString('de-DE')} Schritte${kcal !== null ? ` · ${kcal.toLocaleString('de-DE')} kcal` : ''} an GYVORA gesendet`);
+  return txt(`✓ ${steps.toLocaleString('de-DE')} Schritte${kcal !== null ? ` · ${kcal.toLocaleString('de-DE')} kcal` : ''} an GORDVIK gesendet`);
 });

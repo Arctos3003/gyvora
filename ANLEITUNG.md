@@ -1,8 +1,8 @@
-# GYVORA – so bringst du die App aufs iPhone
+# GORDVIK – so bringst du die App aufs iPhone
 
 Dauer: etwa 20 Minuten. Du brauchst einen GitHub-Account (hast du schon) und einen kostenlosen Supabase-Account.
 
-Tipp vorab: Öffne `index.html` einfach mal im Browser oder lade alles auf GitHub hoch, bevor du Supabase einrichtest. Ohne Zugangsdaten läuft GYVORA im **Demo-Modus** mit Beispieldaten, dann siehst du sofort, wie die App aussieht.
+Tipp vorab: Öffne `index.html` einfach mal im Browser oder lade alles auf GitHub hoch, bevor du Supabase einrichtest. Ohne Zugangsdaten läuft GORDVIK im **Demo-Modus** mit Beispieldaten, dann siehst du sofort, wie die App aussieht.
 
 ---
 
@@ -64,7 +64,7 @@ In Supabase unter **Authentication**, dann **URL Configuration**:
 
 1. Den Link in **Safari** öffnen. Andere Browser können auf dem iPhone keine Web-Apps installieren.
 2. Unten auf **Teilen** (das Quadrat mit Pfeil) tippen und dann **Zum Home-Bildschirm** wählen.
-3. GYVORA liegt jetzt mit Logo auf dem Homescreen und startet im Vollbild wie eine echte App.
+3. GORDVIK liegt jetzt mit Logo auf dem Homescreen und startet im Vollbild wie eine echte App.
 
 ## 7. Freunde einladen
 
@@ -100,5 +100,5 @@ Wenn du neue Dateien von mir bekommst:
 | `config.js` | **Deine** Supabase-Zugangsdaten |
 | `sw.js` | Offline-Modus |
 | `manifest.webmanifest` | Name, Icon und Farben für den Homescreen |
-| `icons/` | App-Icons im GYVORA-Logo |
+| `icons/` | App-Icons im GORDVIK-Logo |
 | `supabase.sql` | Einmal in Supabase ausführen (Tabellen und Zugriffsregeln) |
