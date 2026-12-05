@@ -1,6 +1,6 @@
-/* GORDVIK – Service Worker: macht die App offline-fähig.
+/* GODVYM – Service Worker: macht die App offline-fähig.
    Nach jedem Update hier die Versionsnummer erhöhen. */
-const VERSION = 'gordvik-v2.14.0';
+const VERSION = 'godvym-v2.15.0';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './exercises.js', './body.js', './food.js', './scan.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg', './fonts/inter-var.woff', './fonts/sora-var.woff'];
 

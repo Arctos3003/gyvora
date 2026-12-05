@@ -1,4 +1,4 @@
-# GORDVIK
+# GODVYM
 
 Trainings-App für dich und deine Crew: eigene Trainingspläne, Sätze und Wiederholungen loggen, automatische Steigerungsvorschläge, Fortschritt, Crew-Feed und Crew-Rekorde.
 

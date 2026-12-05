@@ -1,0 +1,37 @@
+/* GODVYM – gemeinsames Aussehen für Datenschutz, Impressum und Konto löschen */
+@font-face{font-family:Inter;src:url(fonts/inter-var.woff) format("woff");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0a0a0b;--card:#141416;--line:#26262a;--tx:#f2f2f4;--mu:#a1a1aa;--ac:#ef4444}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.top svg{width:30px;height:30px;fill:var(--tx)}
+.top a{color:var(--tx);text-decoration:none;font-weight:800;letter-spacing:.18em;font-size:18px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+h2{font-size:19px;margin:32px 0 8px}
+h3{font-size:16px;margin:20px 0 4px}
+p,li{color:#d4d4d8}
+.muted{color:var(--mu);font-size:14px}
+a{color:#fca5a5}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:16px 0}
+.card p{margin:6px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mu);font-weight:600}
+mark.ph{background:#facc15;color:#111;border-radius:4px;padding:0 4px}
+nav.foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
+nav.foot a{color:var(--mu)}
+td,th{overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:600px){
+  table,tbody,tr,td{display:block;width:100%}
+  tr:first-child{display:none}
+  tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  td{border:0;padding:2px 0}
+  td:first-child{font-weight:700;color:var(--tx)}
+  td:nth-child(3){color:var(--mu);font-size:14px}
+  table.t-data td:nth-child(3)::before{content:"Pflicht: "}
+  table.t-proc td:nth-child(3)::before{content:"Ort: "}
+}

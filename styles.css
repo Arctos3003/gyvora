@@ -1479,3 +1479,5 @@ body[data-tabs="1"] .tabs-in,body[data-tabs="2"] .tabs-in{max-width:320px}
 .lnk.fedit{margin-left:auto}
 .lnk.we-fix{display:flex;justify-content:center;width:100%;margin:2px 0 14px}
 .plan-f{gap:8px}
+/* 2.15 Konto löschen */
+.del-list{margin:4px 0 2px;padding-left:20px;line-height:1.55}.del-list li{margin:2px 0}

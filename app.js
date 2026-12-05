@@ -1,12 +1,16 @@
-/* GORDVIK – App-Logik */
+/* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.14.0';
+const VERSION = '2.15.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.15.0', d: '2026-12-05', items: [
+    { i: 'crown', t: 'GORDVIK heißt jetzt GODVYM', d: 'Neuer Name, gleiche App: Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind. Das G-Logo bleibt.' },
+    { i: 'trash', t: 'Konto löschen', d: 'Du kannst dein Konto jetzt selbst löschen: Profilbild → Profil → „Konto löschen“. Login und alle deine Daten werden endgültig entfernt. Übungen und Lebensmittel, die du für die Crew angelegt hast, bleiben für die anderen erhalten.' },
+    { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile der alte Name stehen – die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
   { v: '2.14.0', d: '2026-12-04', items: [
     { i: 'crown', t: 'GYVORA heißt jetzt GORDVIK', d: 'Neuer Name, gleiche App: Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind. Das G-Logo bleibt auch.' },
     { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile „GYVORA“ stehen – die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
@@ -43,28 +47,28 @@ const CHANGES = [
     { i: 'run', t: 'Neu: Cardio (zum Einschalten)', d: 'Laufen, Rad, Crosstrainer, Schwimmen, Skifahren, Langlauf, Skitour und mehr eintragen – mit Dauer, Distanz, Tempo und geschätzten Kalorien. Einschalten: oben rechts auf dein Profilbild → „Cardio“.' },
     { i: 'timer', t: 'Stoppuhr', d: 'Sportart wählen, Start drücken, am Ende speichern. Das Display bleibt dabei an.' },
     { i: 'bolt', t: 'Intervall-Trainer', d: 'Aufwärmen, Runden mit Laufen und Gehen (oder Schnell und Locker), Auslaufen – frei einstellbar oder aus 10 Vorlagen. Ton und Stimme sagen dir jeden Wechsel an.' },
-    { i: 'trophy', t: 'Lauf-Plan bis zum Marathon', d: '5 km, 10 km, Halbmarathon oder Marathon: GORDVIK plant deine Wochen mit lockeren Läufen, Intervallen, Tempo und langem Lauf – mit Erholungswochen und weniger Umfang vor dem Wettkampf.' },
+    { i: 'trophy', t: 'Lauf-Plan bis zum Marathon', d: '5 km, 10 km, Halbmarathon oder Marathon: GODVYM plant deine Wochen mit lockeren Läufen, Intervallen, Tempo und langem Lauf – mit Erholungswochen und weniger Umfang vor dem Wettkampf.' },
     { i: 'target', t: 'Wochenziel, Bestwerte und Crew-Ranking', d: 'Minuten pro Woche, Serie, schnellstes Tempo, Skitage und ein Cardio-Ranking in der Crew. Wer nicht mitmachen will, schaltet es im Menü aus.' },
     { i: 'flame', t: 'Passt zur Ernährung', d: 'Auf Wunsch kommen die Cardio-Kalorien auf dein Tagesziel drauf.' },
     { i: 'check', t: 'Kleine Verbesserungen', d: 'Fenster wie dein Profil schließt du jetzt mit einem Wisch nach unten. Doppeltippen zoomt nicht mehr in die App hinein.' }] },
   { v: '2.8.0', d: '2026-12-02', items: [
     { i: 'search', t: 'Über 900 Lebensmittel', d: 'Die Liste ist dreimal so groß: 616 neue Lebensmittel und Gerichte – von Brettljause, Kaiserschmarrn und Käsekrainer über Döner-Box, Sushi und Pad Thai bis Whey Isolat, Proteinquark und Reiscreme. Alle mit typischen Portionen.' },
     { i: 'flame', t: 'Österreichisch gesucht, gefunden', d: 'Topfen, Erdäpfel, Paradeiser, Karfiol, Fisolen, Schlagobers, Marillen, Eierschwammerl, Vogerlsalat, Kren, Faschiertes, Palatschinken – die Suche kennt jetzt die österreichischen Namen.' },
-    { i: 'edit', t: 'Eigenes Essen: pro Portion oder pro 100 g', d: 'Beim Anlegen wählst du, wie du die Nährwerte eingibst. Steht auf der Packung nur „pro Riegel“ oder kennst du nur die Werte für deinen Teller, tippst du sie pro Portion ein – GORDVIK rechnet selbst auf 100 g um. Beim Eintragen wechselst du danach jederzeit zwischen Portionen und Gramm.' },
+    { i: 'edit', t: 'Eigenes Essen: pro Portion oder pro 100 g', d: 'Beim Anlegen wählst du, wie du die Nährwerte eingibst. Steht auf der Packung nur „pro Riegel“ oder kennst du nur die Werte für deinen Teller, tippst du sie pro Portion ein – GODVYM rechnet selbst auf 100 g um. Beim Eintragen wechselst du danach jederzeit zwischen Portionen und Gramm.' },
     { i: 'mic', t: 'Spracheingabe versteht mehr', d: 'Neue Mengen wie „ein Stamperl“, „zwei Spieße“, „ein Viertel“ oder „ein Beutel“ – und „ein halbes Hendl“ wird richtig berechnet.' }] },
   { v: '2.7.1', d: '2026-12-02', items: [
-    { i: 'steps', t: 'Schritte auch für Android', d: 'Android-Handys bekommen eine eigene Anleitung: Über die App „Health Connect Webhook“ kommen Schritte und Kalorien aus Samsung Health, Google Fit oder Fitbit automatisch zu GORDVIK.' },
+    { i: 'steps', t: 'Schritte auch für Android', d: 'Android-Handys bekommen eine eigene Anleitung: Über die App „Health Connect Webhook“ kommen Schritte und Kalorien aus Samsung Health, Google Fit oder Fitbit automatisch zu GODVYM.' },
     { i: 'edit', t: 'Schritte von Hand eintragen', d: 'Wer nichts einrichten will, tippt die Zahl einfach ab – unter „Schritte“ → „Von Hand eintragen“.' }] },
   { v: '2.7.0', d: '2026-12-02', items: [
-    { i: 'steps', t: 'Neu: Schritte', d: 'GORDVIK zählt jetzt deine Schritte und aktiven Kalorien aus Apple Health mit – über einen Kurzbefehl, den du einmal einrichtest. Auf der Startseite unter „Schritte“ auf „Einrichten“ tippen.' },
+    { i: 'steps', t: 'Neu: Schritte', d: 'GODVYM zählt jetzt deine Schritte und aktiven Kalorien aus Apple Health mit – über einen Kurzbefehl, den du einmal einrichtest. Auf der Startseite unter „Schritte“ auf „Einrichten“ tippen.' },
     { i: 'trophy', t: 'Schritte-Ranking', d: 'In der Crew gibt es ein Ranking für heute und die ganze Woche, dazu deinen 14-Tage-Verlauf und ein eigenes Tagesziel.' },
     { i: 'crew', t: 'Deine Wahl', d: 'Wer seine Schritte nicht zeigen will, schaltet das im Menü unter „Schritte“ aus. Ohne eingerichteten Kurzbefehl wird ohnehin nichts geteilt.' }] },
   { v: '2.6.0', d: '2026-12-01', items: [
     { i: 'flame', t: 'Neu: Ernährung (zum Einschalten)', d: 'Kalorien und Makros zählen – mit Tagesring, Eiweiß, Kohlenhydraten und Fett, vier Mahlzeiten und deinem Wochenverlauf. Einschalten: oben rechts auf dein Profilbild → „Ernährung“.' },
     { i: 'barcode', t: 'Barcode-Scanner', d: 'Scann verpackte Produkte mit der Kamera, die Nährwerte kommen von Open Food Facts. Unbekannte Produkte legst du einmal an – danach kennt sie die ganze Crew.' },
     { i: 'search', t: '290 Lebensmittel + Online-Suche', d: 'Grundlebensmittel, Gerichte und Fitness-Produkte sind schon drin, mit typischen Portionen. Alles andere findest du über die Online-Suche.' },
-    { i: 'mic', t: 'Per Sprache eintragen', d: 'Sag einfach „zwei Eier und ein Brötchen mit Butter“ – GORDVIK erkennt Lebensmittel und Mengen, du prüfst kurz und speicherst alles mit einem Tipp.' },
-    { i: 'target', t: 'Dein Tagesziel', d: 'Gib Größe, Alter, Training und Ziel an – GORDVIK rechnet dir Kalorien und Eiweiß aus. Oder trag deine eigenen Werte ein.' },
+    { i: 'mic', t: 'Per Sprache eintragen', d: 'Sag einfach „zwei Eier und ein Brötchen mit Butter“ – GODVYM erkennt Lebensmittel und Mengen, du prüfst kurz und speicherst alles mit einem Tipp.' },
+    { i: 'target', t: 'Dein Tagesziel', d: 'Gib Größe, Alter, Training und Ziel an – GODVYM rechnet dir Kalorien und Eiweiß aus. Oder trag deine eigenen Werte ein.' },
     { i: 'star', t: 'Schnell eingetragen', d: '„Zuletzt“ mit deiner üblichen Menge, Favoriten, „Wie gestern“ und „Nur Kalorien“ – meist reicht ein Tipp.' },
     { i: 'crew', t: 'Bleibt privat', d: 'Was du isst, sieht nur du. Mit der Crew geteilt werden nur Lebensmittel, die du selbst anlegst oder scannst.' }] },
   { v: '2.5.2', d: '2026-12-01', items: [
@@ -407,7 +411,7 @@ function seed() {
   const jp = plans.find(x => x.owner === 'demo-jonas'), jd = jp.days[1];
   const live = [{ owner: 'demo-jonas', updated_at: new Date(now).toISOString(), data: { title: jd.name, plan: jp.name, start: now - 34 * 60e3, ex: jd.ex.map((x, k) => ({ n: x.n, ss: false, sets: Array.from({ length: +x.s || 3 }, (_, j) => ({ kg: Math.round((BASE[x.n] ?? 20) * 1.18 * 1.4 / 2.5) * 2.5, r: k < 2 ? range(x.r)[1] - j : k === 2 && j < 1 ? range(x.r)[1] : 0, done: k < 2 || (k === 2 && j < 1), w: false, d: false })) })) } }];
   const notes = { 'kniebeuge': 'Schuhe mit fester Sohle, Stange tief auf dem Rücken', 'bankdrücken': 'Griff: Ringfinger auf dem Ring' };
-  return { v: 1, me, live, notes, crew: { id: 'demo-crew', name: 'Montagsgang', code: 'GYV42K' }, profiles: people.map(p => ({ id: p.id, name: p.name, color: p.color, crew_id: 'demo-crew' })), plans, workouts, kudos, bw };
+  return { v: 1, me, live, notes, crew: { id: 'demo-crew', name: 'Montagsgang', code: 'GVM42K' }, profiles: people.map(p => ({ id: p.id, name: p.name, color: p.color, crew_id: 'demo-crew' })), plans, workouts, kudos, bw };
 }
 function makeLocal() {
   const K = 'gv-demo'; let D = ls.get(K, null); if (!D || D.v !== 1) { D = seed(); ls.set(K, D) }
@@ -426,7 +430,7 @@ function makeLocal() {
     async addBw(e) { D.bw = D.bw.filter(x => x.day !== e.day); D.bw.push({ id: uuid(), owner: me, ...e }); sv() },
     async deleteBw(id) { D.bw = D.bw.filter(x => x.id !== id); sv() },
     async updateProfile(f) { Object.assign(meP(), f); sv() },
-    async createCrew(name) { D.crew = { id: 'demo-crew', name, code: 'GYV42K' }; meP().crew_id = 'demo-crew'; sv(); return D.crew.code },
+    async createCrew(name) { D.crew = { id: 'demo-crew', name, code: 'GVM42K' }; meP().crew_id = 'demo-crew'; sv(); return D.crew.code },
     async joinCrew(code) { if (String(code).trim().toUpperCase() !== D.crew.code) throw new Error('Code ungültig – in der Demo lautet er ' + D.crew.code); meP().crew_id = 'demo-crew'; sv(); return D.crew.name },
     async leaveCrew() { meP().crew_id = null; sv() },
     async kick(id) { const p = D.profiles.find(x => x.id === id); if (p) p.crew_id = null; sv() },
@@ -458,7 +462,7 @@ function makeLocal() {
     async saveNote(name, note) { if (!D.notes) D.notes = {}; if (note) D.notes[low(name)] = note; else delete D.notes[low(name)]; sv() },
     async vapidKey() { throw new Error('In der Demo nicht verfügbar – in der echten App funktioniert es.') },
     async savePushSub() { }, async setRestTimer() { }, async clearRestTimer() { },
-    subscribe() { }, reset() { ls.set(K, null) }
+    subscribe() { }, reset() { ls.set(K, null) }, async deleteAccount() { ls.set(K, null) }
   };
 }
 
@@ -474,6 +478,11 @@ async function makeSupa() {
     async signIn(email, password) { chk(await sb.auth.signInWithPassword({ email, password })) },
     async signUp(email, password, name) { const d = chk(await sb.auth.signUp({ email, password, options: { data: { name } } })); return !!d.session },
     async signOut() { await sb.auth.signOut() },
+    async deleteAccount() {
+      const { data, error } = await sb.functions.invoke('delete-account', { body: { confirm: 'LOESCHEN' } });
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error } catch (e) { } throw new Error(m) }
+      if (!data || !data.ok) throw new Error((data && data.error) || 'Löschen hat nicht geklappt');
+    },
     async resetPw(email) { chk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })) },
     async updatePw(password) { chk(await sb.auth.updateUser({ password })) },
     async load(uid) {
@@ -615,10 +624,10 @@ const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 
 function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)) }
 async function enablePush(prompt) {
   if (!api || api.demo) throw new Error('In der Demo nicht verfügbar – in der echten App funktioniert es.');
-  if (!pushOK() || EMBED) throw new Error(isIOS() ? 'Auf dem iPhone geht das nur, wenn du GORDVIK über das Icon auf dem Home-Bildschirm öffnest (ab iOS 16.4).' : 'Dieser Browser unterstützt keine Push-Nachrichten.');
+  if (!pushOK() || EMBED) throw new Error(isIOS() ? 'Auf dem iPhone geht das nur, wenn du GODVYM über das Icon auf dem Home-Bildschirm öffnest (ab iOS 16.4).' : 'Dieser Browser unterstützt keine Push-Nachrichten.');
   let perm = Notification.permission;
   if (perm === 'default' && prompt) perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen → GORDVIK.' : 'Ohne deine Erlaubnis kann GORDVIK keine Nachrichten schicken.');
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen → GODVYM.' : 'Ohne deine Erlaubnis kann GODVYM keine Nachrichten schicken.');
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(await api.vapidKey()) });
@@ -678,7 +687,7 @@ function installHint() {
 function vAuth() {
   const su = S.authMode === 'signup';
   return `<section class="auth">
-  <div class="auth-hero"><div class="auth-logo">${LOGO('', true)}</div><h1 class="wordmark">GORDVIK</h1><p>Eigene Trainingspläne, echter Fortschritt – und deine Crew immer dabei.</p></div>
+  <div class="auth-hero"><div class="auth-logo">${LOGO('', true)}</div><h1 class="wordmark">GODVYM</h1><p>Eigene Trainingspläne, echter Fortschritt – und deine Crew immer dabei.</p></div>
   <form class="card auth-form" id="authForm" novalidate>
     <div class="seg"><button type="button" data-act="authmode" data-id="login" aria-pressed="${!su}">Anmelden</button><button type="button" data-act="authmode" data-id="signup" aria-pressed="${su}">Registrieren</button></div>
     ${S.authMsg ? `<p class="okmsg">${esc(S.authMsg)}</p>` : ''}
@@ -1154,6 +1163,7 @@ function shMe() {
   if (pg === 'priv') return shMePriv();
   if (pg === 'train') return shMeTrain();
   if (pg === 'look') return shMeLook();
+  if (pg === 'konto') return shMeKonto();
   const p = S.profile || {}, vis = TABS.filter(t => tabOn(t.v)), sh = AREAS.filter(a => inCrew(a.k));
   const acc = (ACCENTS.find(a => a[0] === (P.accent || 'red')) || ACCENTS[0])[1], th = { dark: 'Dunkel', light: 'Hell', system: 'Wie iPhone' }[P.theme] || 'Dunkel';
   return `<div class="grab"></div>
@@ -1171,7 +1181,7 @@ function shMe() {
     ${S.crew ? mRow('member', S.me, 'eye', '#8b5cf6', 'Mein Profil ansehen', 'So sehen dich die anderen') : ''}
     ${mRow('news', '', 'info', '#8f8f98', 'Neuigkeiten', 'Version ' + VERSION)}</div>
   ${api && api.demo ? `<button class="btn wide ${S.arm === 'reset' ? 'danger' : 'sec'}" style="margin-top:6px" data-act="resetdemo">${S.arm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Demo-Daten zurücksetzen'}</button>` : `<button class="btn sec wide" style="margin-top:6px" data-act="logout">${ic('logout')}Abmelden</button>`}
-  <p class="muted small center" style="margin-top:10px">GORDVIK ${VERSION}</p>`;
+  <p class="muted small center" style="margin-top:10px">GODVYM ${VERSION}</p>`;
 }
 function shMeProfil() {
   const p = S.profile || {}, col = S.tmpColor || colorOf(S.me);
@@ -1180,7 +1190,28 @@ function shMeProfil() {
   <form id="profForm" class="card flat"><label for="pfn" style="margin-top:0">Name</label><input id="pfn" name="name" value="${esc(p.name || '')}" maxlength="30" required>
     <span class="lbl">Farbe</span><div class="colors">${PAL.map(c => `<button type="button" class="cdot" style="--c:${c}" data-act="color" data-id="${c}" aria-label="Farbe wählen" aria-pressed="${c === col}"></button>`).join('')}</div>
     <button class="btn sec wide" style="margin-top:16px">Profil speichern</button></form>
-  <span class="lbl">Figur im Muskel-Männchen</span><div class="seg">${[['m', 'Männlich'], ['w', 'Weiblich']].map(([k, l]) => `<button data-act="figure" data-id="${k}" aria-pressed="${mySex() === k}">${l}</button>`).join('')}</div>`;
+  <span class="lbl">Figur im Muskel-Männchen</span><div class="seg">${[['m', 'Männlich'], ['w', 'Weiblich']].map(([k, l]) => `<button data-act="figure" data-id="${k}" aria-pressed="${mySex() === k}">${l}</button>`).join('')}</div>
+  <span class="mgrp">Konto</span>
+  <div class="mnav">${mRow('mepg', 'konto', 'trash', '#ef4444', 'Konto löschen', 'Login und alle deine Daten endgültig löschen')}</div>`;
+}
+const delOk = v => ['LÖSCHEN', 'LOESCHEN'].includes(String(v || '').trim().toUpperCase());
+function shMeKonto() {
+  const demo = api && api.demo, founder = !!S.crew && S.crew.created_by === S.me, others = S.crew ? S.members.filter(m => m.id !== S.me).length : 0;
+  const dc = (S.sheet && S.sheet.dc) || '', busy = !!(S.sheet && S.sheet.busy);
+  const crewTxt = !S.crew ? '' : founder && !others ? 'Du bist allein in deiner Crew – sie wird mitgelöscht.'
+    : (founder ? 'Du bist Gründer: Die Gründer-Rolle geht an ein anderes Mitglied, die Crew bleibt bestehen.' : 'Du verlässt deine Crew, für die anderen ändert sich nichts.') + ' Übungen und Lebensmittel, die du für die Crew angelegt hast, bleiben für die anderen erhalten.';
+  return `${meTop('Konto löschen')}
+  <div class="note">${ic('info')}<p><b>Das kann man nicht rückgängig machen.</b> ${demo ? 'In der Vorschau werden nur die Demo-Daten auf diesem Gerät zurückgesetzt.' : 'Dein Login und alle deine Daten werden sofort und endgültig gelöscht.'}</p></div>
+  <span class="lbl">Was gelöscht wird</span>
+  <ul class="del-list">
+    <li>Dein Profil und dein Login${S.email ? ` (${esc(S.email)})` : ''}</li>
+    <li>Alle Trainings, Pläne, Notizen und Rekorde</li>
+    <li>Ernährung, Cardio, Schritte und Körpergewicht</li>
+    <li>Kudos, Live-Status und Push-Nachrichten</li></ul>
+  ${crewTxt ? `<span class="lbl">Deine Crew</span><p class="muted small">${crewTxt}</p>` : ''}
+  <label for="delConf">Tippe <b>LÖSCHEN</b> zur Bestätigung</label>
+  <input id="delConf" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LÖSCHEN" value="${esc(dc)}">
+  <button class="btn danger wide" style="margin-top:14px" data-act="delacct"${delOk(dc) && !busy ? '' : ' disabled'}>${busy ? 'Wird gelöscht …' : 'Konto endgültig löschen'}</button>`;
 }
 function shMeTrain() {
   return `${meTop('Training')}
@@ -1216,7 +1247,7 @@ function shMeLeiste() {
     return `<div class="tb-row${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${t.c}">${ic(t.i)}</span><div><b id="tb-${t.v}">${t.n}</b><small>${lock ? 'Gerade läuft ein Training – deshalb bleibt es sichtbar.' : t.d}</small></div><button class="tg" role="switch" aria-labelledby="tb-${t.v}" aria-checked="${on}" data-act="tabtg" data-id="${t.v}"${lock ? ' disabled' : ''}></button></div>${extra}</div>`;
   };
   const xRow = (k, icon, c, n, d) => { const on = areaOn(k); return `<div class="tb-row${on ? '' : ' off'}"><div class="sw"><span class="mnav-i" style="--c:${c}">${ic(icon)}</span><div><b id="ar-${k}">${n}</b><small>${d}</small></div><button class="tg" role="switch" aria-labelledby="ar-${k}" aria-checked="${on}" data-act="area" data-id="${k}"></button></div>${k === 'steps' && on ? `<button class="btn sec wide sm tb-btn" data-act="stepsetup">${ic('steps')}${myStepDays().length ? 'Neu einrichten &amp; Link anzeigen' : 'Schritte einrichten'}</button>` : ''}</div>` };
-  return `${meTop('Leiste &amp; Bereiche', 'Bau dir GORDVIK so, wie du es brauchst. Was du ausblendest, verschwindet – deine Daten bleiben gespeichert.')}
+  return `${meTop('Leiste &amp; Bereiche', 'Bau dir GODVYM so, wie du es brauchst. Was du ausblendest, verschwindet – deine Daten bleiben gespeichert.')}
   <div class="tb-prev" aria-hidden="true">${vis.map(t => `<span${t.v === S.view ? ' class="cur"' : ''}>${ic(t.i)}<small>${t.n}</small></span>`).join('')}</div>
   <span class="mgrp">Unten in der Leiste</span>
   <div class="mnav pad">${TABS.map(tabRow).join('')}</div>
@@ -1395,11 +1426,11 @@ function shNews() {
   const rel = c => `<section class="nw-rel"><div class="nw-v"><b>Version ${esc(c.v)}</b>${c.d ? `<small>${esc(newsDate(c.d))}</small>` : ''}${c.demo ? '<span class="tpl-tag">Beispiel</span>' : ''}</div>
     ${arr(c.items).map((x, k) => `<div class="nw-it" style="--k:${k}"><span class="nw-i">${ic(x.i || 'bolt')}</span><div><b>${esc(x.t)}</b>${x.d ? `<p>${esc(x.d)}</p>` : ''}</div></div>`).join('')}</section>`;
   return `<div class="grab"></div>
-  <div class="nw-head"><div class="sum-badge nw-badge">${LOGO('', true)}</div><h2 id="shT">${fresh ? 'Neu in GORDVIK ' + esc(list[0] ? list[0].v : VERSION) : 'Neuigkeiten'}</h2>
+  <div class="nw-head"><div class="sum-badge nw-badge">${LOGO('', true)}</div><h2 id="shT">${fresh ? 'Neu in GODVYM ' + esc(list[0] ? list[0].v : VERSION) : 'Neuigkeiten'}</h2>
   <p class="muted">${fresh ? 'Das hat sich seit deinem letzten Besuch geändert.' : 'Alle Änderungen der letzten Updates.'}</p></div>
-  ${list.length ? list.map(rel).join('') : `<div class="note">${ic('info')}<p>Ab dem nächsten Update steht hier, was neu ist. Nach jedem Update zeigt dir GORDVIK die Neuigkeiten automatisch einmal an.</p></div>`}
+  ${list.length ? list.map(rel).join('') : `<div class="note">${ic('info')}<p>Ab dem nächsten Update steht hier, was neu ist. Nach jedem Update zeigt dir GODVYM die Neuigkeiten automatisch einmal an.</p></div>`}
   <button class="btn pri big" style="margin-top:18px" data-act="closesheet">${fresh ? 'Los geht’s' : 'Schließen'}</button>
-  <p class="muted small center" style="margin-top:12px">Du nutzt GORDVIK ${VERSION}</p>`;
+  <p class="muted small center" style="margin-top:12px">Du nutzt GODVYM ${VERSION}</p>`;
 }
 /* ===== Übungsinfo, neue Übung, Muskelkarte ===== */
 const CUES = {
@@ -1630,7 +1661,7 @@ function vFood() {
   <div class="fd-head"><div><p class="muted">Ernährung</p><h1>${esc(dayTitle(d))}</h1></div><button class="btn icon sec" data-act="fgoal" aria-label="Tagesziel festlegen">${ic('target')}</button></div>
   <div class="card fweek"><div class="fweek-h"><button class="btn icon sm ghost" data-act="fwk" data-id="-7" aria-label="Woche zurück">${ic('chevl')}</button><span>KW ${isoWeek(dparse(ws))} · ${dparse(ws).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} – ${dparse(wdays[6]).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</span><button class="btn icon sm ghost" data-act="fwk" data-id="7" aria-label="Woche vor"${wdays.includes(today) || wdays[0] > today ? ' disabled' : ''}>${ic('chevr')}</button></div>
     <div class="fweek-d">${wk.map((x, i) => { const p = pct(x.t.kcal, g.kcal), fut = x.d > today; return `<button class="fwd${x.d === d ? ' sel' : ''}${x.d === today ? ' td' : ''}${fut ? ' fut' : ''}${p > 1.1 ? ' over' : ''}" data-act="fday" data-id="${x.d}"${fut ? ' disabled' : ''}><span>${WDN[i]}</span><i class="fwr"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="t" cx="18" cy="18" r="15"/><circle class="p${p > 0 ? '' : ' z'}" cx="18" cy="18" r="15" pathLength="100" style="stroke-dashoffset:${(100 - Math.min(1, p) * 100).toFixed(1)}"/></svg><b>${dparse(x.d).getDate()}</b></i></button>` }).join('')}</div></div>
-  ${g.def ? `<div class="note fgoal-note">${ic('target')}<p><b>Leg dein Tagesziel fest.</b> Gib Größe, Alter und Training an – GORDVIK rechnet dir Kalorien und Eiweiß aus.</p><button class="btn sm pri" data-act="fgoal">Festlegen</button></div>` : ''}
+  ${g.def ? `<div class="note fgoal-note">${ic('target')}<p><b>Leg dein Tagesziel fest.</b> Gib Größe, Alter und Training an – GODVYM rechnet dir Kalorien und Eiweiß aus.</p><button class="btn sm pri" data-act="fgoal">Festlegen</button></div>` : ''}
   <article class="card fhero">
     <div class="fh-ring">
       <div class="fh-side"><span>${ic('flame')}Gegessen</span><b data-count="${Math.round(t.kcal)}">${fmt(t.kcal, 0)}</b><small>kcal</small></div>
@@ -1795,7 +1826,7 @@ function scanStart() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.GVScan) { S.sheet.st = 'err'; S.sheet.msg = 'Dieser Browser erlaubt keinen Kamerazugriff. Gib die Nummer unten ein.'; renderSheet(); return }
   SCN = GVScan.Scanner(v, code => { SCN = null; try { navigator.vibrate && navigator.vibrate(30) } catch (e) { } lookupCode(code) }, e => {
     SCN = null; if (!S.sheet || S.sheet.k !== 'fscan') return;
-    S.sheet.st = 'err'; S.sheet.msg = /NotAllowed|denied|Permission/i.test(String(e && (e.name || e.message))) ? 'GORDVIK darf die Kamera nicht nutzen. Erlaube den Zugriff in den iPhone-Einstellungen (Safari → Kamera) – oder gib die Nummer unten ein.' : 'Die Kamera ließ sich nicht starten. Gib die Nummer unten ein.'; renderSheet();
+    S.sheet.st = 'err'; S.sheet.msg = /NotAllowed|denied|Permission/i.test(String(e && (e.name || e.message))) ? 'GODVYM darf die Kamera nicht nutzen. Erlaube den Zugriff in den iPhone-Einstellungen (Safari → Kamera) – oder gib die Nummer unten ein.' : 'Die Kamera ließ sich nicht starten. Gib die Nummer unten ein.'; renderSheet();
   });
 }
 async function lookupCode(code) {
@@ -1825,7 +1856,7 @@ function shFNew() {
   <div class="fn-grid" id="fnGrid"><label>Kalorien<input name="kcal" inputmode="decimal" placeholder="kcal" value="${v('kcal')}"></label><label class="fm-p">Eiweiß<input name="p" inputmode="decimal" placeholder="g" value="${v('p')}"></label><label class="fm-c">Kohlenhydrate<input name="c" inputmode="decimal" placeholder="g" value="${v('c')}"></label><label class="fm-f">Fett<input name="f" inputmode="decimal" placeholder="g" value="${v('f')}"></label></div>
   ${bs === 'por' ? '' : porB}
   <input type="hidden" name="bc" value="${esc(e ? e.barcode || '' : sh.bc || '')}">
-  ${sh.bc && !e ? `<p class="muted small" style="margin-top:10px">${ic('barcode')} Barcode ${esc(sh.bc)} wird gespeichert – beim nächsten Scan erkennt GORDVIK das Produkt sofort.</p>` : ''}
+  ${sh.bc && !e ? `<p class="muted small" style="margin-top:10px">${ic('barcode')} Barcode ${esc(sh.bc)} wird gespeichert – beim nächsten Scan erkennt GODVYM das Produkt sofort.</p>` : ''}
   <p class="err" id="fnErr"></p>
   <button class="btn pri big" style="margin-top:14px">${e ? 'Speichern' : 'Speichern & eintragen'}</button></form>
   ${e ? `<button class="btn wide ${S.arm === 'fcf' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="fcfdel" data-id="${esc(e.id)}">${ic('trash')}${S.arm === 'fcf' ? 'Wirklich löschen? Nochmal tippen' : 'Lebensmittel löschen'}</button>` : ''}`;
@@ -2031,7 +2062,7 @@ const kFmt = v => v >= 1000 ? fmt(v / 1000, v % 1000 ? 1 : 0) + 'k' : fmt(v, 0);
 function newStepKey() { const ch = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(22); crypto.getRandomValues(a); return Array.from(a, b => ch[b % ch.length]).join('') }
 async function ensureStepKey() { if (S.stepKey) return S.stepKey; const k = newStepKey(); try { await api.setStepKey(k); S.stepKey = k } catch (e) { fail(e) } return S.stepKey }
 function runShortcut() {
-  if (api && api.demo) { toast('In der Vorschau kann GORDVIK keinen Kurzbefehl starten – in der App öffnet sich jetzt die Kurzbefehle-App.'); return }
+  if (api && api.demo) { toast('In der Vorschau kann GODVYM keinen Kurzbefehl starten – in der App öffnet sich jetzt die Kurzbefehle-App.'); return }
   location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME);
 }
 function stepBars(days, g, cls = '') {
@@ -2052,7 +2083,7 @@ function stepsHome() {
   const t = todayStr(), mine = myStepDays(), td = stepsOf(S.me, t);
   if (!mine.length) {
     if (P.stepsHint === false) return '';
-    return `<article class="card stp-hint"><span class="stp-ic">${ic('steps')}</span><div><h3>Schritte aus Apple Health</h3><p class="muted">Einmal einrichten – dann zählt GORDVIK deine Schritte und aktiven Kalorien automatisch mit${S.crew ? ' und ihr habt ein Schritte-Ranking in der Crew' : ''}.</p><div class="row"><button class="btn pri sm" data-act="stepsetup">Einrichten</button><button class="btn ghost sm" data-act="stepshide">Später</button></div></div></article>`;
+    return `<article class="card stp-hint"><span class="stp-ic">${ic('steps')}</span><div><h3>Schritte aus Apple Health</h3><p class="muted">Einmal einrichten – dann zählt GODVYM deine Schritte und aktiven Kalorien automatisch mit${S.crew ? ' und ihr habt ein Schritte-Ranking in der Crew' : ''}.</p><div class="row"><button class="btn pri sm" data-act="stepsetup">Einrichten</button><button class="btn ghost sm" data-act="stepshide">Später</button></div></div></article>`;
   }
   const g = stepGoal(), v = td ? num(td.steps) : 0, days = Array.from({ length: 7 }, (_, i) => dadd(t, i - 6));
   return `<div class="sec-h"><h3>Schritte</h3><span class="stp-lnks"><button class="lnk" data-act="stepsetup" aria-label="Schritte einrichten">${ic('link')}<span class="lbt">Einrichten</span></button>${IS_ANDROID ? `<button class="lnk" data-act="stepman" aria-label="Schritte eintragen">${ic('edit')}<span class="lbt">Eintragen</span></button>` : `<button class="lnk" data-act="steprun" aria-label="Schritte aktualisieren">${ic('refresh')}<span class="lbt">Aktualisieren</span></button>`}</span></div>
@@ -2083,21 +2114,21 @@ function shStepSetup() {
   <button class="btn wide sm ${S.arm === 'stepkey' ? 'danger' : 'ghost'}" style="margin-top:8px" data-act="stepkey">${S.arm === 'stepkey' ? 'Alte Adresse hört auf zu funktionieren – nochmal tippen' : 'Neue Adresse erzeugen'}</button>`;
   const seg = `<div class="seg mini stp-plat">${[['i', 'iPhone'], ['a', 'Android']].map(([v, l]) => `<button data-act="stplat" data-id="${v}" aria-pressed="${plat === v}">${l}</button>`).join('')}</div>`;
   if (plat === 'a') return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>${seg}
-  <p class="muted">Auf Android liegen deine Schritte in Health Connect – dort sammeln Samsung Health, Google Fit und Fitbit ihre Daten. Web-Apps dürfen das nicht direkt lesen, deshalb schickt eine kleine Zusatz-App die Zahlen an GORDVIK.</p>
+  <p class="muted">Auf Android liegen deine Schritte in Health Connect – dort sammeln Samsung Health, Google Fit und Fitbit ihre Daten. Web-Apps dürfen das nicht direkt lesen, deshalb schickt eine kleine Zusatz-App die Zahlen an GODVYM.</p>
   <ol class="stp-steps">
     <li><b>App „Health Connect Webhook“ holen</b><p>Sie liest Schritte und aktive Kalorien aus Health Connect und schickt sie an deine Adresse. Im Play Store kostet sie einmalig 14,99 $ – wer das nicht will, trägt die Schritte einfach von Hand ein (unten).</p><a class="btn sec sm" href="${HCW_PLAY}" target="_blank" rel="noopener">${ic('plus')}Im Play Store öffnen</a></li>
     <li><b>Schritte-App mit Health Connect verbinden</b><p>Deine Schritte-App muss an Health Connect weitergeben: <i>Einstellungen → Health Connect → App-Berechtigungen</i> → Samsung Health, Google Fit oder Fitbit → Schritte erlauben. Bei vielen Handys ist das schon an.</p></li>
     <li><b>Deine persönliche Adresse einfügen</b><p>In Health Connect Webhook als Webhook-Adresse (URL) einfügen. Nur damit landen die Zahlen bei dir – gib sie nicht weiter.</p>${urlBox}</li>
     <li><b>Einstellen</b><p>Die Datentypen <i>Schritte</i> und <i>Aktive Kalorien</i> einschalten und den Zugriff erlauben. Die Auflösung auf <i>täglich</i> stellen – dann kommt immer die Tagessumme. Als Intervall reicht stündlich.</p></li>
-    <li><b>Testen</b><p>In der App auf „Jetzt synchronisieren“ tippen, dann zurück zu GORDVIK.</p>${okLine}</li>
+    <li><b>Testen</b><p>In der App auf „Jetzt synchronisieren“ tippen, dann zurück zu GODVYM.</p>${okLine}</li>
   </ol>${tail}`;
   return `<div class="grab"></div><h2 id="shT">Schritte einrichten</h2>${seg}
-  <p class="muted">GORDVIK darf Apple Health nicht direkt lesen – das erlaubt Apple nur echten App-Store-Apps. Ein Kurzbefehl auf deinem iPhone schickt die Zahlen rüber. Einmal einrichten, dann läuft es von allein.</p>
+  <p class="muted">GODVYM darf Apple Health nicht direkt lesen – das erlaubt Apple nur echten App-Store-Apps. Ein Kurzbefehl auf deinem iPhone schickt die Zahlen rüber. Einmal einrichten, dann läuft es von allein.</p>
   <ol class="stp-steps">
     <li><b>Deinen Link kopieren</b><p>Das ist deine persönliche Adresse. Nur damit landen die Schritte bei dir – gib sie nicht weiter.</p>
       ${urlBox}</li>
     <li><b>Kurzbefehl holen und Link einfügen</b>${SC_LINK ? `<p>Tipp auf den Knopf → <i>Kurzbefehl einrichten</i>. Das iPhone fragt dann nach deinem Link: ins Feld tippen, gedrückt halten → <i>Einsetzen</i> → <i>Kurzbefehl hinzufügen</i>.</p><a class="btn sec sm" href="${esc(SC_LINK)}" target="_blank" rel="noopener">${ic('plus')}Kurzbefehl holen</a><p class="muted small" style="margin-top:8px">Hast du schon einen älteren Kurzbefehl „${SC_NAME}“? Lösch ihn vorher – sonst heißt der neue „${SC_NAME} 1“ und der Knopf „Jetzt senden“ findet ihn nicht.</p>` : `<p>Lass dir den iCloud-Link zum Kurzbefehl „${SC_NAME}“ aus deiner Crew schicken – oder bau ihn selbst (Anleitung unten).</p>`}</li>
-    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – <b>Schritte erlauben</b>. Danach zurück zu GORDVIK.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${okLine}</li>
+    <li><b>Einmal testen</b><p>Tipp auf „Jetzt senden“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen darf – <b>Schritte erlauben</b>. Danach zurück zu GODVYM.</p><button class="btn sec sm" data-act="steprun">${ic('play')}Jetzt senden</button>${okLine}</li>
     <li><b>Automatisch senden</b><p>Kurzbefehle-App → <i>Automation</i> → <i>+</i> → <i>Tageszeit</i>: z. B. <b>22:30, täglich</b> → <i>Sofort ausführen</i> → Kurzbefehl „${SC_NAME}“. Wer es öfter will, legt noch eine für 12:00 und 18:00 an.</p></li>
   </ol>
   <div class="note">${ic('info')}<p><b>„Keine Schritte gefunden“ oder 0?</b> Dann darf der Kurzbefehl Health nicht lesen: Health-App → oben rechts dein Profilbild → <i>Apps</i> → <i>Kurzbefehle</i> → <i>Schritte</i> einschalten.</p></div>
@@ -2286,7 +2317,7 @@ function ivCard() { if (!IV) return ''; const pos = ivPos(); return `<button cla
 function shIvList() {
   const own = arr(cset().programs);
   const item = p => `<div class="iv-it"><button class="iv-it-m" data-act="ivpick" data-id="${esc(p.id)}"><span class="cr-ic t-${ctype(p.type)[4]}">${ic(ctype(p.type)[4])}</span><span><b>${esc(p.name)}</b><small>${esc(ivDesc(p))} · ${durTxt(ivTotal(p) / 60)}</small>${p.d ? `<small class="cr-n">${esc(p.d)}</small>` : ''}</span></button><button class="btn icon sm ghost" data-act="ivedit" data-id="${esc(p.id)}" aria-label="Anpassen">${ic('edit')}</button></div>`;
-  return `<div class="grab"></div><h2 id="shT">Intervall-Training</h2><p class="muted">Wähl eine Vorlage oder bau dir eigene Intervalle – GORDVIK sagt dir mit Ton und Stimme, wann du laufen, gehen oder auslaufen sollst.</p>
+  return `<div class="grab"></div><h2 id="shT">Intervall-Training</h2><p class="muted">Wähl eine Vorlage oder bau dir eigene Intervalle – GODVYM sagt dir mit Ton und Stimme, wann du laufen, gehen oder auslaufen sollst.</p>
   <button class="btn pri wide" style="margin-top:12px" data-act="ivedit" data-id="">${ic('plus')}Eigene Intervalle bauen</button>
   ${own.length ? `<h3 class="sh-h">Deine Intervalle</h3>${own.map(item).join('')}` : ''}
   <h3 class="sh-h">Vorlagen</h3>${IVT.map(item).join('')}`;
@@ -2344,7 +2375,7 @@ const psTxt = s => s.km ? fmt(s.km, 1) + ' km' : s.min ? s.min + ' min' : s.prog
 const PSI = { easy: 'run', iv: 'timer', tempo: 'bolt', long: 'mountain', race: 'trophy' };
 function planCardC() {
   const pl = cset().plan;
-  if (!pl) return `<article class="card cr-plan-p" data-act="cplannew" role="button" tabindex="0"><span class="cr-ic t-run">${ic('trophy')}</span><div><h3>Lauf-Plan erstellen</h3><p class="muted small">Von 5 km bis Marathon: GORDVIK plant deine Wochen mit lockeren Läufen, Intervallen und langem Lauf – inklusive Aufwärmen und Auslaufen.</p></div>${ic('chevr')}</article>`;
+  if (!pl) return `<article class="card cr-plan-p" data-act="cplannew" role="button" tabindex="0"><span class="cr-ic t-run">${ic('trophy')}</span><div><h3>Lauf-Plan erstellen</h3><p class="muted small">Von 5 km bis Marathon: GODVYM plant deine Wochen mit lockeren Läufen, Intervallen und langem Lauf – inklusive Aufwärmen und Auslaufen.</p></div>${ic('chevr')}</article>`;
   const wi = planWeekIdx(pl), wk = pl.weeks[Math.max(0, Math.min(pl.weeks.length - 1, wi))], over = wi >= pl.weeks.length, done = wk.s.filter((s, i) => planDone(pl.id + ':' + wk.n + ':' + i)).length;
   return `<div class="sec-h"><h3>Lauf-Plan · ${esc(PGOAL[pl.goal][0])}</h3><button class="lnk" data-act="cplanview">Ganzer Plan</button></div>
   <article class="card cr-plan">${over ? `<p class="muted">Dein Plan ist vorbei – wie lief's? Leg einen neuen an, wenn du weitermachen willst.</p><button class="btn sec wide" data-act="cplannew">${ic('plus')}Neuer Plan</button>` : `
@@ -2367,7 +2398,7 @@ function shPSess() {
 function shPlanNew() {
   const sh = S.sheet, g = sh.goal || '10', lvl = sh.lvl || 'e', runs = sh.runs || 3;
   const nW = sh.race ? Math.max(6, Math.min(24, Math.ceil((dparse(sh.race) - dparse(wsOf(Date.now()))) / (7 * DAY)))) : (sh.weeks || PGOAL[g][2]);
-  return `<div class="grab"></div><h2 id="shT">Lauf-Plan</h2><p class="muted">GORDVIK baut dir einen Plan, der langsam steigert, jede vierte Woche etwas Erholung einbaut und vor dem Wettkampf den Umfang zurückfährt.</p>
+  return `<div class="grab"></div><h2 id="shT">Lauf-Plan</h2><p class="muted">GODVYM baut dir einen Plan, der langsam steigert, jede vierte Woche etwas Erholung einbaut und vor dem Wettkampf den Umfang zurückfährt.</p>
   <span class="lbl">Ziel</span><div class="seg">${Object.entries(PGOAL).map(([k, v]) => `<button data-act="cpn" data-g="goal" data-id="${k}" aria-pressed="${g === k}">${v[0] === 'Halbmarathon' ? 'Halbm.' : v[0]}</button>`).join('')}</div>
   <span class="lbl">Erfahrung</span><div class="seg">${[['e', 'Einsteiger'], ['f', 'Fortgeschritten']].map(([k, l]) => `<button data-act="cpn" data-g="lvl" data-id="${k}" aria-pressed="${lvl === k}">${l}</button>`).join('')}</div>
   <span class="lbl">Läufe pro Woche</span><div class="seg">${[3, 4].map(k => `<button data-act="cpn" data-g="runs" data-id="${k}" aria-pressed="${runs === k}">${k}×</button>`).join('')}</div>
@@ -2784,7 +2815,7 @@ function parsePlanText(t) {
   for (let raw of String(t || '').replace(/\r/g, '').split('\n')) {
     let l = raw.replace(/[​ ]/g, ' ').trim(); if (!l) continue;
     if (/https?:\/\/|www\./i.test(l)) continue;
-    const gm = l.match(/(?:gyvora|gordvik)[- ]?plan\s*[:：]?\s*(.*)$/i); if (gm) { out.name = clean(gm[1].replace(/[„“”"«»]/g, '').replace(/\s+von\s+.+$/i, '')); title = false; continue }
+    const gm = l.match(/(?:gyvora|gordvik|godvym)[- ]?plan\s*[:：]?\s*(.*)$/i); if (gm) { out.name = clean(gm[1].replace(/[„“”"«»]/g, '').replace(/\s+von\s+.+$/i, '')); title = false; continue }
     const nm = l.match(/^(?:notiz|hinweis|info)\s*[:：]\s*(.+)$/i); if (nm) { out.note = nm[1].trim().slice(0, 80); continue }
     let ss = false; if (/^\+/.test(l)) { ss = true; l = l.replace(/^\+\s*/, '') }
     l = l.replace(/^(?:[-–•*·▪►→>✅☑️🔹🔸💪]+\s*|\d{1,2}[.)]\s+|[a-e]\d?[.)]\s+)/i, '').replace(/\*\*/g, '').trim(); if (!l) continue;
@@ -2810,8 +2841,8 @@ const shareCode = t => { const m = String(t || '').match(/[?&]p=([A-Za-z0-9]{8})
 async function sharePlan(p) {
   const o = sharePlanObj(p); let url = '';
   try { const c = await api.sharePlan(o); url = APP_URL() + '?p=' + c } catch (e) { console.warn(e) }
-  const text = `💪 GORDVIK-Plan: ${o.name}${url ? '\n' + url : ''}\n\n${planToText(o)}`;
-  try { if (navigator.share) { await navigator.share({ title: 'GORDVIK-Plan: ' + o.name, text }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const text = `💪 GODVYM-Plan: ${o.name}${url ? '\n' + url : ''}\n\n${planToText(o)}`;
+  try { if (navigator.share) { await navigator.share({ title: 'GODVYM-Plan: ' + o.name, text }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   try { await navigator.clipboard.writeText(text); toast('Plan kopiert – schick ihn per WhatsApp & Co.') } catch (e) { toast('Teilen ging nicht – probier es nochmal.') }
 }
 async function importCode(c) {
@@ -2832,17 +2863,17 @@ function checkPendingPlan() {
 }
 function shImport() {
   const clip = !!(navigator.clipboard && navigator.clipboard.readText);
-  return `<div class="grab"></div><h2 id="shT">Plan einfügen</h2><p class="muted">Füg einen GORDVIK-Link, einen Plan-Code oder einen Plan als Text ein – z. B. aus WhatsApp, deinen Notizen oder von einer KI.</p>
+  return `<div class="grab"></div><h2 id="shT">Plan einfügen</h2><p class="muted">Füg einen GODVYM-Link, einen Plan-Code oder einen Plan als Text ein – z. B. aus WhatsApp, deinen Notizen oder von einer KI.</p>
   <form id="impForm"><textarea id="impT" name="t" rows="8" maxlength="6000" spellcheck="false" style="margin-top:12px" placeholder="Push&#10;Bankdrücken 4x6-8&#10;Schulterdrücken 3x8-10&#10;Seitheben 3x12-15&#10;&#10;Pull&#10;Klimmzüge 4x6-10&#10;+ Bizepscurls 3x10-12"></textarea>
   ${clip ? `<button type="button" class="btn ghost wide" data-act="impclip">${ic('paste')}Aus Zwischenablage einfügen</button>` : ''}
   <p class="err" id="impErr"></p><button class="btn pri wide" style="margin-top:8px">Weiter</button></form>
-  <div class="imphelp"><b>So erkennt GORDVIK deinen Plan</b><p>Name des Tages in eine eigene Zeile, darunter die Übungen mit Sätzen × Wiederholungen, z. B. <code>Bankdrücken 4x6-8</code> oder <code>Kniebeuge – 3 Sätze à 5 Wdh.</code></p><p>Ein <code>+</code> vor einer Übung macht einen Supersatz mit der Übung davor. Bevor etwas gespeichert wird, siehst du den Plan noch im Editor.</p></div>`;
+  <div class="imphelp"><b>So erkennt GODVYM deinen Plan</b><p>Name des Tages in eine eigene Zeile, darunter die Übungen mit Sätzen × Wiederholungen, z. B. <code>Bankdrücken 4x6-8</code> oder <code>Kniebeuge – 3 Sätze à 5 Wdh.</code></p><p>Ein <code>+</code> vor einer Übung macht einen Supersatz mit der Übung davor. Bevor etwas gespeichert wird, siehst du den Plan noch im Editor.</p></div>`;
 }
 
 async function shareCrew() {
   if (!S.crew) return;
-  const url = location.origin + location.pathname, text = `Trainier mit mir bei GORDVIK! Crew „${S.crew.name}“ – Einladungscode: ${S.crew.code}`;
-  try { if (navigator.share) { await navigator.share({ title: 'GORDVIK', text, url }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const url = location.origin + location.pathname, text = `Trainier mit mir bei GODVYM! Crew „${S.crew.name}“ – Einladungscode: ${S.crew.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'GODVYM', text, url }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   try { await navigator.clipboard.writeText(text + '\n' + url); toast('Einladung kopiert – schick sie deinen Freunden.') } catch (e) { toast('Dein Code: ' + S.crew.code) }
 }
 function authErr(e) {
@@ -3109,6 +3140,15 @@ document.addEventListener('click', async ev => {
       break;
     }
     case 'logout': try { await api.signOut() } catch (e) { } ls.set('gv-cache:' + S.me, null); Object.assign(S, { me: null, profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login' }); W = null; ls.set('gv-draft', null); closeSheet(); render(); break;
+    case 'delacct': {
+      if (!S.sheet || !delOk(S.sheet.dc) || S.sheet.busy) break;
+      if (api.demo) { await api.deleteAccount(); ls.set('gv-draft', null); location.reload(); break }
+      S.sheet.busy = true; renderSheet();
+      try { await api.deleteAccount() } catch (e) { if (S.sheet) { S.sheet.busy = false; renderSheet() } fail(e); break }
+      try { await api.signOut() } catch (e) { }
+      ls.set('gv-cache:' + S.me, null); ls.set('gv-draft', null); ls.set('gv-outbox', null);
+      Object.assign(S, { me: null, profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login', authMsg: 'Dein Konto und alle deine Daten wurden gelöscht.' }); W = null; closeSheet(); render(); break;
+    }
     case 'resetdemo': if (armed('reset')) { api.reset(); ls.set('gv-draft', null); location.reload() } break;
     case 'skipcrew': S.skipCrew = true; ls.set('gv-skipcrew', true); S.animate = true; render(); break;
     case 'crewsetup': S.skipCrew = false; ls.set('gv-skipcrew', false); if (S.sheet) closeSheet(); if (S.crew) break; S.animate = true; render(); scrollTo({ top: 0 }); break;
@@ -3204,8 +3244,8 @@ document.addEventListener('click', async ev => {
     case 'revm': S.revM = +id; render(); break;
     case 'crevm': S.crevM = +id; render(); break;
     case 'sharereview': {
-      const k = S.revM, st = mStats(mine().filter(w => mKey(ts(w)) === k)), text = `Mein ${mName(k)} bei GORDVIK: ${st.n} Trainings, ${fmt(st.vol / 1000, 1)} t bewegt, ${fmt(st.sets, 0)} Sätze${st.prs ? `, ${st.prs} neue Rekorde` : ''}${st.heavy ? ` – schwerster Satz: ${fmt(st.heavy.kg)} kg ${st.heavy.n}` : ''}.`;
-      try { if (navigator.share) { await navigator.share({ title: 'GORDVIK Monats-Rückblick', text }); break } } catch (e) { if (e && e.name === 'AbortError') break }
+      const k = S.revM, st = mStats(mine().filter(w => mKey(ts(w)) === k)), text = `Mein ${mName(k)} bei GODVYM: ${st.n} Trainings, ${fmt(st.vol / 1000, 1)} t bewegt, ${fmt(st.sets, 0)} Sätze${st.prs ? `, ${st.prs} neue Rekorde` : ''}${st.heavy ? ` – schwerster Satz: ${fmt(st.heavy.kg)} kg ${st.heavy.n}` : ''}.`;
+      try { if (navigator.share) { await navigator.share({ title: 'GODVYM Monats-Rückblick', text }); break } } catch (e) { if (e && e.name === 'AbortError') break }
       try { await navigator.clipboard.writeText(text); toast('Rückblick kopiert.') } catch (e) { toast(text) }
       break;
     }
@@ -3228,6 +3268,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target
 document.addEventListener('change', ev => { const t = ev.target; if (t.id === 'cpRace' && S.sheet && S.sheet.k === 'cplannew') { S.sheet.race = t.value > dadd(todayStr(), 30) ? t.value : ''; if (t.value && !S.sheet.race) toast('Der Wettkampf sollte mindestens 5 Wochen entfernt sein.'); renderSheet(); return } if (t.closest && t.closest('#ivForm')) ivSumUpd(); if (t.closest && t.closest('#cForm') && t.name === 'day') { if (S.sheet) S.sheet.day = t.value; cEstUpd() } });
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.id === 'delConf' && S.sheet) { S.sheet.dc = t.value; const b = $('[data-act="delacct"]'); if (b) b.disabled = !delOk(t.value) || !!S.sheet.busy; return }
   if (t.closest && t.closest('#cForm')) cEstUpd();
   if (t.form && t.form.id === 'wEditForm' && ['date', 'from', 'to'].includes(t.name)) { weDurUpd(); $$('#wEditForm .we-q .chip').forEach(c => { const r = weRange(); c.classList.toggle('sel', !!r && r.min === +c.dataset.id) }); return }
   if (t.closest && t.closest('#ivForm')) ivSumUpd();
@@ -3299,7 +3340,7 @@ document.addEventListener('submit', async ev => {
     if (nm.length < 2) { err.textContent = 'Gib einen Namen ein.'; return }
     if (!String(fd.kcal || '').trim()) kc = Math.round(pr * 4 + ch * 4 + fa * 9);
     if (!kc && !pr && !ch && !fa) { err.textContent = 'Trag mindestens die Kalorien ein.'; return }
-    if (perPor && !(pg > 0)) { err.textContent = 'Gib an, wie viel eine Portion ungefähr wiegt – dann rechnet GORDVIK auf 100 ' + un + ' um.'; return }
+    if (perPor && !(pg > 0)) { err.textContent = 'Gib an, wie viel eine Portion ungefähr wiegt – dann rechnet GODVYM auf 100 ' + un + ' um.'; return }
     /* Werte pro Portion → pro 100 g/ml */
     if (perPor) { const k = 100 / pg; kc *= k; pr *= k; ch *= k; fa *= k }
     if (!(kc >= 0 && kc <= 950) || pr < 0 || ch < 0 || fa < 0 || pr + ch + fa > 105) { err.textContent = perPor ? 'Prüf die Werte und das Gewicht der Portion – das passt nicht zusammen.' : 'Prüf die Werte – sie gelten pro 100 ' + un + '.'; return }
@@ -3435,8 +3476,8 @@ async function boot() {
   applyTheme();
   const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home';
   try { api = DEMO ? makeLocal() : await makeSupa() }
-  catch (e) { console.error(e); S.fatal = 'GORDVIK konnte nicht starten. Prüfe deine Internetverbindung und lade neu.'; render(); hideSplash(); return }
-  if (api.demo) { S.me = api.me; S.email = 'demo@gyvora.app'; await reload() }
+  catch (e) { console.error(e); S.fatal = 'GODVYM konnte nicht starten. Prüfe deine Internetverbindung und lade neu.'; render(); hideSplash(); return }
+  if (api.demo) { S.me = api.me; S.email = 'demo@godvym.app'; await reload() }
   else {
     api.onAuth((evn, sess) => {
       if (evn === 'PASSWORD_RECOVERY') openSheet('newpw');
