@@ -2,7 +2,7 @@
 // Aufruf aus der App (supabase.functions.invoke) mit dem Login-Token, Body { "confirm": "LOESCHEN" }.
 // Alle persönlichen Tabellen hängen per ON DELETE CASCADE am Login und verschwinden mit.
 // Vorher wird die Crew sauber übergeben:
-//  - Gründer mit anderen Mitgliedern: Gründer-Rolle geht an das am längsten registrierte andere Mitglied.
+//  - Gründer mit anderen Mitgliedern: Gründer-Rolle geht an das am längsten dabei seiende andere Mitglied.
 //  - Gründer ohne andere Mitglieder: Die Crew wird gelöscht.
 //  - Crew-Übungen, Crew-Lebensmittel und Übungs-Zuordnungen, die die Person angelegt hat,
 //    gehen an die Crew (Gründer bzw. ein anderes Mitglied), damit sie für die anderen erhalten bleiben.
@@ -32,7 +32,10 @@ Deno.serve(async (req) => {
   if (body.confirm !== 'LOESCHEN') return out({ error: 'Bestätigung fehlt.' }, 400);
 
   // Ältestes anderes Mitglied einer Crew
+  // (seit 2.18 über crew_members – mehrere Crews pro Person; ältere Datenbank: profiles.crew_id)
   const otherMember = async (crewId: string) => {
+    const m = await admin.from('crew_members').select('user_id').eq('crew_id', crewId).neq('user_id', uid).order('joined_at', { ascending: true }).limit(1);
+    if (!m.error) return m.data && m.data.length ? m.data[0].user_id as string : null;
     const { data } = await admin.from('profiles').select('id').eq('crew_id', crewId).neq('id', uid).order('created_at', { ascending: true }).limit(1);
     return data && data.length ? data[0].id as string : null;
   };

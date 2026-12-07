@@ -1,12 +1,15 @@
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.17.0';
+const VERSION = '2.18.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.18.0', d: '2026-12-08', items: [
+    { i: 'crew', t: 'Bis zu 3 Crews', d: 'Du kannst jetzt in bis zu drei Crews gleichzeitig sein – zum Beispiel mit deinen Gym-Freunden und deiner Laufgruppe. Oben im Crew-Tab wechselst du zwischen ihnen, mit „+ Crew“ trittst du einer weiteren bei oder gründest eine. Feed, Rankings und Rekorde gelten jeweils für die gewählte Crew.' },
+    { i: 'lock', t: 'Privatsphäre gilt für alle Crews', d: 'Was du unter Profilbild → Crew & Privatsphäre teilst, sehen alle deine Crews. Dort kannst du auch jede Crew einzeln verlassen.' }] },
   { v: '2.17.0', d: '2026-12-08', items: [
     { i: 'copy', t: 'Für Strava kopieren', d: 'Nach dem Training und im Verlauf gibt es jetzt den Knopf „Für Strava kopieren“. Er kopiert deine Übungen und Sätze und zeigt dir, wie du das Training in Strava als manuelle Aktivität einträgst – einfach in die Beschreibung einsetzen. Brauchst du ihn nicht, blendest du ihn unter Profilbild → Training aus.' }] },
   { v: '2.16.0', d: '2026-12-07', items: [
@@ -305,7 +308,7 @@ function applyTheme() {
 const saveP = () => { ls.set('gv-prefs', P); applyTheme() };
 
 const S = {
-  view: 'home', me: null, email: '', profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], bwCrew: [], cex: [], aliasList: [], aliases: {},
+  view: 'home', me: null, email: '', profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], bwCrew: [], cex: [], aliasList: [], aliases: {},
   loaded: false, offline: false, fatal: '', edit: null, pick: null, sheet: null, arm: null, exSel: '', authMode: 'login',
   authMsg: '', afEmail: '', animate: true, lbMode: 'n', pq: '', pg: 'Alle', openH: new Set(), tmpColor: null,
   skipCrew: ls.get('gv-skipcrew', false), notes: {}, live: [], food: [], nset: null, cfood: [], fday: '', fq: '', ftab: '', foff: null, steps: [], stepKey: null, stMode: 'd'
@@ -429,12 +432,24 @@ function seed() {
 function makeLocal() {
   const K = 'gv-demo'; let D = ls.get(K, null); if (!D || D.v !== 1) { D = seed(); ls.set(K, D) }
   if (D.crew && !D.crew.created_by) { D.crew.created_by = D.me; ls.set(K, D) }
+  if (!D.crews) { // 2.18: mehrere Crews – alte Demo-Stände umbauen, zweite Beispiel-Crew dazu
+    const t0 = new Date(Date.now() - 40 * DAY).toISOString(), t1 = new Date(Date.now() - 20 * DAY).toISOString();
+    D.crews = D.crew ? [{ ...D.crew, created_by: D.crew.created_by || D.me }] : [];
+    D.cm = D.profiles.filter(x => x.crew_id).map(x => ({ crew_id: x.crew_id, user_id: x.id, joined_at: t0 }));
+    if (!D.profiles.find(x => x.id === 'demo-mia')) D.profiles.push({ id: 'demo-mia', name: 'Mia', color: '#10b981', crew_id: 'demo-run', share_cardio: true, share_steps: true });
+    D.crews.push({ id: 'demo-run', name: 'Laufgruppe', code: 'LAUF77', created_by: 'demo-mia' });
+    D.cm.push({ crew_id: 'demo-run', user_id: 'demo-mia', joined_at: t1 }, { crew_id: 'demo-run', user_id: 'demo-lena', joined_at: t1 });
+    delete D.crew; ls.set(K, D);
+  }
   const sv = () => ls.set(K, D), me = D.me, meP = () => D.profiles.find(x => x.id === me);
   const up = (a, o) => { const i = a.findIndex(x => x.id === o.id); i < 0 ? a.unshift(o) : a[i] = o };
-  const inCrew = id => { const p = meP(), o = D.profiles.find(x => x.id === id); return id === me || (p.crew_id && o && o.crew_id === p.crew_id) };
+  const myC = () => D.cm.filter(m => m.user_id === me).map(m => m.crew_id), ac = () => D.crews.find(c => c.id === meP().crew_id && myC().includes(c.id));
+  const inCrew = id => id === me || D.cm.some(m => m.user_id === id && myC().includes(m.crew_id));
+  const afterLeave = (cid, uid) => { const c = D.crews.find(x => x.id === cid); if (c && c.created_by === uid) { const h = D.cm.filter(m => m.crew_id === cid).sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at)))[0]; if (h) c.created_by = h.user_id } const q = D.profiles.find(x => x.id === uid); if (q && q.crew_id === cid) { const n = D.cm.filter(m => m.user_id === uid).sort((a, b) => String(b.joined_at).localeCompare(String(a.joined_at)))[0]; q.crew_id = n ? n.crew_id : null } };
+  const newCodeD = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join('') };
   return {
     demo: true, me,
-    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } if (!D.steps) { D.steps = seedSteps(D.profiles.map(x => x.id), me); D.stepKey = 'demoKey7x2QpLm9RtVw4aZk'; sv() } if (!D.cardio) { D.cardio = seedCardio(D.profiles.map(x => x.id), me); sv() } if (!D.fshareSeed) { D.profiles.forEach(x => { if (x.id === 'demo-lena' || x.id === 'demo-jonas') x.share_food = true }); D.fshareSeed = 1; sv() } if (!D.skipSeed) { let q = 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; D.workouts.forEach(w => { const f = { 'demo-tim': .75, 'demo-jonas': .35, 'demo-lena': .15 }[w.owner] || .25; w.skipped = R() < f ? 1 + Math.floor(R() * (w.owner === 'demo-tim' ? 4 : 2)) : 0 }); D.skipSeed = 1; sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: p.crew_id ? D.crew : null, members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => p.crew_id && x.crew_id === p.crew_id), aliasList: (D.aliases || []).filter(x => p.crew_id && x.crew_id === p.crew_id), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, steps: (D.steps || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_steps !== false)), stepKey: D.stepKey || null, cardio: (D.cardio || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_cardio !== false)), cset: D.cset || null, cfd: demoCrewFood(D, p), cfood: (D.cfood || []).filter(x => p.crew_id && x.crew_id === p.crew_id), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
+    async load() { const p = meP(); { const le = D.profiles.find(x => x.id === 'demo-lena'); if (le && !le.figure) le.figure = 'w' } if (!D.bwc) { const j = D.profiles.find(x => x.id === 'demo-jonas'); D.bwc = []; if (j) { j.share_bw = true; for (let i = 0; i < 12; i++) D.bwc.push({ id: uuid(), owner: j.id, day: new Date(Date.now() - (55 - i * 4.6) * DAY).toISOString().slice(0, 10), kg: Math.round((88.9 + i * .21 + (Math.random() - .5) * .5) * 10) / 10 }) } sv() } if (!D.live) D.live = []; if (!D.notes) D.notes = {}; if (!D.food) { Object.assign(D, seedFood(me)); sv() } if (!D.steps) { D.steps = seedSteps(D.profiles.map(x => x.id), me); D.stepKey = 'demoKey7x2QpLm9RtVw4aZk'; sv() } if (!D.cardio) { D.cardio = seedCardio(D.profiles.map(x => x.id), me); sv() } if (!D.fshareSeed) { D.profiles.forEach(x => { if (x.id === 'demo-lena' || x.id === 'demo-jonas') x.share_food = true }); D.fshareSeed = 1; sv() } if (!D.skipSeed) { let q = 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; D.workouts.forEach(w => { const f = { 'demo-tim': .75, 'demo-jonas': .35, 'demo-lena': .15 }[w.owner] || .25; w.skipped = R() < f ? 1 + Math.floor(R() * (w.owner === 'demo-tim' ? 4 : 2)) : 0 }); D.skipSeed = 1; sv() } D.live.forEach(l => { if (l.owner !== me) l.updated_at = new Date().toISOString() }); return JSON.parse(JSON.stringify({ live: D.live.filter(l => inCrew(l.owner)), notes: D.notes, profile: p, crew: ac() || null, crews: D.crews.filter(c => myC().includes(c.id)), cm: D.cm.filter(m => myC().includes(m.crew_id)), members: D.profiles.filter(x => inCrew(x.id)), plans: D.plans.filter(x => inCrew(x.owner)), workouts: D.workouts.filter(x => inCrew(x.owner)), kudos: D.kudos, cex: (D.cex || []).filter(x => myC().includes(x.crew_id)), aliasList: (D.aliases || []).filter(x => myC().includes(x.crew_id)), food: D.food || [], nset: D.nset || { goals: null, favs: [] }, steps: (D.steps || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_steps !== false)), stepKey: D.stepKey || null, cardio: (D.cardio || []).filter(x => inCrew(x.owner) && (x.owner === me || (D.profiles.find(q => q.id === x.owner) || {}).share_cardio !== false)), cset: D.cset || null, cfd: demoCrewFood(D, p), cfood: (D.cfood || []).filter(x => myC().includes(x.crew_id)), bw: D.bw, bwCrew: (D.bwc || []).filter(x => inCrew(x.owner) && (D.profiles.find(p => p.id === x.owner) || {}).share_bw !== false) })) },
     async savePlan(p) { up(D.plans, p); sv() },
     async deletePlan(id) { D.plans = D.plans.filter(x => x.id !== id); sv() },
     async saveWorkout(w) { up(D.workouts, w); D.workouts.sort((a, b) => ts(b) - ts(a)); sv() },
@@ -443,18 +458,19 @@ function makeLocal() {
     async addBw(e) { D.bw = D.bw.filter(x => x.day !== e.day); D.bw.push({ id: uuid(), owner: me, ...e }); sv() },
     async deleteBw(id) { D.bw = D.bw.filter(x => x.id !== id); sv() },
     async updateProfile(f) { Object.assign(meP(), f); sv() },
-    async createCrew(name) { D.crew = { id: 'demo-crew', name, code: 'GVM42K' }; meP().crew_id = 'demo-crew'; sv(); return D.crew.code },
-    async joinCrew(code) { if (String(code).trim().toUpperCase() !== D.crew.code) throw new Error('Code ungültig – in der Demo lautet er ' + D.crew.code); meP().crew_id = 'demo-crew'; sv(); return D.crew.name },
-    async leaveCrew() { meP().crew_id = null; sv() },
-    async kick(id) { const p = D.profiles.find(x => x.id === id); if (p) p.crew_id = null; sv() },
-    async renameCrew(n) { D.crew.name = n; sv(); return n },
+    async createCrew(name) { if (myC().length >= 3) throw new Error('Du bist schon in 3 Crews – verlass zuerst eine.'); const c = { id: uuid(), name, code: newCodeD(), created_by: me }; D.crews.push(c); D.cm.push({ crew_id: c.id, user_id: me, joined_at: new Date().toISOString() }); meP().crew_id = c.id; sv(); return c.code },
+    async joinCrew(code) { const c = D.crews.find(x => x.code === String(code).trim().toUpperCase()); if (!c) throw new Error('Code ungültig – in der Demo gibt es die Codes ' + D.crews.map(x => x.code).join(' und ')); if (!myC().includes(c.id)) { if (myC().length >= 3) throw new Error('Du bist schon in 3 Crews – verlass zuerst eine.'); D.cm.push({ crew_id: c.id, user_id: me, joined_at: new Date().toISOString() }) } meP().crew_id = c.id; sv(); return c.name },
+    async setCrew(id) { if (!myC().includes(id)) throw new Error('Du bist nicht in dieser Crew'); meP().crew_id = id; sv() },
+    async leaveCrew(id) { const cid = id || meP().crew_id; if (!cid) return; D.cm = D.cm.filter(m => !(m.crew_id === cid && m.user_id === me)); afterLeave(cid, me); sv() },
+    async kick(id) { const cid = meP().crew_id; D.cm = D.cm.filter(m => !(m.crew_id === cid && m.user_id === id)); afterLeave(cid, id); sv() },
+    async renameCrew(n) { const c = ac(); if (c) c.name = n; sv(); return n },
     async addCex(o) { if (!D.cex) D.cex = []; const c = { id: uuid(), crew_id: meP().crew_id, created_by: me, created_at: new Date().toISOString(), ...o }; D.cex.push(c); sv(); return c },
     async delCex(id) { D.cex = (D.cex || []).filter(x => x.id !== id); sv() },
     async addAlias(alias, target) { if (!D.aliases) D.aliases = []; D.aliases = D.aliases.filter(x => NORM(x.alias) !== NORM(alias)); D.aliases.push({ crew_id: meP().crew_id, alias, target, created_by: me }); sv() },
     async delAlias(alias) { D.aliases = (D.aliases || []).filter(x => x.alias !== alias); sv() },
     async sharePlan(p) { if (!D.shares) D.shares = {}; const f = Object.keys(D.shares).find(k => JSON.stringify(D.shares[k]) === JSON.stringify(p)); if (f) return f; const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join(''); D.shares[c] = p; sv(); return c },
     async getSharedPlan(c) { const p = D.shares && D.shares[String(c).toUpperCase()]; if (!p) throw new Error('Plan-Code ungültig'); return JSON.parse(JSON.stringify(p)) },
-    async newCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; D.crew.code = Array.from({ length: 8 }, () => a[Math.random() * a.length | 0]).join(''); sv(); return D.crew.code },
+    async newCode() { const c = ac(); if (!c) throw new Error('Keine Crew'); c.code = newCodeD(); sv(); return c.code },
     async loadLive() { return JSON.parse(JSON.stringify((D.live || []).filter(l => inCrew(l.owner)))) },
     async pushLive(data) { D.live = (D.live || []).filter(l => l.owner !== me); D.live.push({ owner: me, data, updated_at: new Date().toISOString() }); sv() },
     async clearLive() { D.live = (D.live || []).filter(l => l.owner !== me); sv() },
@@ -520,9 +536,13 @@ async function makeSupa() {
       const cfdR = rs.pop(); rs.forEach(r => { if (r.error) throw r.error });
       const profile = rs[0].data.find(p => p.id === uid) || null;
       let crew = null;
-      if (profile && profile.crew_id) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data }
+      const [crR, cmR] = await Promise.all([sb.from('crews').select('*'), sb.from('crew_members').select('crew_id,user_id,joined_at')]);
+      let crews = crR.error ? [] : crR.data || [];
+      const cm = cmR.error ? [] : cmR.data || [];
+      if (profile && profile.crew_id) { crew = crews.find(c => c.id === profile.crew_id) || null; if (!crew) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data } }
+      if (crew && !crews.some(c => c.id === crew.id)) crews = [crew, ...crews];
       const notes = {}; for (const n of rs[5].data) notes[low(n.name)] = n.note;
-      return { profile, crew, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null, cfd: cfdR.error ? [] : arr(cfdR.data) };
+      return { profile, crew, crews, cm, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null, cfd: cfdR.error ? [] : arr(cfdR.data) };
     },
     async savePlan(p) { chk(await sb.from('plans').upsert(p)) },
     async deletePlan(id) { chk(await sb.from('plans').delete().eq('id', id)) },
@@ -534,8 +554,9 @@ async function makeSupa() {
     async updateProfile(f) { chk(await sb.from('profiles').update(f).eq('id', S.me)) },
     async createCrew(name) { return chk(await sb.rpc('create_crew', { p_name: name })) },
     async joinCrew(code) { return chk(await sb.rpc('join_crew', { p_code: code })) },
-    async leaveCrew() { chk(await sb.rpc('leave_crew')) },
-    async kick(id) { chk(await sb.rpc('kick_member', { p_user: id })) },
+    async leaveCrew(id) { chk(await sb.rpc('leave_crew', id ? { p_crew: id } : {})) },
+    async setCrew(id) { chk(await sb.rpc('set_active_crew', { p_crew: id })) },
+    async kick(id) { chk(await sb.rpc('kick_member', { p_user: id, p_crew: S.crew && S.crew.id })) },
     async newCode() { return chk(await sb.rpc('regenerate_crew_code')) },
     async renameCrew(n) { return chk(await sb.rpc('rename_crew', { p_name: n })) },
     async addCex(o) { const r = await sb.from('crew_exercises').insert({ crew_id: S.crew && S.crew.id, ...o }).select().single(); if (r.error) throw r.error; return r.data },
@@ -583,8 +604,8 @@ function liveClear() { clearTimeout(lsT); if (api && S.me) api.clearLive().catch
 let lrT;
 function liveRefresh() { clearTimeout(lrT); lrT = setTimeout(async () => { try { S.live = await api.loadLive() } catch (e) { return } if (S.sheet && S.sheet.k === 'partner') renderSheet(); if (W || S.view === 'home' || S.view === 'crew') soft() }, 400) }
 setInterval(() => { if (api && !api.demo && S.me && S.loaded && document.visibilityState === 'visible' && (W || S.view === 'home' || S.view === 'crew' || (S.sheet && S.sheet.k === 'partner'))) liveRefresh() }, 30000);
-function liveCards() {
-  const L = liveOthers(); if (!L.length) return '';
+function liveCards(only) {
+  const L = liveOthers().filter(l => !only || only.includes(l.owner)); if (!L.length) return '';
   return `<div class="sec-h"><h3><span class="livedot"></span>Gerade live</h3></div>${L.map(l => { const g = liveProg(l.data), m = Math.max(1, Math.round((Date.now() - (+l.data.start || Date.parse(l.updated_at))) / 60000)); return `<button class="card livecard" data-act="partner" data-id="${esc(l.owner)}">${av(l.owner, 42)}<span><b>${esc(nameOf(l.owner))}</b><small>${esc(l.data.title || 'Training')} · ${g.dn}/${g.all} Sätze · seit ${m} min</small></span><span class="livetag">Live</span></button>` }).join('')}`;
 }
 function shPartner() {
@@ -946,7 +967,24 @@ function vProgress() {
 
 /* ===== Crew-Rekorde ===== */
 let CREV = {};
-const crewIdsNow = () => { if (!S.crew) return [S.me]; const ids = S.members.filter(p => p.crew_id === S.crew.id).map(p => p.id); if (!ids.includes(S.me)) ids.push(S.me); return ids };
+const crewIds = cid => { if (!cid) return [S.me]; const cm = arr(S.cm), ids = cm.length ? cm.filter(m => m.crew_id === cid).map(m => m.user_id) : S.members.filter(p => p.crew_id === cid).map(p => p.id); if (!ids.includes(S.me)) ids.push(S.me); return ids };
+const crewIdsNow = () => crewIds(S.crew && S.crew.id);
+// Meine Crews in der Reihenfolge, in der ich beigetreten bin
+const myCrews = () => { const cs = arr(S.crews).length ? arr(S.crews) : (S.crew ? [S.crew] : []), j = id => { const m = arr(S.cm).find(x => x.crew_id === id && x.user_id === S.me); return m ? String(m.joined_at || '') : '' }; return cs.slice().sort((a, b) => j(a.id).localeCompare(j(b.id))) };
+const MAX_CREWS = 3;
+function crewSwitch() {
+  if (!S.crew) return '';
+  const cs = myCrews(); if (cs.length < 2) return '';
+  return `<div class="seg crew-seg" role="tablist" aria-label="Deine Crews" style="grid-template-columns:repeat(${cs.length},minmax(0,1fr))${cs.length < MAX_CREWS ? ' 44px' : ''}">${cs.map(c => `<button role="tab" aria-pressed="${c.id === S.crew.id}" aria-selected="${c.id === S.crew.id}" data-act="crewsw" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${cs.length < MAX_CREWS ? `<button class="crew-add" data-act="crewadd" aria-label="Weitere Crew hinzufügen">${ic('plus')}</button>` : ''}</div>`;
+}
+function shCrewAdd() {
+  const n = myCrews().length;
+  if (n >= MAX_CREWS) return `<div class="grab"></div><h2 id="shT">Weitere Crew</h2><div class="note">${ic('info')}<p>Du bist schon in ${MAX_CREWS} Crews. Verlass zuerst eine, dann kannst du einer neuen beitreten.</p></div><button class="btn pri big" data-act="closesheet">Okay</button>`;
+  return `<div class="grab"></div><h2 id="shT">Weitere Crew</h2>
+  <p class="muted">Du bist in ${n} von ${MAX_CREWS} Crews. Was du teilst, gilt für alle deine Crews.</p>
+  <form class="card" id="crewJoin"><h3>${ic('crew')}Mit Code beitreten</h3><label for="cj">Einladungscode</label><input id="cj" name="code" class="code-in" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Code" required><p class="err" id="joinErr" role="alert"></p><button class="btn pri wide">Beitreten</button></form>
+  <form class="card" id="crewCreate"><h3>${ic('plus')}Neue Crew gründen</h3><label for="cc">Name der Crew</label><input id="cc" name="cname" maxlength="40" placeholder="z. B. Laufgruppe" required><p class="err" id="createErr" role="alert"></p><button class="btn sec wide">Crew gründen</button></form>`;
+}
 const topKg = e => Math.max(0, ...work(e.sets).filter(s => num(s.r) > 0).map(s => num(s.kg)));
 function crewBoard(ids, mode) {
   const map = {};
@@ -1095,18 +1133,20 @@ function feedCard(w) {
 }
 function vCrew() {
   if (!S.crew) return `<h1 class="vt">Crew</h1><div class="card empty">${ic('crew', 'big-i')}<h3>Noch keine Crew</h3><p class="muted">Gründe eine Crew oder tritt mit einem Code bei – dann seht ihr gegenseitig eure Trainings, Pläne und Rekorde.</p><div class="row"><button class="btn pri" data-act="crewsetup">Crew gründen oder beitreten</button></div></div>`;
-  const ids = S.members.filter(p => p.crew_id === S.crew.id).map(p => p.id); if (!ids.includes(S.me)) ids.push(S.me);
+  const ids = crewIdsNow();
   const ws = weekStart(Date.now()), all = WK(), key = S.lbMode === 'v' ? 'v' : 'n', tOn = inCrew('train'), tIds = ids.filter(id => crewSees(id, 'train'));
   const rows = tIds.map(id => { const l = all.filter(w => w.owner === id && ts(w) >= ws); return { id, n: l.length, v: volOf(l.flatMap(w => arr(w.exercises))), tot: all.filter(w => w.owner === id).length } }).sort((a, b) => b[key] - a[key] || b.n - a.n || b.v - a.v);
   const mx = Math.max(1, ...rows.map(r => r[key])), feed = tOn ? all.filter(w => tIds.includes(w.owner)).slice(0, 30) : [];
   const rmode = S.recMode === 'e1' ? 'e1' : 'kg', board = tOn ? crewBoard(tIds, rmode) : [], held = board.filter(b => b.rank[0].id === S.me).length, show = S.recAll ? board : board.slice(0, 8);
   const owner = S.crew.created_by === S.me, cm = crownMap(tIds);
   return `<h1 class="vt">Crew</h1>
-  ${liveCards()}
+  ${crewSwitch()}
+  ${liveCards(ids)}
   <section class="card crewcard"><div class="crew-h"><div><small class="muted">Deine Crew</small><h2 class="cname">${esc(S.crew.name)}${owner ? `<button class="btn icon sm ghost" data-act="crewname" aria-label="Crew-Namen ändern">${ic('edit')}</button>` : ''}</h2><p class="muted small">${ids.length} ${ids.length === 1 ? 'Mitglied' : 'Mitglieder'}</p></div><div class="stack">${ids.slice(0, 4).map(id => av(id, 34)).join('')}${ids.length > 4 ? `<span class="av more" style="--s:34px">+${ids.length - 4}</span>` : ''}</div></div>
     <div class="code"><div><small>Einladungscode</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
     ${owner ? `<div class="code-f"><button class="btn sm ${S.arm === 'newcode' ? 'danger' : 'ghost'}" data-act="newcode">${S.arm === 'newcode' ? 'Alter Code wird ungültig – nochmal tippen' : 'Neuen Code erzeugen'}</button></div>` : ''}
-    ${crewShareLine()}</section>
+    ${crewShareLine()}
+    ${myCrews().length < 2 ? `<button class="btn sm ghost crew-more" data-act="crewadd">${ic('plus')}Weitere Crew</button>` : ''}</section>
   <div class="sec-h"><h3>Mitglieder</h3>${owner ? '<span class="muted small">Du bist Gründer</span>' : ''}</div>
   ${(() => { const srt = ids.slice().sort((a, b) => (b === S.me) - (a === S.me) || (b === S.crew.created_by) - (a === S.crew.created_by) || nameOf(a).localeCompare(nameOf(b), 'de')), show = S.mAll ? srt : srt.slice(0, 5);
     return `<div class="card mlist">${show.map(id => `<div class="mrow" data-act="member" data-id="${esc(id)}" role="button" tabindex="0" aria-label="Profil von ${esc(nameOf(id))}">${av(id, 40)}<div><b>${esc(nameOf(id))}${id === S.me ? ' <small>(du)</small>' : ''}</b><small>${id === S.crew.created_by ? 'Gründer' : 'Mitglied'}${crewSees(id, 'train') ? ` · ${earned(badgeState(id, cm)).length} Abzeichen` : ''}</small></div><i class="mchev">${ic('chev')}</i></div>`).join('')}
@@ -1209,9 +1249,9 @@ function shMeProfil() {
 }
 const delOk = v => ['LÖSCHEN', 'LOESCHEN'].includes(String(v || '').trim().toUpperCase());
 function shMeKonto() {
-  const demo = api && api.demo, founder = !!S.crew && S.crew.created_by === S.me, others = S.crew ? S.members.filter(m => m.id !== S.me).length : 0;
+  const demo = api && api.demo, founder = !!S.crew && S.crew.created_by === S.me, others = S.crew ? crewIdsNow().length - 1 : 0, nC = myCrews().length;
   const dc = (S.sheet && S.sheet.dc) || '', busy = !!(S.sheet && S.sheet.busy);
-  const crewTxt = !S.crew ? '' : founder && !others ? 'Du bist allein in deiner Crew – sie wird mitgelöscht.'
+  const crewTxt = !S.crew ? '' : nC > 1 ? `Du verlässt alle ${nC} Crews. Wo du Gründer bist, geht die Rolle an ein anderes Mitglied – für die anderen ändert sich nichts. Übungen und Lebensmittel, die du für eine Crew angelegt hast, bleiben dort erhalten.` : founder && !others ? 'Du bist allein in deiner Crew – sie wird mitgelöscht.'
     : (founder ? 'Du bist Gründer: Die Gründer-Rolle geht an ein anderes Mitglied, die Crew bleibt bestehen.' : 'Du verlässt deine Crew, für die anderen ändert sich nichts.') + ' Übungen und Lebensmittel, die du für die Crew angelegt hast, bleiben für die anderen erhalten.';
   return `${meTop('Konto löschen')}
   <div class="note">${ic('info')}<p><b>Das kann man nicht rückgängig machen.</b> ${demo ? 'In der Vorschau werden nur die Demo-Daten auf diesem Gerät zurückgesetzt.' : 'Dein Login und alle deine Daten werden sofort und endgültig gelöscht.'}</p></div>
@@ -1221,7 +1261,7 @@ function shMeKonto() {
     <li>Alle Trainings, Pläne, Notizen und Rekorde</li>
     <li>Ernährung, Cardio, Schritte und Körpergewicht</li>
     <li>Kudos, Live-Status und Push-Nachrichten</li></ul>
-  ${crewTxt ? `<span class="lbl">Deine Crew</span><p class="muted small">${crewTxt}</p>` : ''}
+  ${crewTxt ? `<span class="lbl">${nC > 1 ? 'Deine Crews' : 'Deine Crew'}</span><p class="muted small">${crewTxt}</p>` : ''}
   <label for="delConf">Tippe <b>LÖSCHEN</b> zur Bestätigung</label>
   <input id="delConf" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LÖSCHEN" value="${esc(dc)}">
   <button class="btn danger wide" style="margin-top:14px" data-act="delacct"${delOk(dc) && !busy ? '' : ' disabled'}>${busy ? 'Wird gelöscht …' : 'Konto endgültig löschen'}</button>`;
@@ -1282,12 +1322,15 @@ function shMePriv() {
   };
   return `${meTop('Crew &amp; Privatsphäre', 'Du entscheidest pro Bereich: in der Crew teilen oder privat. Privat gilt in beide Richtungen.')}
   <div class="code"><div><small>${esc(S.crew.name)}</small><b>${esc(S.crew.code)}</b></div><button class="btn pri sm" data-act="share">${ic('share')}Einladen</button></div>
-  <span class="mgrp">Was deine Crew sieht</span>
+  <span class="mgrp">${myCrews().length > 1 ? 'Was deine Crews sehen' : 'Was deine Crew sieht'}</span>
   <div class="mnav pad">${AREAS.map(pr).join('')}</div>
   <div class="mnav">
     ${mRow('member', S.me, 'eye', '#8b5cf6', 'Mein Profil ansehen', 'So sehen dich die anderen')}
     ${mRow('merge', '', 'link', '#0a84ff', 'Übungen zusammenführen', 'Gleiche Übung, verschiedene Namen')}</div>
-  <button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : 'Crew verlassen'}</button>`;
+  ${(() => { const cs = myCrews(); return `<span class="mgrp">Deine Crews · ${cs.length} von ${MAX_CREWS}</span>
+  <div class="mnav">${cs.map(c => mRow('crewsw', c.id, 'crew', c.id === S.crew.id ? '#22c55e' : '#8f8f98', esc(c.name), (c.id === S.crew.id ? 'Wird gerade angezeigt' : 'Antippen zum Wechseln') + (c.created_by === S.me ? ' · Gründer' : ''))).join('')}${cs.length < MAX_CREWS ? mRow('crewadd', '', 'plus', '#0a84ff', 'Weitere Crew', 'Mit Code beitreten oder neu gründen') : ''}</div>
+  ${cs.length > 1 ? '<p class="muted small">Was du oben einstellst, gilt für alle deine Crews.</p>' : ''}` })()}
+  <button class="btn wide ${S.arm === 'leave' ? 'danger' : 'ghost'}" data-act="leavecrew">${S.arm === 'leave' ? 'Wirklich verlassen? Nochmal tippen' : myCrews().length > 1 ? `„${esc(S.crew.name)}“ verlassen` : 'Crew verlassen'}</button>`;
 }
 function exUse() { const u = {}; for (const w of mine()) for (const e of arr(w.exercises)) { const k = xk(e.n); u[k] = (u[k] || 0) + 1 } return u }
 function ownNames() { const m = new Map(), add = n => { if (!n || exInfo(n)) return; const k = NORM(n); if (k && !m.has(k)) m.set(k, String(n).trim()) }; for (const w of mine()) for (const e of arr(w.exercises)) add(e.n); for (const p of S.plans) for (const d of arr(p.days)) for (const x of arr(d.ex)) if (x) add(x.n); return [...m.values()] }
@@ -1559,7 +1602,7 @@ function renderSheet() {
   if (!k) return;
   scanStop();
   const cs = CSH()[k]; if (cs) { keepX(p, () => p.innerHTML = cs()); if (k === 'cnew') cEstUpd(); if (k === 'ivedit') ivSumUpd(); return }
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'stv' ? shStv() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : k === 'wedit' ? shWEdit() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'crewadd' ? shCrewAdd() : k === 'stv' ? shStv() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : k === 'wedit' ? shWEdit() : '');
   if (window.GVB) GVB.start(p);
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
@@ -2537,7 +2580,8 @@ function demoCrewFood(D, me) {
   for (const e of D.food || []) mine[e.day] = (mine[e.day] || 0) + num(e.kcal);
   for (const [day, k] of Object.entries(mine)) if (day >= dadd(t, -35)) out.push({ owner: me.id, day, kcal: Math.round(k) });
   let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
-  for (const x of D.profiles.filter(x => x.id !== me.id && x.share_food && x.crew_id && x.crew_id === me.crew_id)) {
+  const shared = id => D.cm ? D.cm.some(a => a.user_id === me.id && D.cm.some(b => b.user_id === id && b.crew_id === a.crew_id)) : !!(me.crew_id && (D.profiles.find(q => q.id === id) || {}).crew_id === me.crew_id);
+  for (const x of D.profiles.filter(x => x.id !== me.id && x.share_food && shared(x.id))) {
     const base = x.id === 'demo-lena' ? 1900 : 2900, tr = x.id === 'demo-lena' ? .92 : .7;
     for (let i = 35; i >= 0; i--) if (R() < tr) out.push({ owner: x.id, day: dadd(t, -i), kcal: Math.round((base + (R() - .5) * 700) * (i ? 1 : .6) / 10) * 10 });
   }
@@ -3193,7 +3237,7 @@ document.addEventListener('click', async ev => {
       try { await api.resetPw(em.trim()); S.authMsg = 'Wir haben dir einen Link zum Zurücksetzen geschickt.'; S.afEmail = em; render() } catch (e) { err.textContent = authErr(e) }
       break;
     }
-    case 'logout': try { await api.signOut() } catch (e) { } ls.set('gv-cache:' + S.me, null); Object.assign(S, { me: null, profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login' }); W = null; ls.set('gv-draft', null); closeSheet(); render(); break;
+    case 'logout': try { await api.signOut() } catch (e) { } ls.set('gv-cache:' + S.me, null); Object.assign(S, { me: null, profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login' }); W = null; ls.set('gv-draft', null); closeSheet(); render(); break;
     case 'delacct': {
       if (!S.sheet || !delOk(S.sheet.dc) || S.sheet.busy) break;
       if (api.demo) { await api.deleteAccount(); ls.set('gv-draft', null); location.reload(); break }
@@ -3201,7 +3245,7 @@ document.addEventListener('click', async ev => {
       try { await api.deleteAccount() } catch (e) { if (S.sheet) { S.sheet.busy = false; renderSheet() } fail(e); break }
       try { await api.signOut() } catch (e) { }
       ls.set('gv-cache:' + S.me, null); ls.set('gv-draft', null); ls.set('gv-outbox', null);
-      Object.assign(S, { me: null, profile: null, crew: null, members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login', authMsg: 'Dein Konto und alle deine Daten wurden gelöscht.' }); W = null; closeSheet(); render(); break;
+      Object.assign(S, { me: null, profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login', authMsg: 'Dein Konto und alle deine Daten wurden gelöscht.' }); W = null; closeSheet(); render(); break;
     }
     case 'resetdemo': if (armed('reset')) { api.reset(); ls.set('gv-draft', null); location.reload() } break;
     case 'skipcrew': S.skipCrew = true; ls.set('gv-skipcrew', true); S.animate = true; render(); break;
@@ -3212,6 +3256,14 @@ document.addEventListener('click', async ev => {
     case 'mpr': S.mpR = id; renderSheet(); break;
     case 'figure': if (mySex() !== id) { const old = S.profile && S.profile.figure; if (S.profile) S.profile.figure = id; render(); renderSheet(); try { await api.updateProfile({ figure: id }) } catch (e) { if (S.profile) S.profile.figure = old; render(); renderSheet(); fail(e) } } break;
     case 'news': openSheet({ k: 'news' }); break;
+    case 'crewadd': openSheet({ k: 'crewadd' }); break;
+    case 'crewsw': {
+      const c = myCrews().find(x => x.id === id); if (!c || (S.crew && S.crew.id === id)) break;
+      const prev = S.crew; S.crew = c; if (S.profile) S.profile.crew_id = id; S.arm = null; S.animate = true;
+      if (S.sheet && S.sheet.k === 'me') renderSheet(); render();
+      try { await api.setCrew(id); await reload(); if (S.sheet && S.sheet.k === 'me') renderSheet() } catch (e) { S.crew = prev; if (S.profile) S.profile.crew_id = prev && prev.id; render(); fail(e) }
+      break;
+    }
     case 'stvcopy': { const w = S.sheet && S.sheet.w && S.sheet.w.id === id ? S.sheet.w : WK().find(x => x.id === id); if (!w) break; const ok = await clip(stvText(w)); if (S.sheet && S.sheet.k === 'stv') { S.sheet.ok = ok; toast(ok ? 'Beschreibung kopiert.' : 'Kopieren ging nicht.'); renderSheet() } else openSheet({ k: 'stv', w, ok }); break }
     case 'mus': { const w = b.closest('[data-mctx]'), c = w && MCTX[w.dataset.mctx]; if (!c) break; const v = c.load[id] || 0; toast(`${MUSN(id)}: ${v ? fmt(v, v % 1 ? 1 : 0) + ' ' + c.unit : 'nicht trainiert'}${c.when ? ' ' + c.when : ''}`); break }
     case 'merge': openSheet({ k: 'merge' }); break;
@@ -3225,7 +3277,7 @@ document.addEventListener('click', async ev => {
     case 'jump': { const el = document.getElementById(id); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - topOff(), behavior: RM.matches ? 'auto' : 'smooth' }); break }
     case 'kick': if (armed('k' + id)) { const nm = first(nameOf(id)); try { await api.kick(id); if (S.sheet && S.sheet.k === 'member') closeSheet(); await reload(); toast(`${nm} wurde aus der Crew entfernt. Tipp: Erzeug einen neuen Code, damit ${nm} nicht wieder beitreten kann.`) } catch (e) { fail(e) } } break;
     case 'newcode': if (armed('newcode')) { try { const c = await api.newCode(); await reload(); toast('Neuer Einladungscode: ' + c) } catch (e) { fail(e) } } break;
-    case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;
+    case 'leavecrew': if (armed('leave')) { try { await api.leaveCrew(S.crew && S.crew.id); closeSheet(); S.skipCrew = false; ls.set('gv-skipcrew', false); await reload(); S.animate = true; render() } catch (e) { fail(e) } } break;
     case 'pick': S.pick = id; render(); break;
     case 'start': { const [pid, di] = String(S.pick || '').split('|'), p = S.plans.find(x => x.id === pid); if (p) { startFrom(p, +di); scrollTo({ top: 0 }) } break }
     case 'startplan': { const [pid, di] = String(id).split('|'), p = S.plans.find(x => x.id === pid); if (p) { if (W) { toast('Beende erst dein laufendes Training.'); go('home'); break } S.pick = id; startFrom(p, +di) } break }
@@ -3371,12 +3423,12 @@ document.addEventListener('submit', async ev => {
   if (f.id === 'crewCreate') {
     const nm = String(fd.cname || '').trim(), err = $('#createErr'); if (!nm) { err.textContent = 'Gib deiner Crew einen Namen.'; return }
     busy(true);
-    try { const code = await api.createCrew(nm); await reload(); S.animate = true; render(); toast(`Crew „${nm}“ gegründet – dein Code: ${code}`); go('crew') } catch (e) { err.textContent = String(e.message || e); busy(false) }
+    try { const code = await api.createCrew(nm); await reload(); if (S.sheet) closeSheet(); S.animate = true; render(); toast(`Crew „${nm}“ gegründet – dein Code: ${code}`); go('crew') } catch (e) { err.textContent = String(e.message || e); busy(false) }
   }
   if (f.id === 'crewJoin') {
     const code = String(fd.code || '').trim().toUpperCase(), err = $('#joinErr'); if (code.length < 6) { err.textContent = 'Der Code hat 6 oder 8 Zeichen.'; return }
     busy(true);
-    try { const nm = await api.joinCrew(code); await reload(); S.animate = true; render(); toast(`Willkommen in „${nm || 'deiner Crew'}“!`); go('crew') } catch (e) { err.textContent = /ungültig|invalid/i.test(String(e.message)) ? String(e.message) : 'Beitritt hat nicht geklappt: ' + String(e.message || e); busy(false) }
+    try { const nm = await api.joinCrew(code); await reload(); if (S.sheet) closeSheet(); S.animate = true; render(); toast(`Willkommen in „${nm || 'deiner Crew'}“!`); go('crew') } catch (e) { err.textContent = /ungültig|invalid|3 Crews/i.test(String(e.message)) ? String(e.message) : 'Beitritt hat nicht geklappt: ' + String(e.message || e); busy(false) }
   }
   if (f.id === 'stepForm') {
     const sh = S.sheet || {}, err = $('#stErr'), st = Math.round(num(fd.steps)), kc = String(fd.kcal || '').trim() ? Math.round(num(fd.kcal)) : null;
