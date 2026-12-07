@@ -1,12 +1,14 @@
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.15.0';
+const VERSION = '2.16.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.16.0', d: '2026-12-07', items: [
+    { i: 'dumbbell', t: 'Werte pro Trainingstag', d: 'Gewicht und Wiederholungen vom letzten Mal kommen jetzt vom selben Trainingstag deines Plans. Machst du Bankdrücken am Push-Tag als erste und an einem anderen Tag als letzte Übung, siehst du jeweils die passenden Werte. Hast du eine Übung an diesem Tag noch nie gemacht, nimmt GODVYM wie bisher das letzte Mal überhaupt.' }] },
   { v: '2.15.0', d: '2026-12-05', items: [
     { i: 'crown', t: 'GORDVIK heißt jetzt GODVYM', d: 'Neuer Name, gleiche App: Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind. Das G-Logo bleibt.' },
     { i: 'trash', t: 'Konto löschen', d: 'Du kannst dein Konto jetzt selbst löschen: Profilbild → Profil → „Konto löschen“. Login und alle deine Daten werden endgültig entfernt. Übungen und Lebensmittel, die du für die Crew angelegt hast, bleiben für die anderen erhalten.' },
@@ -338,7 +340,16 @@ const handled = s => arr(s).length > 0 && arr(s).every(x => x.done || x.sk);
 const e1 = (kg, r) => r <= 1 ? kg : kg * (1 + r / 30);
 function bestOf(e) { let b = 0; for (const s of work(e && e.sets)) if (num(s.kg) > 0 && num(s.r) > 0) b = Math.max(b, e1(num(s.kg), num(s.r))); return b }
 function bestIn(n, list) { const k = xk(n); let b = 0; for (const w of list) { const e = arr(w.exercises).find(x => xk(x.n) === k); if (e) b = Math.max(b, bestOf(e)) } return b }
-function lastSets(n) { const k = xk(n); for (const w of mine()) { const e = arr(w.exercises).find(x => xk(x.n) === k); if (e && arr(e.sets).length) return arr(e.sets) } return null }
+// Werte vom letzten Mal: zuerst vom selben Trainingstag desselben Plans (andere Reihenfolge der Übungen = andere Gewichte),
+// gibt es dort die Übung noch nicht, vom letzten Mal überhaupt
+const dayKey = w => low(String(w.day_name || '').trim());
+const sameDay = w => !!(W && W.plan_id && w.plan_id === W.plan_id && (dayKey(W) && dayKey(w) ? dayKey(w) === dayKey(W) : W.day_idx != null && w.day_idx === W.day_idx));
+function lastSets(n) {
+  const k = xk(n), ws = mine(), pick = w => { const e = arr(w.exercises).find(x => xk(x.n) === k); return e && arr(e.sets).length ? arr(e.sets) : null };
+  if (W && W.plan_id) for (const w of ws) if (sameDay(w)) { const s = pick(w); if (s) return s }
+  for (const w of ws) { const s = pick(w); if (s) return s }
+  return null;
+}
 function range(t) { const m = String(t || '').match(/(\d+)\s*[-–]\s*(\d+)/); if (m) return [+m[1], +m[2]]; const n = parseInt(t, 10); return isFinite(n) ? [n, n] : [0, 0] }
 function suggest(n, tr) {
   const l = lastSets(n); if (!l) return null;
