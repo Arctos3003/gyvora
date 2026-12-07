@@ -1,12 +1,14 @@
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.16.0';
+const VERSION = '2.17.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.17.0', d: '2026-12-08', items: [
+    { i: 'copy', t: 'Für Strava kopieren', d: 'Nach dem Training und im Verlauf gibt es jetzt den Knopf „Für Strava kopieren“. Er kopiert deine Übungen und Sätze und zeigt dir, wie du das Training in Strava als manuelle Aktivität einträgst – einfach in die Beschreibung einsetzen. Brauchst du ihn nicht, blendest du ihn unter Profilbild → Training aus.' }] },
   { v: '2.16.0', d: '2026-12-07', items: [
     { i: 'dumbbell', t: 'Werte pro Trainingstag', d: 'Gewicht und Wiederholungen vom letzten Mal kommen jetzt vom selben Trainingstag deines Plans. Machst du Bankdrücken am Push-Tag als erste und an einem anderen Tag als letzte Übung, siehst du jeweils die passenden Werte. Hast du eine Übung an diesem Tag noch nie gemacht, nimmt GODVYM wie bisher das letzte Mal überhaupt.' }] },
   { v: '2.15.0', d: '2026-12-05', items: [
@@ -290,7 +292,7 @@ const TPL = {
 };
 
 /* ===== Einstellungen & Zustand ===== */
-const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', accent: 'red', prog: false, propKg: false, live: true, push: false }, ls.get('gv-prefs', {}));
+const P = Object.assign({ reps: true, prev: true, autoRest: true, restLen: 90, sound: true, wake: true, inc: 2.5, theme: 'dark', accent: 'red', prog: false, propKg: false, live: true, push: false, stv: true }, ls.get('gv-prefs', {}));
 const ACCENTS = [['red', 'Rot', '#e8202e', '#ff4651'], ['orange', 'Orange', '#ee5a17', '#ff7f3f'], ['amber', 'Bernstein', '#d97706', '#f59e0b'], ['green', 'Grün', '#16a34a', '#22c55e'], ['teal', 'Türkis', '#0d9488', '#14b8a6'], ['blue', 'Blau', '#2563eb', '#4f86ff'], ['violet', 'Lila', '#8b3ff0', '#a466ff'], ['pink', 'Pink', '#e3266f', '#ff4d8f']];
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function applyTheme() {
@@ -910,7 +912,7 @@ function histCard(w) {
   return `<details class="card hist" data-id="${esc(w.id)}"${open ? ' open' : ''}><summary><div><b>${esc(wTitle(w))}</b><small>${esc(dayFmt(ts(w)))} · ${fmt(w.duration_min, 0)} min · ${fmt((+w.volume || 0) / 1000)} t</small></div>${prs.length ? `<span class="pr">${ic('trophy')}${prs.length}</span>` : ''}${ic('chev', 'chev')}</summary>
   <div class="hist-b">${(() => { const L = mLoad(ex); return Object.keys(L).length ? `<div class="hist-map">${bodyMap(L, { labels: false, when: 'in diesem Training' })}</div>` : '' })()}${ex.map(e => `<div class="he"><b>${esc(canon(e.n))}</b><span>${arr(e.sets).map(s => `<i${s.w ? ' class="w"' : s.d ? ' class="dd"' : ''}>${s.d ? 'D ' : ''}${num(s.kg) ? fmt(s.kg) + '×' : ''}${fmt(s.r, 0)}</i>`).join('')}</span></div>`).join('')}
   ${w.note ? `<p class="fnote">„${esc(w.note)}“</p>` : ''}
-  <div class="plan-f"><button class="btn sm sec" data-act="wedit" data-id="${esc(w.id)}">${ic('edit')}Bearbeiten</button><button class="btn sm ${S.arm === 'l' + w.id ? 'danger' : 'ghost'}" data-act="dellog" data-id="${esc(w.id)}">${ic('trash')}${S.arm === 'l' + w.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></div></details>`;
+  <div class="plan-f"><button class="btn sm sec" data-act="wedit" data-id="${esc(w.id)}">${ic('edit')}Bearbeiten</button>${P.stv ? `<button class="btn sm ghost" data-act="stvcopy" data-id="${esc(w.id)}">${ic('copy')}Strava</button>` : ''}<button class="btn sm ${S.arm === 'l' + w.id ? 'danger' : 'ghost'}" data-act="dellog" data-id="${esc(w.id)}">${ic('trash')}${S.arm === 'l' + w.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></div></details>`;
 }
 function vProgress() {
   const mw = mine();
@@ -1232,6 +1234,9 @@ function shMeTrain() {
   ${swH('prev', 'Werte vom letzten Mal', 'Zeigt die Spalte „Vorher“. Antippen übernimmt die Werte.')}
   ${swH('propKg', 'Gewicht auf folgende Sätze übernehmen', 'Änderst du das Gewicht eines Satzes, übernehmen die nächsten Sätze es automatisch.')}
   ${swH('wake', 'Display anlassen', 'Das iPhone geht während des Trainings nicht in den Ruhezustand.')}</div>
+  <span class="mgrp">Nach dem Training</span>
+  <div class="mnav pad">
+  ${swH('stv', 'Für Strava kopieren', 'Zeigt nach dem Training und im Verlauf einen Knopf, der Übungen und Sätze für eine manuelle Aktivität in Strava kopiert.')}</div>
   <span class="mgrp">Pause</span>
   <div class="mnav pad">
   ${swH('autoRest', 'Pausentimer automatisch', 'Startet nach jedem abgehakten Arbeitssatz – bei Supersätzen erst nach der letzten Übung.')}
@@ -1545,6 +1550,7 @@ function shSum() {
   ${prs.length ? `<div class="prbox">${prs.map(n => `<div class="rec"><span class="ti gold">${ic('trophy')}</span><div><b>${esc(n)}</b><small>Neues geschätztes 1RM: ${fmt(bestOf(ex.find(e => e.n === n)))} kg</small></div></div>`).join('')}</div>` : ''}
   ${queued ? `<div class="note warn">${ic('wifi')}<p>Du bist offline – das Training wird automatisch hochgeladen, sobald du wieder Netz hast.</p></div>` : ''}
   ${S.sheet.pd ? `<div class="note">${ic('save')}<p>Du hast Übungen geändert. Für nächstes Mal in „${esc(S.sheet.pd.day)}“ übernehmen?</p><button class="btn sm sec" data-act="sumplan">Speichern</button></div>` : ''}
+  ${P.stv ? `<button class="btn sec wide" style="margin-bottom:8px" data-act="stvcopy" data-id="${esc(w.id)}">${ic('copy')}Für Strava kopieren</button>` : ''}
   <button class="btn pri big" data-act="sumdone">Fertig</button>${cardioOn() ? `<button class="btn sec wide" style="margin-top:8px" data-act="cnewsum">${ic('run')}Cardio dazu eintragen</button>` : ''}</div>`;
 }
 const CSH = () => ({ fshare: shFShare, cnew: shCNew, cgoal: shCGoal, ivlist: shIvList, ivedit: shIvEdit, ivrun: shIvRun, cplannew: shPlanNew, cplanview: shPlanView, cpsess: shPSess });
@@ -1553,7 +1559,7 @@ function renderSheet() {
   if (!k) return;
   scanStop();
   const cs = CSH()[k]; if (cs) { keepX(p, () => p.innerHTML = cs()); if (k === 'cnew') cEstUpd(); if (k === 'ivedit') ivSumUpd(); return }
-  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : k === 'wedit' ? shWEdit() : '');
+  keepX(p, () => p.innerHTML = k === 'me' ? shMe() : k === 'pick' ? shPick() : k === 'plates' ? shPlates() : k === 'newpw' ? shNewPw() : k === 'reps' ? shReps() : k === 'sum' ? shSum() : k === 'stv' ? shStv() : k === 'exopt' ? shExOpt() : k === 'note' ? shNote() : k === 'partner' ? shPartner() : k === 'crewname' ? shCrewName() : k === 'nosets' ? shNoSets() : k === 'import' ? shImport() : k === 'member' ? shMember() : k === 'news' ? shNews() : k === 'exinfo' ? shExInfo() : k === 'newex' ? shNewEx() : k === 'merge' ? shMerge() : k === 'fadd' ? shFAdd() : k === 'fportion' ? shFPortion() : k === 'fscan' ? shFScan() : k === 'fnew' ? shFNew() : k === 'fquick' ? shFQuick() : k === 'fgoal' ? shFGoal() : k === 'fvoice' ? shFVoice() : k === 'steps' ? shSteps() : k === 'stepsetup' ? shStepSetup() : k === 'stepman' ? shStepMan() : k === 'wedit' ? shWEdit() : '');
   if (window.GVB) GVB.start(p);
   if (k === 'member') { const sv = $('#mpbw'); if (sv) requestAnimationFrame(() => { const id = S.sheet && S.sheet.id; const src = id === S.me ? S.bw : arr(S.bwCrew).filter(e => e.owner === id); drawLine(sv, src.slice().sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ t: Date.parse(e.day), v: num(e.kg) })), 'kg', true) }) }
   if (k === 'plates') drawBar(num($('#pcKg') && $('#pcKg').value));
@@ -2793,6 +2799,43 @@ async function finish() {
   reload();
 }
 
+/* ===== Für Strava kopieren ===== */
+const de2 = n => (Math.round(n * 100) / 100).toLocaleString('de-DE');
+function stvSets(sets) {
+  const s = sets.map(x => ({ kg: num(x.kg), r: Math.round(num(x.r)) }));
+  if (!s.length) return '';
+  if (s.every(x => x.kg === s[0].kg && x.r === s[0].r)) return s[0].kg ? `${s.length}×${s[0].r} · ${de2(s[0].kg)} kg` : `${s.length}×${s[0].r}`;
+  return s.map(x => x.kg ? `${de2(x.kg)}×${x.r}` : `${x.r}`).join(', ') + (s.some(x => x.kg) ? ' (kg×Wdh.)' : ' Wdh.');
+}
+function stvText(w) {
+  let sets = 0; const lines = [];
+  for (const e of arr(w.exercises)) { const all = arr(e.sets), wk = all.filter(x => !x.w), use = wk.length ? wk : all; sets += wk.length; if (use.length) lines.push(`${e.n}: ${stvSets(use)}`) }
+  const head = [`${sets} Arbeitssätze`, num(w.volume) ? `${de2(num(w.volume) / 1000)} t bewegt` : ''].filter(Boolean).join(' · ');
+  return [head, lines.join('\n'), arr(w.prs).length ? `Neue Rekorde: ${arr(w.prs).join(', ')}` : '', w.note ? String(w.note) : '', 'Getrackt mit GODVYM'].filter(Boolean).join('\n\n');
+}
+async function clip(text) {
+  try { await navigator.clipboard.writeText(text); return true } catch (e) { }
+  try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); ta.remove(); return ok } catch (e) { return false }
+}
+function shStv() {
+  const w = S.sheet.w; if (!w) return '';
+  const d = new Date(w.started_at || w.finished_at), title = w.day_name || w.plan_name || 'Krafttraining';
+  const when = d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="grab"></div><h2 id="shT">Für Strava</h2>
+  <p class="muted">${S.sheet.ok ? 'Die Beschreibung ist kopiert.' : 'Kopieren hat nicht geklappt – tipp unten auf „Beschreibung kopieren“.'} So trägst du das Training in Strava ein:</p>
+  <ol class="stv-steps">
+    <li>In Strava unten auf <b>Du</b>, dann oben rechts auf <b>+</b> → <b>Manuelle Aktivität</b>.</li>
+    <li>Sportart <b>Krafttraining</b> wählen.</li>
+    <li>Start <b>${esc(when)}</b>, Dauer <b>${num(w.duration_min)} min</b>.</li>
+    <li>Titel zum Beispiel <b>${esc(title)}</b>.</li>
+    <li>Ins Feld <b>Beschreibung</b> lange tippen → <b>Einsetzen</b>, dann speichern.</li>
+  </ol>
+  <pre class="stv-pre">${esc(stvText(w))}</pre>
+  <p class="muted small">Mit der Apple Watch aufgezeichnet? Dann ist das Training schon auf Strava. Dort öffnen, auf <b>Bearbeiten</b> tippen und die Beschreibung einsetzen.</p>
+  <button class="btn sec wide" data-act="stvcopy" data-id="${esc(w.id)}">${ic('copy')}Beschreibung kopieren</button>
+  <button class="btn pri big" style="margin-top:8px" data-act="closesheet">Fertig</button>`;
+}
+
 /* ===== Plan-Aktionen ===== */
 function openEdit(p, isNew) {
   S.edit = { id: isNew ? uuid() : p.id, isNew, name: String(p.name || ''), note: String(p.note || ''),
@@ -3169,6 +3212,7 @@ document.addEventListener('click', async ev => {
     case 'mpr': S.mpR = id; renderSheet(); break;
     case 'figure': if (mySex() !== id) { const old = S.profile && S.profile.figure; if (S.profile) S.profile.figure = id; render(); renderSheet(); try { await api.updateProfile({ figure: id }) } catch (e) { if (S.profile) S.profile.figure = old; render(); renderSheet(); fail(e) } } break;
     case 'news': openSheet({ k: 'news' }); break;
+    case 'stvcopy': { const w = S.sheet && S.sheet.w && S.sheet.w.id === id ? S.sheet.w : WK().find(x => x.id === id); if (!w) break; const ok = await clip(stvText(w)); if (S.sheet && S.sheet.k === 'stv') { S.sheet.ok = ok; toast(ok ? 'Beschreibung kopiert.' : 'Kopieren ging nicht.'); renderSheet() } else openSheet({ k: 'stv', w, ok }); break }
     case 'mus': { const w = b.closest('[data-mctx]'), c = w && MCTX[w.dataset.mctx]; if (!c) break; const v = c.load[id] || 0; toast(`${MUSN(id)}: ${v ? fmt(v, v % 1 ? 1 : 0) + ' ' + c.unit : 'nicht trainiert'}${c.when ? ' ' + c.when : ''}`); break }
     case 'merge': openSheet({ k: 'merge' }); break;
     case 'mergepick': S.pq = ''; S.pg = 'Alle'; openSheet({ k: 'pick', t: 'merge', alias: id }); break;
