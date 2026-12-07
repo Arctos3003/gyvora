@@ -1,12 +1,15 @@
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.18.0';
+const VERSION = '2.19.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.19.0', d: '2026-12-08', items: [
+    { i: 'bolt', t: 'Lädt viel sparsamer', d: 'GODVYM holt beim Öffnen und Aktualisieren nur noch das, was sich seit dem letzten Mal geändert hat – statt jedes Mal alles. Das spart dein Datenvolumen und unseren Server, und die App ist schneller bereit. Für dich bleibt alles wie gewohnt.' },
+    { i: 'crew', t: 'Live-Trainings direkt', d: 'Wenn jemand aus deiner Crew live trainiert, kommen seine Sätze jetzt direkt bei dir an, ohne dass die App ständig nachfragen muss.' }] },
   { v: '2.18.0', d: '2026-12-08', items: [
     { i: 'crew', t: 'Bis zu 3 Crews', d: 'Du kannst jetzt in bis zu drei Crews gleichzeitig sein – zum Beispiel mit deinen Gym-Freunden und deiner Laufgruppe. Oben im Crew-Tab wechselst du zwischen ihnen, mit „+ Crew“ trittst du einer weiteren bei oder gründest eine. Feed, Rankings und Rekorde gelten jeweils für die gewählte Crew.' },
     { i: 'lock', t: 'Privatsphäre gilt für alle Crews', d: 'Was du unter Profilbild → Crew & Privatsphäre teilst, sehen alle deine Crews. Dort kannst du auch jede Crew einzeln verlassen.' }] },
@@ -500,21 +503,8 @@ async function makeSupa() {
   const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
   const sb = mod.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'gyvora-auth' } });
   const chk = r => { if (r.error) throw r.error; return r.data };
-  return {
-    demo: false, sb,
-    async session() { const { data } = await sb.auth.getSession(); return data.session },
-    onAuth(cb) { sb.auth.onAuthStateChange(cb) },
-    async signIn(email, password) { chk(await sb.auth.signInWithPassword({ email, password })) },
-    async signUp(email, password, name) { const d = chk(await sb.auth.signUp({ email, password, options: { data: { name } } })); return !!d.session },
-    async signOut() { await sb.auth.signOut() },
-    async deleteAccount() {
-      const { data, error } = await sb.functions.invoke('delete-account', { body: { confirm: 'LOESCHEN' } });
-      if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error } catch (e) { } throw new Error(m) }
-      if (!data || !data.ok) throw new Error((data && data.error) || 'Löschen hat nicht geklappt');
-    },
-    async resetPw(email) { chk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })) },
-    async updatePw(password) { chk(await sb.auth.updateUser({ password })) },
-    async load(uid) {
+  /* Bisheriges Komplett-Laden – bleibt als Rückfall, falls der sparsame Weg einmal nicht klappt */
+  async function legacyLoad(uid) {
       const rs = await Promise.all([
         sb.from('profiles').select('*'),
         sb.from('plans').select('*').order('updated_at', { ascending: false }),
@@ -542,8 +532,109 @@ async function makeSupa() {
       if (profile && profile.crew_id) { crew = crews.find(c => c.id === profile.crew_id) || null; if (!crew) { const c = await sb.from('crews').select('*').eq('id', profile.crew_id).maybeSingle(); if (c.error) throw c.error; crew = c.data } }
       if (crew && !crews.some(c => c.id === crew.id)) crews = [crew, ...crews];
       const notes = {}; for (const n of rs[5].data) notes[low(n.name)] = n.note;
-      return { profile, crew, crews, cm, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null, cfd: cfdR.error ? [] : arr(cfdR.data) };
+      const d = { profile, crew, crews, cm, members: rs[0].data, plans: rs[1].data, workouts: rs[2].data, kudos: rs[3].data, bw: rs[4].data.filter(e => e.owner === uid), bwCrew: rs[4].data.filter(e => e.owner !== uid), notes, live: rs[6].data, cex: rs[7].data, aliasList: rs[8].data, food: rs[9].data, nset: rs[10].data || { goals: null, favs: [] }, cfood: rs[11].data, steps: rs[12].data, stepKey: rs[13].data ? rs[13].data.key : null, cardio: rs[14].data, cset: rs[15].data || null, cfd: cfdR.error ? [] : arr(cfdR.data) };
+      ls.set('gv-cache:' + uid, d); return d;
+  }
+  /* ===== Sparsames Laden (2.19) =====
+     1) sync_check holt pro Tabelle nur einen kleinen Fingerabdruck (Anzahl + Versionssumme).
+     2) Nur Tabellen mit geändertem Fingerabdruck werden geholt – bei großen Tabellen nur die
+        geänderten Zeilen (sync_rows bekommt die bekannten Versionen und schickt nur Neues zurück).
+     Alles läuft mit den normalen Zugriffsregeln des Nutzers. Ändert sich die Datenbank-Struktur
+     (_schema) oder SYV, wird einmal alles neu geladen. */
+  const SYV = 1;
+  const tms = s => { const t = Date.parse(s); return isNaN(t) ? Infinity : t };
+  const desc = f => (a, b) => { const x = tms(a[f]), y = tms(b[f]); return x === y ? 0 : x < y ? 1 : -1 };
+  const strCmp = (f, dir) => (a, b) => { const x = String(a[f] ?? ''), y = String(b[f] ?? ''); return x === y ? 0 : (x < y ? -1 : 1) * dir };
+  const FULL = {
+    profiles: () => sb.from('profiles').select('*'),
+    exercise_notes: () => sb.from('exercise_notes').select('name,note'),
+    crew_exercises: () => sb.from('crew_exercises').select('*').order('name'),
+    exercise_aliases: () => sb.from('exercise_aliases').select('*'),
+    nutrition_settings: uid => sb.from('nutrition_settings').select('*').eq('owner', uid).maybeSingle(),
+    step_keys: uid => sb.from('step_keys').select('key').eq('owner', uid).maybeSingle(),
+    cardio_settings: uid => sb.from('cardio_settings').select('goal,food,programs,plan').eq('owner', uid).maybeSingle(),
+    crews: () => sb.from('crews').select('*'),
+    crew_members: () => sb.from('crew_members').select('crew_id,user_id,joined_at')
+  };
+  const SOFT = { crews: 1, crew_members: 1 }; /* Fehler hier wie bisher tolerieren */
+  const ROWS = {
+    workouts: { sort: desc('finished_at') },
+    plans: { sort: desc('updated_at') },
+    kudos: {},
+    body_weights: { sort: strCmp('day', 1) },
+    food_entries: { from: 120, sort: desc('created_at') },
+    steps_daily: { from: 62 },
+    cardio_sessions: { from: 730, sort: strCmp('day', -1) },
+    crew_foods: { sort: (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en') },
+    cfd: { from: 35 }
+  };
+  const clone = o => typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o));
+  let SY = null, syQ = Promise.resolve();
+  const syKey = uid => 'gv-sync:' + uid;
+  function syGet(uid) {
+    if (!SY || SY.uid !== uid) { const c = ls.get(syKey(uid), null); SY = c && c.v === SYV && c.uid === uid && c.fp && c.data && c.ver ? c : { v: SYV, uid, fp: {}, data: {}, ver: {} } }
+    return SY;
+  }
+  function syBuild(sy, uid) {
+    const D = clone(sy.data), vals = t => Object.values(D[t] || {}), srt = t => { const a = vals(t); if (ROWS[t].sort) a.sort(ROWS[t].sort); return a };
+    const members = arr(D.profiles), profile = members.find(p => p.id === uid) || null, crews = arr(D.crews), bw = srt('body_weights');
+    const crew = profile && profile.crew_id ? crews.find(c => c.id === profile.crew_id) || null : null;
+    const notes = {}; for (const n of arr(D.exercise_notes)) notes[low(n.name)] = n.note;
+    return { profile, crew, crews, cm: arr(D.crew_members), members, plans: srt('plans'), workouts: srt('workouts'), kudos: vals('kudos'), bw: bw.filter(e => e.owner === uid), bwCrew: bw.filter(e => e.owner !== uid), notes, live: [], cex: arr(D.crew_exercises), aliasList: arr(D.exercise_aliases), food: srt('food_entries'), nset: D.nutrition_settings || { goals: null, favs: [] }, cfood: srt('crew_foods'), steps: vals('steps_daily'), stepKey: D.step_keys ? D.step_keys.key : null, cardio: srt('cardio_sessions'), cset: D.cardio_settings || null, cfd: vals('cfd') };
+  }
+  const liveQ = () => sb.from('live_sessions').select('*').gt('updated_at', new Date(Date.now() - LIVE_MAX).toISOString());
+  async function syncLoad(uid) {
+    let sy = syGet(uid); const win = {};
+    for (const t in ROWS) if (ROWS[t].from) win[t] = dstr(new Date(Date.now() - ROWS[t].from * DAY));
+    const [ck, lv] = await Promise.all([sb.rpc('sync_check', { p: win }), liveQ()]);
+    if (ck.error) throw ck.error; if (lv.error) throw lv.error;
+    const fp = ck.data || {};
+    if (!fp._schema) throw new Error('sync_check ohne Inhalt');
+    if (sy.fp._schema !== fp._schema) sy = { v: SYV, uid, fp: {}, data: {}, ver: {} }; /* Struktur geändert -> alles neu */
+    const need = t => fp[t] == null || sy.fp[t] !== fp[t] || !(t in sy.data);
+    const jobs = [];
+    for (const t in FULL) if (need(t)) jobs.push(FULL[t](uid).then(r => { if (r.error) { if (SOFT[t]) return { t, d: [], bad: true }; throw r.error } return { t, d: r.data } }));
+    for (const t in ROWS) if (need(t)) {
+      const ver = sy.data[t] && sy.ver[t] ? sy.ver[t] : {}, keys = Object.keys(ver);
+      jobs.push(sb.rpc('sync_rows', { p_table: t, p_from: win[t] || null, p_keys: keys, p_vs: keys.map(k => ver[k]) }).then(r => { if (r.error) throw r.error; if (!r.data || !Array.isArray(r.data.rows) || !Array.isArray(r.data.del)) throw new Error('sync_rows ohne Inhalt'); return { t, rows: r.data, base: keys.length } }));
+    }
+    const res = await Promise.all(jobs);
+    for (const j of res) {
+      if (j.rows) {
+        const m = j.base ? { ...sy.data[j.t] } : {}, ver = j.base ? { ...sy.ver[j.t] } : {};
+        for (const k of j.rows.del) { delete m[k]; delete ver[k] }
+        for (const [k, v, row] of j.rows.rows) { m[k] = row; ver[k] = v }
+        sy.data[j.t] = m; sy.ver[j.t] = ver;
+      } else sy.data[j.t] = j.d;
+      if (j.bad || fp[j.t] == null) delete sy.fp[j.t]; else sy.fp[j.t] = fp[j.t];
+    }
+    sy.fp._schema = fp._schema; SY = sy;
+    if (res.length) { ls.set(syKey(uid), sy); ls.set('gv-cache:' + uid, null) }
+    const d = syBuild(sy, uid); d.live = lv.data || [];
+    if (d.profile && d.profile.crew_id && !d.crew) { const c = await sb.from('crews').select('*').eq('id', d.profile.crew_id).maybeSingle(); if (c.error) throw c.error; d.crew = c.data; if (c.data) d.crews = [c.data, ...d.crews] }
+    syncLoad.n = res.length;
+    return d;
+  }
+  return {
+    demo: false, sb,
+    async session() { const { data } = await sb.auth.getSession(); return data.session },
+    onAuth(cb) { sb.auth.onAuthStateChange(cb) },
+    async signIn(email, password) { chk(await sb.auth.signInWithPassword({ email, password })) },
+    async signUp(email, password, name) { const d = chk(await sb.auth.signUp({ email, password, options: { data: { name } } })); return !!d.session },
+    async signOut() { await sb.auth.signOut() },
+    async deleteAccount() {
+      const { data, error } = await sb.functions.invoke('delete-account', { body: { confirm: 'LOESCHEN' } });
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error } catch (e) { } throw new Error(m) }
+      if (!data || !data.ok) throw new Error((data && data.error) || 'Löschen hat nicht geklappt');
     },
+    async resetPw(email) { chk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })) },
+    async updatePw(password) { chk(await sb.auth.updateUser({ password })) },
+    async load(uid) {
+      const run = async () => { try { return await syncLoad(uid) } catch (e) { console.warn('Sparsames Laden ging nicht, lade alles:', e); return legacyLoad(uid) } };
+      const p = syQ.then(run); syQ = p.catch(() => { }); return p;
+    },
+    cached(uid) { const sy = syGet(uid); return sy.fp._schema && Object.keys(sy.data).length ? syBuild(sy, uid) : null },
+    forget(uid) { SY = null; ls.set(syKey(uid), null); ls.set('gv-cache:' + uid, null) },
     async savePlan(p) { chk(await sb.from('plans').upsert(p)) },
     async deletePlan(id) { chk(await sb.from('plans').delete().eq('id', id)) },
     async saveWorkout(w) { chk(await sb.from('workouts').upsert(w)) },
@@ -565,7 +656,7 @@ async function makeSupa() {
     async delAlias(alias) { chk(await sb.from('exercise_aliases').delete().eq('crew_id', S.crew && S.crew.id).eq('alias', alias)) },
     async sharePlan(p) { return chk(await sb.rpc('share_plan', { p_plan: p })) },
     async getSharedPlan(c) { return chk(await sb.rpc('get_shared_plan', { p_code: c })) },
-    async loadLive() { return chk(await sb.from('live_sessions').select('*')) },
+    async loadLive() { return chk(await liveQ()) },
     async vapidKey() { const r = await fetch(CFG.supabaseUrl + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'vapid' }) }); const j = await r.json(); if (!j.publicKey) throw new Error('Server-Schlüssel nicht erreichbar'); return j.publicKey },
     async savePushSub(sub) { chk(await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, owner: S.me, sub })) },
     async setRestTimer(fire_at, title, body) { chk(await sb.from('rest_timers').upsert({ owner: S.me, fire_at, title, body })) },
@@ -588,7 +679,9 @@ async function makeSupa() {
     async delCfood(id) { chk(await sb.from('crew_foods').delete().eq('id', id)) },
     async saveNote(name, note) { if (note) chk(await sb.from('exercise_notes').upsert({ owner: S.me, name: low(name), note, updated_at: new Date().toISOString() }, { onConflict: 'owner,name' })); else chk(await sb.from('exercise_notes').delete().eq('owner', S.me).eq('name', low(name))) },
     subscribe(cb) {
-      try { sb.channel('gyvora-live').on('postgres_changes', { event: '*', schema: 'public', table: 'workouts' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'kudos' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions' }, () => liveRefresh()).on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, cb).subscribe() } catch (e) { }
+      /* Live-Trainings kommen direkt mit der Nachricht an (kein Nachladen nötig). Bricht die Verbindung ab
+         und kommt wieder, wird einmal kurz abgeglichen, damit nichts verpasst wird. */
+      try { sb.channel('gyvora-live').on('postgres_changes', { event: '*', schema: 'public', table: 'workouts' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'kudos' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions' }, p => liveApply(p)).on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, cb).subscribe(st => { const ok = st === 'SUBSCRIBED'; if (ok && RTS.seen) cb(); if (ok) RTS.seen = true; RTS.ok = ok }) } catch (e) { }
     }
   };
 }
@@ -598,12 +691,30 @@ const LIVE_MAX = 45 * 60e3;
 const liveOthers = () => !inCrew('train') ? [] : arr(S.live).filter(l => l.owner !== S.me && crewSees(l.owner, 'train') && Date.now() - Date.parse(l.updated_at) < LIVE_MAX && l.data && arr(l.data.ex).length).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 const liveProg = d => { const all = arr(d.ex).flatMap(e => actv(e.sets)); return { dn: all.filter(s => s.done).length, all: all.length } };
 const livePayload = () => ({ title: W.title, plan: W.plan_name || null, start: W.start, ex: W.ex.map(e => ({ n: e.n, ss: !!e.ss, sets: e.sets.map(s => ({ kg: num(s.kg), r: num(s.r), done: !!s.done, w: !!s.w, d: !!s.d })) })) });
-let lsT;
-function liveSync() { clearTimeout(lsT); lsT = setTimeout(() => { if (W && P.live && inCrew('train') && api && S.me) api.pushLive(livePayload()).catch(() => { }) }, 1200) }
-function liveClear() { clearTimeout(lsT); if (api && S.me) api.clearLive().catch(() => { }) }
-let lrT;
-function liveRefresh() { clearTimeout(lrT); lrT = setTimeout(async () => { try { S.live = await api.loadLive() } catch (e) { return } if (S.sheet && S.sheet.k === 'partner') renderSheet(); if (W || S.view === 'home' || S.view === 'crew') soft() }, 400) }
-setInterval(() => { if (api && !api.demo && S.me && S.loaded && document.visibilityState === 'visible' && (W || S.view === 'home' || S.view === 'crew' || (S.sheet && S.sheet.k === 'partner'))) liveRefresh() }, 30000);
+/* Sparsam: nur senden, wenn sich wirklich etwas geändert hat (spätestens alle 5 min ein Lebenszeichen),
+   und beim Wegschalten der App sofort senden, damit nichts hängen bleibt. */
+let lsT = 0, lsLast = '', lsAt = 0;
+function livePushNow() { clearTimeout(lsT); lsT = 0; if (!(W && P.live && inCrew('train') && api && S.me)) return; const d = livePayload(), j = JSON.stringify(d); if (j === lsLast && Date.now() - lsAt < 5 * 60e3) return; lsLast = j; lsAt = Date.now(); api.pushLive(d).catch(() => { lsLast = '' }) }
+function liveSync() { clearTimeout(lsT); lsT = setTimeout(livePushNow, 2000) }
+function liveClear() { clearTimeout(lsT); lsT = 0; lsLast = ''; if (api && S.me) api.clearLive().catch(() => { }) }
+const RTS = { ok: false, seen: false, at: 0 }; /* Status der Echtzeit-Verbindung */
+let lrT, lvT;
+function liveShow() { clearTimeout(lvT); lvT = setTimeout(() => { if (S.sheet && S.sheet.k === 'partner') renderSheet(); if (W || S.view === 'home' || S.view === 'crew') soft() }, 250) }
+function liveRefresh() { clearTimeout(lrT); lrT = setTimeout(async () => { try { S.live = await api.loadLive(); RTS.at = Date.now() } catch (e) { return } liveShow() }, 400) }
+function liveApply(p) {
+  try {
+    if (!p || (p.errors && p.errors.length)) return liveRefresh();
+    if (p.eventType === 'DELETE') { const o = p.old && p.old.owner; if (!o) return liveRefresh(); S.live = arr(S.live).filter(l => l.owner !== o) }
+    else {
+      const n = p.new; if (!n || !n.owner || !n.data || typeof n.data !== 'object') return liveRefresh();
+      const t = Date.parse(String(n.updated_at || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00'));
+      S.live = [...arr(S.live).filter(l => l.owner !== n.owner), { owner: n.owner, data: n.data, updated_at: new Date(isNaN(t) ? Date.now() : t).toISOString() }];
+    }
+    liveShow();
+  } catch (e) { liveRefresh() }
+}
+/* Nachladen nur, wenn die Echtzeit-Verbindung gerade nicht steht (sonst alle 5 min zur Sicherheit) */
+setInterval(() => { if (api && !api.demo && S.me && S.loaded && document.visibilityState === 'visible' && (W || S.view === 'home' || S.view === 'crew' || (S.sheet && S.sheet.k === 'partner'))) { if (!RTS.ok || Date.now() - RTS.at > 5 * 60e3) liveRefresh(); else liveShow() } }, 30000);
 function liveCards(only) {
   const L = liveOthers().filter(l => !only || only.includes(l.owner)); if (!L.length) return '';
   return `<div class="sec-h"><h3><span class="livedot"></span>Gerade live</h3></div>${L.map(l => { const g = liveProg(l.data), m = Math.max(1, Math.round((Date.now() - (+l.data.start || Date.parse(l.updated_at))) / 60000)); return `<button class="card livecard" data-act="partner" data-id="${esc(l.owner)}">${av(l.owner, 42)}<span><b>${esc(nameOf(l.owner))}</b><small>${esc(l.data.title || 'Training')} · ${g.dn}/${g.all} Sätze · seit ${m} min</small></span><span class="livetag">Live</span></button>` }).join('')}`;
@@ -625,15 +736,15 @@ async function reload() {
   lastLoad = Date.now();
   try {
     const d = await api.load(S.me);
-    Object.assign(S, d); S.offline = false; S.loaded = true; mkAliases(); applyUi();
-    if (!api.demo) ls.set('gv-cache:' + S.me, d);
+    Object.assign(S, d); S.offline = false; S.loaded = true; RTS.at = Date.now(); mkAliases(); applyUi();
   } catch (e) {
     console.warn(e); S.offline = true;
-    if (!S.loaded) { const c = ls.get('gv-cache:' + S.me, null); if (c) { Object.assign(S, c); S.loaded = true; mkAliases() } else S.fatal = 'Keine Verbindung zum Server. Prüfe dein Internet und lade neu.' }
+    if (!S.loaded) { const c = cacheOf(S.me); if (c) { Object.assign(S, c); S.loaded = true; mkAliases() } else S.fatal = 'Keine Verbindung zum Server. Prüfe dein Internet und lade neu.' }
   }
   soft();
 }
-let rT; const debReload = () => { clearTimeout(rT); rT = setTimeout(reload, 500) };
+const cacheOf = uid => ls.get('gv-cache:' + uid, null) || (api && api.cached ? api.cached(uid) : null);
+let rT; const debReload = () => { clearTimeout(rT); rT = setTimeout(reload, 800) };
 async function flushOutbox() {
   const q = outbox(); if (!q.length || !api || !S.me || !navigator.onLine) return;
   const left = [];
@@ -696,7 +807,7 @@ let wl = null;
 async function wake() { if (!W || !P.wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wl = await navigator.wakeLock.request('screen') } catch (e) { } }
 function releaseWake() { try { wl && wl.release() } catch (e) { } wl = null }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') { if (lsT) livePushNow(); return }
   if (W) wake();
   if (CR || (IV && !IV.fin)) cWake();
   if (S.view === 'essen' && S.fday && S.fday !== todayStr() && Date.now() - lastLoad > 3 * 3600e3) { S.fday = ''; render() }
@@ -3237,14 +3348,14 @@ document.addEventListener('click', async ev => {
       try { await api.resetPw(em.trim()); S.authMsg = 'Wir haben dir einen Link zum Zurücksetzen geschickt.'; S.afEmail = em; render() } catch (e) { err.textContent = authErr(e) }
       break;
     }
-    case 'logout': try { await api.signOut() } catch (e) { } ls.set('gv-cache:' + S.me, null); Object.assign(S, { me: null, profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login' }); W = null; ls.set('gv-draft', null); closeSheet(); render(); break;
+    case 'logout': try { await api.signOut() } catch (e) { } ls.set('gv-cache:' + S.me, null); if (api.forget) api.forget(S.me); Object.assign(S, { me: null, profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login' }); W = null; ls.set('gv-draft', null); closeSheet(); render(); break;
     case 'delacct': {
       if (!S.sheet || !delOk(S.sheet.dc) || S.sheet.busy) break;
       if (api.demo) { await api.deleteAccount(); ls.set('gv-draft', null); location.reload(); break }
       S.sheet.busy = true; renderSheet();
       try { await api.deleteAccount() } catch (e) { if (S.sheet) { S.sheet.busy = false; renderSheet() } fail(e); break }
       try { await api.signOut() } catch (e) { }
-      ls.set('gv-cache:' + S.me, null); ls.set('gv-draft', null); ls.set('gv-outbox', null);
+      ls.set('gv-cache:' + S.me, null); if (api.forget) api.forget(S.me); ls.set('gv-draft', null); ls.set('gv-outbox', null);
       Object.assign(S, { me: null, profile: null, crew: null, crews: [], cm: [], members: [], plans: [], workouts: [], kudos: [], bw: [], food: [], nset: null, cfood: [], loaded: false, authMode: 'login', authMsg: 'Dein Konto und alle deine Daten wurden gelöscht.' }); W = null; closeSheet(); render(); break;
     }
     case 'resetdemo': if (armed('reset')) { api.reset(); ls.set('gv-draft', null); location.reload() } break;
@@ -3593,7 +3704,7 @@ async function boot() {
     let s = null; try { s = await api.session() } catch (e) { }
     if (s) {
       S.me = s.user.id; S.email = s.user.email || '';
-      const c = ls.get('gv-cache:' + S.me, null); if (c) { Object.assign(S, c); S.loaded = true; mkAliases() }
+      const c = cacheOf(S.me); if (c) { Object.assign(S, c); S.loaded = true; mkAliases() }
       render(); await reload(); api.subscribe(debReload); subscribed = true;
     }
   }
