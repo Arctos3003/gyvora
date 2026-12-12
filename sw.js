@@ -1,6 +1,6 @@
 /* GODVYM – Service Worker: macht die App offline-fähig.
    Nach jedem Update hier die Versionsnummer erhöhen. */
-const VERSION = 'godvym-v2.19.0';
+const VERSION = 'godvym-v2.20.0';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './exercises.js', './body.js', './food.js', './scan.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.svg', './fonts/inter-var.woff', './fonts/sora-var.woff'];
 

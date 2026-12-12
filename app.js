@@ -1,45 +1,51 @@
+/* Schutz vor Einbetten in fremde Seiten (Clickjacking): auf der echten Adresse läuft GODVYM nur als eigene Seite */
+if (window.top !== window.self && /(^|\.)github\.io$/.test(location.hostname)) { try { window.top.location.href = location.href } catch (e) { } throw new Error('GODVYM darf nicht eingebettet werden') }
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.19.0';
+const VERSION = '2.20.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.20.0', d: '2026-12-12', items: [
+    { i: 'check', t: 'Untere Leiste bleibt unten', d: 'Beim schnellen Scrollen im Training ist die untere Leiste manchmal mitgewandert und mitten im Bild hängen geblieben, weil die Kopfzeile beim Kleinerwerden die Seite verschoben hat. Jetzt bleibt die Seite an ihrem Platz, und die Kopfzeile wird ohne Animation kleiner.' },
+    { i: 'lock', t: 'Mehr Sicherheit', d: 'GODVYM führt nur noch eigene Skripte aus, und der Server prüft jetzt alle Eingaben auf Länge und Inhalt. Eine Lücke bei Portionsnamen im Ernährungsbereich ist geschlossen.' },
+    { i: 'lock', t: 'Neue Passwörter mit 8 Zeichen', d: 'Wer ein Konto anlegt oder sein Passwort ändert, braucht jetzt mindestens 8 Zeichen. Bestehende Passwörter funktionieren weiter.' }] },
   { v: '2.19.0', d: '2026-12-08', items: [
-    { i: 'bolt', t: 'Lädt viel sparsamer', d: 'GODVYM holt beim Öffnen und Aktualisieren nur noch das, was sich seit dem letzten Mal geändert hat – statt jedes Mal alles. Das spart dein Datenvolumen und unseren Server, und die App ist schneller bereit. Für dich bleibt alles wie gewohnt.' },
-    { i: 'crew', t: 'Live-Trainings direkt', d: 'Wenn jemand aus deiner Crew live trainiert, kommen seine Sätze jetzt direkt bei dir an, ohne dass die App ständig nachfragen muss.' }] },
+    { i: 'bolt', t: 'Lädt viel sparsamer', d: 'GODVYM holt beim Öffnen und Aktualisieren nur noch das, was sich seit dem letzten Mal geändert hat. Ist nichts neu, fragt die App nur kurz nach. Das spart dein Datenvolumen und unseren Server. Für dich bleibt alles wie gewohnt.' },
+    { i: 'crew', t: 'Live-Trainings direkt', d: 'Wenn jemand aus deiner Crew live trainiert, kommen seine Sätze jetzt direkt bei dir an. Bisher hat die App dafür alle 30 Sekunden nachgefragt.' }] },
   { v: '2.18.0', d: '2026-12-08', items: [
-    { i: 'crew', t: 'Bis zu 3 Crews', d: 'Du kannst jetzt in bis zu drei Crews gleichzeitig sein – zum Beispiel mit deinen Gym-Freunden und deiner Laufgruppe. Oben im Crew-Tab wechselst du zwischen ihnen, mit „+ Crew“ trittst du einer weiteren bei oder gründest eine. Feed, Rankings und Rekorde gelten jeweils für die gewählte Crew.' },
+    { i: 'crew', t: 'Bis zu 3 Crews', d: 'Du kannst jetzt in bis zu drei Crews gleichzeitig sein, zum Beispiel mit deinen Gym-Freunden und deiner Laufgruppe. Oben im Crew-Tab wechselst du zwischen ihnen, mit „+ Crew“ trittst du einer weiteren bei oder gründest eine. Feed, Rankings und Rekorde gelten jeweils für die gewählte Crew.' },
     { i: 'lock', t: 'Privatsphäre gilt für alle Crews', d: 'Was du unter Profilbild → Crew & Privatsphäre teilst, sehen alle deine Crews. Dort kannst du auch jede Crew einzeln verlassen.' }] },
   { v: '2.17.0', d: '2026-12-08', items: [
     { i: 'copy', t: 'Für Strava kopieren', d: 'Nach dem Training und im Verlauf gibt es jetzt den Knopf „Für Strava kopieren“. Er kopiert deine Übungen und Sätze und zeigt dir, wie du das Training in Strava als manuelle Aktivität einträgst – einfach in die Beschreibung einsetzen. Brauchst du ihn nicht, blendest du ihn unter Profilbild → Training aus.' }] },
   { v: '2.16.0', d: '2026-12-07', items: [
     { i: 'dumbbell', t: 'Werte pro Trainingstag', d: 'Gewicht und Wiederholungen vom letzten Mal kommen jetzt vom selben Trainingstag deines Plans. Machst du Bankdrücken am Push-Tag als erste und an einem anderen Tag als letzte Übung, siehst du jeweils die passenden Werte. Hast du eine Übung an diesem Tag noch nie gemacht, nimmt GODVYM wie bisher das letzte Mal überhaupt.' }] },
   { v: '2.15.0', d: '2026-12-05', items: [
-    { i: 'crown', t: 'GORDVIK heißt jetzt GODVYM', d: 'Neuer Name, gleiche App: Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind. Das G-Logo bleibt.' },
+    { i: 'crown', t: 'GORDVIK heißt jetzt GODVYM', d: 'Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind, und auch das G-Logo bleibt.' },
     { i: 'trash', t: 'Konto löschen', d: 'Du kannst dein Konto jetzt selbst löschen: Profilbild → Profil → „Konto löschen“. Login und alle deine Daten werden endgültig entfernt. Übungen und Lebensmittel, die du für die Crew angelegt hast, bleiben für die anderen erhalten.' },
-    { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile der alte Name stehen – die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
+    { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile der alte Name stehen. Die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
   { v: '2.14.0', d: '2026-12-04', items: [
-    { i: 'crown', t: 'GYVORA heißt jetzt GORDVIK', d: 'Neuer Name, gleiche App: Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind. Das G-Logo bleibt auch.' },
-    { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile „GYVORA“ stehen – die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
+    { i: 'crown', t: 'GYVORA heißt jetzt GORDVIK', d: 'Trainings, Pläne, Crew und alle Einstellungen bleiben genau so, wie sie sind, und auch das G-Logo bleibt.' },
+    { i: 'info', t: 'Am Home-Bildschirm', d: 'Unter dem Icon kann noch eine Weile „GYVORA“ stehen. Die App funktioniert ganz normal weiter. Dein Schritte-Kurzbefehl behält seinen Namen und läuft ohne Änderung weiter.' }] },
   { v: '2.13.0', d: '2026-12-03', items: [
     { i: 'edit', t: 'Training nachträglich bearbeiten', d: 'Zu lange laufen lassen? Unter „Fortschritt“ → Verlauf, auf der Crew-Seite bei deinen eigenen Trainings oder direkt nach dem Beenden: „Bearbeiten“ antippen. Dort korrigierst du Datum, Start und Ende, Gewichte, Wiederholungen und die Notiz – oder entfernst einzelne Sätze.' },
     { i: 'timer', t: 'Dauer mit einem Tipp', d: 'Chips für 45 min, 1 h, 1 h 15, 1 h 30 und 2 h setzen das Ende passend zum Start. Volumen und Rekorde werden automatisch neu berechnet.' }] },
   { v: '2.12.0', d: '2026-12-03', items: [
-    { i: 'dumbbell', t: 'Mehr Platz beim Training', d: 'Sobald du scrollst, schrumpft die Kopfzeile mit Zeit, Sätzen und „Beenden“ auf eine schmale Leiste – mehr Platz für deine Sätze.' },
+    { i: 'dumbbell', t: 'Mehr Platz beim Training', d: 'Sobald du scrollst, schrumpft die Kopfzeile mit Zeit, Sätzen und „Beenden“ auf eine schmale Leiste, und für deine Sätze bleibt mehr Platz.' },
     { i: 'layers', t: 'Schnell springen', d: 'Auf „Crew“ und „Fortschritt“ gibt es oben eine Leiste mit allen Abschnitten. Ein Tipp springt direkt hin, beim Scrollen leuchtet mit, wo du gerade bist.' },
-    { i: 'crew', t: 'Aufgeräumte Crew-Seite', d: 'Die Mitgliederliste zeigt erst 5 Leute – der Rest mit „Alle anzeigen“. „Entfernen“ findet der Gründer jetzt im Profil der Person statt in jeder Zeile.' },
+    { i: 'crew', t: 'Aufgeräumte Crew-Seite', d: 'Die Mitgliederliste zeigt erst 5 Leute, den Rest siehst du mit „Alle anzeigen“. „Entfernen“ findet der Gründer jetzt im Profil der Person statt in jeder Zeile.' },
     { i: 'up', t: 'Tabs wie bei iPhone-Apps', d: 'Den aktiven Tab nochmal antippen bringt dich nach oben. Und wenn du zwischen Tabs wechselst, bist du wieder genau da, wo du warst.' },
     { i: 'check', t: 'Viele kleine Anzeigefehler behoben', d: 'Vor allem auf kleineren iPhones: Avatare und Crew-Name in der Crew-Karte, lange Übungsnamen bei Rekorden und im Rückblick, der ⋯-Knopf bei Übungen und die Schritte-Überschrift.' }] },
   { v: '2.11.1', d: '2026-12-03', items: [
     { i: 'lock', t: 'Training ausblenden = privat', d: 'Blendest du den Tab „Training“ aus, machst du beim Training in der Crew nicht mehr mit: Die anderen sehen deine Trainings nicht, und du siehst Ranking, Rekorde, Rückblick und Trainings der anderen auch nicht. In der Crew siehst du nur noch die Bereiche, bei denen du selbst dabei bist.' }] },
   { v: '2.11.0', d: '2026-12-03', items: [
-    { i: 'layers', t: 'Bau dir deine App', d: 'Jeder Tab unten lässt sich ausblenden: Training, Pläne, Ernährung, Cardio, Fortschritt und Crew. Wer nur Kalorien zählen will, behält einfach „Ernährung“. Profilbild → „Leiste & Bereiche“.' },
+    { i: 'layers', t: 'Tabs selbst auswählen', d: 'Jeder Tab unten lässt sich ausblenden: Training, Pläne, Ernährung, Cardio, Fortschritt und Crew. Wer nur Kalorien zählen will, behält einfach „Ernährung“. Profilbild → „Leiste & Bereiche“.' },
     { i: 'lock', t: 'Crew & Privatsphäre', d: 'Pro Bereich entscheidest du: in der Crew teilen oder privat. Privat gilt in beide Richtungen – die Crew sieht nichts davon, und du bekommst die Daten der anderen dort auch nicht. Auch dein Krafttraining kannst du jetzt privat halten.' },
-    { i: 'edit', t: 'Aufgeräumtes Profil-Menü', d: 'Hinter deinem Profilbild ist alles neu sortiert – Profil, Leiste & Bereiche, Crew & Privatsphäre, Darstellung und Training haben jeweils eine eigene Seite.' },
-    { i: 'eye', t: 'Auf einen Blick', d: 'Auf der Crew-Seite steht, was du gerade teilst. Ein Tipp darauf führt direkt zu den Einstellungen.' }] },
+    { i: 'edit', t: 'Aufgeräumtes Profil-Menü', d: 'Hinter deinem Profilbild ist alles neu sortiert: Profil, Leiste & Bereiche, Crew & Privatsphäre, Darstellung und Training haben jeweils eine eigene Seite.' },
+    { i: 'eye', t: 'Freigaben auf der Crew-Seite', d: 'Auf der Crew-Seite steht, was du gerade teilst. Ein Tipp darauf führt direkt zu den Einstellungen.' }] },
   { v: '2.10.2', d: '2026-12-03', items: [
     { i: 'flame', t: 'Ernährungs-Wertung repariert', d: 'In der Crew-Wertung standen bei allen keine Kalorien, obwohl eingetragen war. Jetzt kommen die Tagessummen an. Wer mitmachen will, stimmt einmal neu zu: Profilbild → Ernährung → „Ernährungs-Wertung in der Crew“.' },
     { i: 'crew', t: 'Trainings im Crew-Ranking', d: 'Unter jedem Namen steht jetzt, wie viele Trainings jemand insgesamt hat – statt der Wochen-Serie.' },
@@ -49,9 +55,9 @@ const CHANGES = [
   { v: '2.10.0', d: '2026-12-02', items: [
     { i: 'skip', t: 'Sätze überspringen', d: 'Keine Zeit oder keine Kraft mehr? Tipp bei einer Übung auf „Skip“ – oder unter ⋯ auf „Restliche Sätze überspringen“. Übersprungene Sätze zählen nicht zu Sätzen und Volumen. Mit dem Pfeil holst du einen Satz zurück.' },
     { i: 'crown', t: 'Neu im Monats-Rückblick: Größter Skipper', d: 'In der Crew steht jetzt auch, wer im Monat die meisten Sätze übersprungen hat.' },
-    { i: 'flame', t: 'Ernährungs-Wertung in der Crew', d: 'Wer zustimmt, vergleicht sich mit den anderen: Tage im Kalorienziel, Proteinziel und eingetragene Tage. Was du isst, bleibt privat. Standard aus – einschalten im Menü unter „Ernährung“.' }] },
+    { i: 'flame', t: 'Ernährungs-Wertung in der Crew', d: 'Wer zustimmt, vergleicht sich mit den anderen: Tage im Kalorienziel, Proteinziel und eingetragene Tage. Was du isst, bleibt privat. Die Wertung ist standardmäßig aus; einschalten kannst du sie im Menü unter „Ernährung“.' }] },
   { v: '2.9.1', d: '2026-12-02', items: [
-    { i: 'steps', t: 'Schritte jetzt viel einfacher', d: 'Unter „Schritte“ → „Einrichtung“ gibt es den fertigen Kurzbefehl zum Holen: Link kopieren, Kurzbefehl holen, Link einfügen – fertig. Kein Basteln mehr.' },
+    { i: 'steps', t: 'Fertiger Kurzbefehl für Schritte', d: 'Unter „Schritte“ → „Einrichtung“ gibt es den fertigen Kurzbefehl. Du kopierst deinen Link, holst den Kurzbefehl und fügst den Link dort ein. Selbst bauen musst du ihn nicht mehr.' },
     { i: 'info', t: 'Hilfe bei „Keine Schritte gefunden“', d: 'Die Anleitung zeigt jetzt, wo du dem Kurzbefehl erlaubst, deine Schritte aus Health zu lesen.' }] },
   { v: '2.9.0', d: '2026-12-02', items: [
     { i: 'run', t: 'Neu: Cardio (zum Einschalten)', d: 'Laufen, Rad, Crosstrainer, Schwimmen, Skifahren, Langlauf, Skitour und mehr eintragen – mit Dauer, Distanz, Tempo und geschätzten Kalorien. Einschalten: oben rechts auf dein Profilbild → „Cardio“.' },
@@ -59,11 +65,11 @@ const CHANGES = [
     { i: 'bolt', t: 'Intervall-Trainer', d: 'Aufwärmen, Runden mit Laufen und Gehen (oder Schnell und Locker), Auslaufen – frei einstellbar oder aus 10 Vorlagen. Ton und Stimme sagen dir jeden Wechsel an.' },
     { i: 'trophy', t: 'Lauf-Plan bis zum Marathon', d: '5 km, 10 km, Halbmarathon oder Marathon: GODVYM plant deine Wochen mit lockeren Läufen, Intervallen, Tempo und langem Lauf – mit Erholungswochen und weniger Umfang vor dem Wettkampf.' },
     { i: 'target', t: 'Wochenziel, Bestwerte und Crew-Ranking', d: 'Minuten pro Woche, Serie, schnellstes Tempo, Skitage und ein Cardio-Ranking in der Crew. Wer nicht mitmachen will, schaltet es im Menü aus.' },
-    { i: 'flame', t: 'Passt zur Ernährung', d: 'Auf Wunsch kommen die Cardio-Kalorien auf dein Tagesziel drauf.' },
+    { i: 'flame', t: 'Cardio-Kalorien im Tagesziel', d: 'Auf Wunsch kommen die Cardio-Kalorien auf dein Tagesziel drauf.' },
     { i: 'check', t: 'Kleine Verbesserungen', d: 'Fenster wie dein Profil schließt du jetzt mit einem Wisch nach unten. Doppeltippen zoomt nicht mehr in die App hinein.' }] },
   { v: '2.8.0', d: '2026-12-02', items: [
     { i: 'search', t: 'Über 900 Lebensmittel', d: 'Die Liste ist dreimal so groß: 616 neue Lebensmittel und Gerichte – von Brettljause, Kaiserschmarrn und Käsekrainer über Döner-Box, Sushi und Pad Thai bis Whey Isolat, Proteinquark und Reiscreme. Alle mit typischen Portionen.' },
-    { i: 'flame', t: 'Österreichisch gesucht, gefunden', d: 'Topfen, Erdäpfel, Paradeiser, Karfiol, Fisolen, Schlagobers, Marillen, Eierschwammerl, Vogerlsalat, Kren, Faschiertes, Palatschinken – die Suche kennt jetzt die österreichischen Namen.' },
+    { i: 'flame', t: 'Österreichische Namen', d: 'Topfen, Erdäpfel, Paradeiser, Karfiol, Fisolen, Schlagobers, Marillen, Eierschwammerl, Vogerlsalat, Kren, Faschiertes, Palatschinken – die Suche kennt jetzt die österreichischen Namen.' },
     { i: 'edit', t: 'Eigenes Essen: pro Portion oder pro 100 g', d: 'Beim Anlegen wählst du, wie du die Nährwerte eingibst. Steht auf der Packung nur „pro Riegel“ oder kennst du nur die Werte für deinen Teller, tippst du sie pro Portion ein – GODVYM rechnet selbst auf 100 g um. Beim Eintragen wechselst du danach jederzeit zwischen Portionen und Gramm.' },
     { i: 'mic', t: 'Spracheingabe versteht mehr', d: 'Neue Mengen wie „ein Stamperl“, „zwei Spieße“, „ein Viertel“ oder „ein Beutel“ – und „ein halbes Hendl“ wird richtig berechnet.' }] },
   { v: '2.7.1', d: '2026-12-02', items: [
@@ -72,7 +78,7 @@ const CHANGES = [
   { v: '2.7.0', d: '2026-12-02', items: [
     { i: 'steps', t: 'Neu: Schritte', d: 'GODVYM zählt jetzt deine Schritte und aktiven Kalorien aus Apple Health mit – über einen Kurzbefehl, den du einmal einrichtest. Auf der Startseite unter „Schritte“ auf „Einrichten“ tippen.' },
     { i: 'trophy', t: 'Schritte-Ranking', d: 'In der Crew gibt es ein Ranking für heute und die ganze Woche, dazu deinen 14-Tage-Verlauf und ein eigenes Tagesziel.' },
-    { i: 'crew', t: 'Deine Wahl', d: 'Wer seine Schritte nicht zeigen will, schaltet das im Menü unter „Schritte“ aus. Ohne eingerichteten Kurzbefehl wird ohnehin nichts geteilt.' }] },
+    { i: 'crew', t: 'Schritte privat halten', d: 'Wer seine Schritte nicht zeigen will, schaltet das im Menü unter „Schritte“ aus. Ohne eingerichteten Kurzbefehl wird ohnehin nichts geteilt.' }] },
   { v: '2.6.0', d: '2026-12-01', items: [
     { i: 'flame', t: 'Neu: Ernährung (zum Einschalten)', d: 'Kalorien und Makros zählen – mit Tagesring, Eiweiß, Kohlenhydraten und Fett, vier Mahlzeiten und deinem Wochenverlauf. Einschalten: oben rechts auf dein Profilbild → „Ernährung“.' },
     { i: 'barcode', t: 'Barcode-Scanner', d: 'Scann verpackte Produkte mit der Kamera, die Nährwerte kommen von Open Food Facts. Unbekannte Produkte legst du einmal an – danach kennt sie die ganze Crew.' },
@@ -374,6 +380,7 @@ const liveVol = () => W ? W.ex.reduce((a, e) => a + e.sets.filter(s => s.done &&
 
 /* ===== UI-Hilfen ===== */
 let tT;
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-fimg')) { if (t.parentNode) t.parentNode.classList.remove('im'); t.remove() } }, true);
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => el.classList.remove('on'), 3400) }
 function armed(k) { if (S.arm === k) { S.arm = null; return true } S.arm = k; render(); if (S.sheet) renderSheet(); return false }
 const isTyping = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('input,select,textarea')) };
@@ -500,7 +507,8 @@ function makeLocal() {
 
 /* ===== Backend: Supabase ===== */
 async function makeSupa() {
-  const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  /* feste, geprüfte Version statt „immer die neueste 2.x“ – schützt vor untergeschobenen Paket-Updates */
+  const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm').catch(() => import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
   const sb = mod.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'gyvora-auth' } });
   const chk = r => { if (r.error) throw r.error; return r.data };
   /* Bisheriges Komplett-Laden – bleibt als Rückfall, falls der sparsame Weg einmal nicht klappt */
@@ -832,13 +840,13 @@ function installHint() {
 function vAuth() {
   const su = S.authMode === 'signup';
   return `<section class="auth">
-  <div class="auth-hero"><div class="auth-logo">${LOGO('', true)}</div><h1 class="wordmark">GODVYM</h1><p>Eigene Trainingspläne, echter Fortschritt – und deine Crew immer dabei.</p></div>
+  <div class="auth-hero"><div class="auth-logo">${LOGO('', true)}</div><h1 class="wordmark">GODVYM</h1><p>Eigene Trainingspläne, dein Fortschritt und deine Crew in einer App.</p></div>
   <form class="card auth-form" id="authForm" novalidate>
     <div class="seg"><button type="button" data-act="authmode" data-id="login" aria-pressed="${!su}">Anmelden</button><button type="button" data-act="authmode" data-id="signup" aria-pressed="${su}">Registrieren</button></div>
     ${S.authMsg ? `<p class="okmsg">${esc(S.authMsg)}</p>` : ''}
     ${su ? `<label for="an">Name</label><input id="an" name="name" autocomplete="given-name" maxlength="30" placeholder="So sehen dich deine Freunde">` : ''}
     <label for="ae">E-Mail</label><input id="ae" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${esc(S.afEmail)}" required>
-    <label for="ap">Passwort</label><input id="ap" name="password" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" minlength="6" required${su ? ' placeholder="Mindestens 6 Zeichen"' : ''}>
+    <label for="ap">Passwort</label><input id="ap" name="password" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" minlength="${su ? 8 : 6}" required${su ? ' placeholder="Mindestens 8 Zeichen"' : ''}>
     <p class="err" id="authErr" role="alert"></p>
     <button class="btn pri big" type="submit" style="margin-top:18px">${su ? 'Konto erstellen' : 'Anmelden'}</button>
     ${su ? '' : '<button type="button" class="btn ghost wide" data-act="forgot">Passwort vergessen?</button>'}
@@ -916,7 +924,7 @@ function vActive() {
   <button class="btn dashed wide addex" data-act="openpick" data-id="w">${ic('plus')}Übung hinzufügen</button>
   ${W.ex.length ? `<div class="card wmap-c"><div class="card-h"><h3>Muskeln heute</h3><small>füllt sich mit jedem Satz</small></div><div id="wmap">${wMap()}</div></div>` : ''}
   ${planDiff() ? `<button class="btn sec wide" style="margin-top:8px" data-act="saveplandiff">${ic('save')}Änderungen in „${esc(W.day_name)}“ speichern</button><p class="hint">Reihenfolge, ausgetauschte Übungen, Satzanzahl und Supersätze gelten dann auch fürs nächste Mal.</p>` : ''}
-  <label for="wnote">Notiz zum Training</label><textarea id="wnote" rows="2" placeholder="Wie lief’s? (optional, sieht deine Crew)">${esc(W.note || '')}</textarea>
+  <label for="wnote">Notiz zum Training</label><textarea id="wnote" maxlength="2000" rows="2" placeholder="Wie lief’s? (optional, sieht deine Crew)">${esc(W.note || '')}</textarea>
   <p class="hint">Tipp: Auf die Satznummer tippen wechselt zwischen normalem Satz, Aufwärmsatz (W, zählt nicht ins Volumen) und Dropsatz (D).</p>
   <button class="btn wide ${S.arm === 'cancel' ? 'danger' : 'ghost'}" style="margin-top:14px" data-act="cancel">${S.arm === 'cancel' ? 'Wirklich verwerfen? Nochmal tippen' : 'Training verwerfen'}</button>`;
 }
@@ -1280,7 +1288,7 @@ function vCrew() {
    Jeder Bereich lässt sich ausblenden (nur auf diesem Gerät) und separat für die Crew freigeben.
    „In der Crew“ aus = die Crew sieht nichts davon UND man selbst sieht diesen Bereich bei den anderen nicht. */
 const AREAS = [
-  { k: 'train', n: 'Krafttraining', i: 'dumbbell', d: 'Trainings, Pläne, Rekorde und Fortschritt – der Kern der App.', c: 'Deine Trainings im Ranking und in der Aktivität, Crew-Rekorde, Monats-Rückblick, Live-Training und deine Pläne.' },
+  { k: 'train', n: 'Krafttraining', i: 'dumbbell', d: 'Trainings, Pläne, Rekorde und Fortschritt.', c: 'Deine Trainings im Ranking und in der Aktivität, Crew-Rekorde, Monats-Rückblick, Live-Training und deine Pläne.' },
   { k: 'cardio', n: 'Cardio', i: 'run', d: 'Tab „Cardio“: Laufen, Rad, Skifahren & Co., Stoppuhr, Intervalle und Lauf-Plan.', c: 'Deine Minuten und Kilometer im Cardio-Ranking und in deinem Profil.' },
   { k: 'food', n: 'Ernährung', i: 'apple', d: 'Tab „Ernährung“: Kalorien und Makros, Barcode-Scanner und Diktieren.', c: 'Deine Kalorien pro Tag im Ranking – nur mit denen, die auch mitmachen. Was du isst, bleibt privat.' },
   { k: 'steps', n: 'Schritte', i: 'steps', d: 'Schritte aus Apple Health oder Health Connect.', c: 'Deine Schritte im Schritte-Ranking und in deinem Profil.' },
@@ -1691,7 +1699,7 @@ function shNoSets() {
   <button class="btn danger big" data-act="abort">Training abbrechen</button>
   <button class="btn ghost wide" style="margin-top:8px" data-act="closesheet">Weiter trainieren</button></div>`;
 }
-function shNewPw() { return `<div class="grab"></div><h2 id="shT">Neues Passwort</h2><p class="muted">Leg ein neues Passwort für dein Konto fest.</p><form id="pwForm"><label for="npw">Neues Passwort</label><input id="npw" name="pw" type="password" minlength="6" autocomplete="new-password" required><p class="err" id="pwErr"></p><button class="btn pri wide" style="margin-top:16px">Speichern</button></form>` }
+function shNewPw() { return `<div class="grab"></div><h2 id="shT">Neues Passwort</h2><p class="muted">Leg ein neues Passwort für dein Konto fest.</p><form id="pwForm"><label for="npw">Neues Passwort</label><input id="npw" name="pw" type="password" minlength="8" autocomplete="new-password" placeholder="Mindestens 8 Zeichen" required><p class="err" id="pwErr"></p><button class="btn pri wide" style="margin-top:16px">Speichern</button></form>` }
 function shSum() {
   const { w, queued } = S.sheet, crs = S.sheet.crs || [], ex = arr(w.exercises), prs = arr(w.prs), reps = ex.reduce((a, e) => a + work(e.sets).reduce((b, s) => b + num(s.r), 0), 0), nm = first(S.profile?.name);
   return `<div class="grab"></div><div class="sum"><div class="sum-badge">${LOGO('', true)}</div>
@@ -1755,7 +1763,7 @@ const FIC = {
 };
 const fic = cat => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${FIC[cat] || FIC.off}</svg>`;
 const okImg = u => /^https:\/\/images\.openfoodfacts\.(org|net)\//.test(String(u || ''));
-const fdot = (cat, cls = '', img = '') => okImg(img) ? `<span class="fdot im${cls ? ' ' + cls : ''}" style="--c:${FCAT.off[1]}">${fic('off')}<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('im');this.remove()"></span>` : `<span class="fdot${cls ? ' ' + cls : ''}" style="--c:${(FCAT[cat] || FCAT.off)[1]}">${fic(FCAT[cat] ? cat : 'off')}</span>`;
+const fdot = (cat, cls = '', img = '') => okImg(img) ? `<span class="fdot im${cls ? ' ' + cls : ''}" style="--c:${FCAT.off[1]}">${fic('off')}<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fimg></span>` : `<span class="fdot${cls ? ' ' + cls : ''}" style="--c:${(FCAT[cat] || FCAT.off)[1]}">${fic(FCAT[cat] ? cat : 'off')}</span>`;
 const FLIB = String(window.GV_FOOD_RAW || '').trim().split('\n').filter(Boolean).map(l => { const [n, al, cat, u, kc, p, c, f, por] = l.split('|'); return { ref: 'lib:' + n, n, al: al ? al.split(';') : [], cat, u, kcal: +kc, p: +p, c: +c, f: +f, por: String(por || '').split(';').filter(Boolean).map(x => { const [a, b] = x.split(':'); return [a, +b] }) } });
 const FLK = new Map(FLIB.map(x => [x.ref, x]));
 const MEALS = [['Frühstück', 'sunrise', 'Früh'], ['Mittagessen', 'sun', 'Mittag'], ['Abendessen', 'moon', 'Abend'], ['Snacks', 'cookie', 'Snacks']];
@@ -1797,9 +1805,9 @@ function goals() {
 const favs = () => arr(S.nset && S.nset.favs);
 const isFav = ref => favs().some(x => x.ref === ref);
 function lastUse() { const m = new Map(); for (const e of arr(S.food).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))) if (e.ref && e.ref !== 'quick' && !m.has(e.ref)) m.set(e.ref, e); return m }
-const porLabel = (fd, amt, unit) => unit === 'g' || unit === 'ml' ? `${fmt(amt, 0)} ${unit}` : `${fmt(amt)} × ${unit} · ${fmt(gramsOf(fd, amt, unit), 0)} ${fd.u}`;
+const porLabel = (fd, amt, unit) => unit === 'g' || unit === 'ml' ? `${fmt(amt, 0)} ${unit}` : `${fmt(amt)} × ${esc(unit)} · ${fmt(gramsOf(fd, amt, unit), 0)} ${esc(fd.u)}`;
 function defUse(fd, lu) { const e = lu && lu.get(fd.ref); if (e && num(e.amount) > 0) return { amt: num(e.amount), unit: e.unit === 'kcal' ? fd.u : e.unit }; const p = arr(fd.por)[0]; return p ? { amt: 1, unit: p[0] } : { amt: 100, unit: fd.u } }
-const amtTxt = e => e.ref === 'quick' || e.unit === 'kcal' ? 'Schnelleintrag' : e.unit === 'g' || e.unit === 'ml' ? `${fmt(e.amount, 0)} ${e.unit}` : `${fmt(e.amount)} × ${esc(e.unit)} · ${fmt(e.grams, 0)} ${(e.base && e.base.u) || 'g'}`;
+const amtTxt = e => e.ref === 'quick' || e.unit === 'kcal' ? 'Schnelleintrag' : e.unit === 'g' || e.unit === 'ml' ? `${fmt(e.amount, 0)} ${e.unit}` : `${fmt(e.amount)} × ${esc(e.unit)} · ${fmt(e.grams, 0)} ${esc((e.base && e.base.u) || 'g')}`;
 const srcLabel = fd => fd.src === 'off' || String(fd.ref).startsWith('off:') || String(fd.ref).startsWith('bc:') ? 'Open Food Facts' + (fd.brand ? ' · ' + fd.brand : '') : String(fd.ref).startsWith('cf:') ? (fd.by && fd.by !== S.me ? 'Von ' + first(nameOf(fd.by)) + ' angelegt' : 'Eigenes Lebensmittel') + (fd.brand ? ' · ' + fd.brand : '') : (FCAT[fd.cat] || FCAT.off)[0];
 
 /* Ring- und Balken-Animationen: von altem auf neuen Wert gleiten */
@@ -2638,7 +2646,7 @@ function cEstUpd() {
 function openCNew(o = {}) { S.arm = null; openSheet({ k: 'cnew', type: o.type || (myC()[0] || {}).type || 'laufen', rpe: 'm', day: todayStr(), ...o }); requestAnimationFrame(cEstUpd) }
 function shCGoal() {
   const cs = cset();
-  return `<div class="grab"></div><h2 id="shT">Wochenziel</h2><p class="muted">Empfohlen sind mindestens 150 Minuten Bewegung mit mittlerer Anstrengung pro Woche.</p>
+  return `<div class="grab"></div><h2 id="shT">Wochenziel</h2><p class="muted">Die WHO empfiehlt Erwachsenen mindestens 150 Minuten Bewegung mit mittlerer Anstrengung pro Woche.</p>
   <div class="seg" style="margin-top:12px">${[60, 90, 120, 150, 200, 300].map(x => `<button data-act="cgoalset" data-id="${x}" aria-pressed="${cs.goal === x}">${x}</button>`).join('')}</div>
   <p class="muted small center" style="margin-top:6px">Minuten pro Woche</p>`;
 }
@@ -2774,7 +2782,7 @@ function render() {
   $$('.tabs a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   { let n = 0; $$('.tabs a').forEach(a => { const on = tabOn(a.getAttribute('href').slice(1)); a.hidden = !on; if (on) n++ }); document.body.dataset.tabs = n; document.body.classList.toggle('tabs6', n >= 6) }
   appbarUpdate();
-  buildJump(); { const wh = $('.wkhead'); if (wh && scrollY > 120) wh.classList.add('mini') }
+  buildJump(); { const wh = $('.wkhead'); if (wh && scrollY > 120) wkSize(wh, true) }
   chartRO.disconnect(); ['chart', 'bwchart'].forEach(id => { const s = $('#' + id); if (s) chartRO.observe(s) }); drawCharts();
   tickClock(); tickRest(); checkPendingPlan(); checkNews();
 }
@@ -2839,7 +2847,17 @@ function jumpSpy(force) {
   if (!force && bar.dataset.cur === String(cur)) return; bar.dataset.cur = String(cur);
   $$('button', bar).forEach(b => { const on = b.dataset.id === cur; b.classList.toggle('on', on); if (on) bar.scrollTo({ left: b.offsetLeft - 16, behavior: RM.matches ? 'auto' : 'smooth' }) });
 }
-function wkMini() { const h = $('.wkhead'); if (!h) return; const m = h.classList.contains('mini'); if (!m && scrollY > 120) h.classList.add('mini'); else if (m && scrollY < 40) h.classList.remove('mini') }
+/* Die Kopfzeile im Training wird beim Runterscrollen kleiner. Ihr Platz im Layout bleibt dabei gleich
+   (Ausgleich über den Abstand darunter), sonst springt die Seite beim Umschalten. Das Springen hat beim
+   schnellen Scrollen auf dem Handy die untere Leiste verrutschen lassen. */
+const wkFoot = h => h.offsetHeight + (parseFloat(h.style.marginBottom) || 10);
+function wkSize(h, mini) {
+  const base = mini ? wkFoot(h) : +h.dataset.base || wkFoot(h);
+  if (mini) h.dataset.base = base;
+  h.classList.toggle('mini', mini);
+  const mb = base - h.offsetHeight; h.style.marginBottom = mini || mb > 10 ? Math.max(10, mb) + 'px' : '';
+}
+function wkMini() { const h = $('.wkhead'); if (!h) return; const m = h.classList.contains('mini'); if (!m && scrollY > 120) wkSize(h, true); else if (m && scrollY < 40) wkSize(h, false) }
 { let tk = false; addEventListener('scroll', () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; jumpSpy(); wkMini() }) }, { passive: true }) }
 addEventListener('hashchange', route);
 function go(v) { if (location.hash === '#' + v) { S.animate = true; render(); scrollTo({ top: 0 }) } else location.hash = '#' + v }
@@ -3090,7 +3108,9 @@ function authErr(e) {
   if (/invalid login/i.test(m)) return 'E-Mail oder Passwort stimmt nicht.';
   if (/already registered|already been registered|already exists/i.test(m)) return 'Mit dieser E-Mail gibt es schon ein Konto.';
   if (/not confirmed/i.test(m)) return 'Bitte bestätige zuerst den Link in deiner E-Mail.';
-  if (/password/i.test(m) && /6|short|least/i.test(m)) return 'Das Passwort braucht mindestens 6 Zeichen.';
+  if (/pwned|leaked|compromised|breach/i.test(m)) return 'Dieses Passwort ist aus einem Datenleck bekannt. Nimm bitte ein anderes.';
+  if (/password/i.test(m) && /character|uppercase|lowercase|digit|symbol/i.test(m)) return 'Das Passwort braucht Groß- und Kleinbuchstaben, eine Zahl und ein Sonderzeichen.';
+  if (/password/i.test(m) && /\d|short|least/i.test(m)) return 'Das Passwort braucht mindestens 8 Zeichen.';
   if (/valid email|invalid email|email address/i.test(m)) return 'Bitte gib eine gültige E-Mail-Adresse ein.';
   if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche – warte kurz und probier es dann nochmal.';
   if (isNet(e)) return 'Keine Verbindung. Bist du online?';
