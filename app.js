@@ -3,12 +3,14 @@ if (window.top !== window.self && /(^|\.)github\.io$/.test(location.hostname)) {
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.20.0';
+const VERSION = '2.20.1';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.20.1', d: '2026-12-14', items: [
+    { i: 'check', t: 'Kein „Eingeben widerrufen“ mehr', d: 'Auf dem iPhone kam nach dem Wechsel zurück in die App oft das Fenster „Eingeben widerrufen“. iOS hält das Hochnehmen des Handys für Schütteln und bietet an, die letzte Eingabe zurückzunehmen. GODVYM merkt sich jetzt nach jeder Eingabe nichts mehr zum Widerrufen, deshalb erscheint das Fenster nicht mehr.' }] },
   { v: '2.20.0', d: '2026-12-12', items: [
     { i: 'check', t: 'Untere Leiste bleibt unten', d: 'Beim schnellen Scrollen im Training ist die untere Leiste manchmal mitgewandert und mitten im Bild hängen geblieben, weil die Kopfzeile beim Kleinerwerden die Seite verschoben hat. Jetzt bleibt die Seite an ihrem Platz, und die Kopfzeile wird ohne Animation kleiner.' },
     { i: 'lock', t: 'Mehr Sicherheit', d: 'GODVYM führt nur noch eigene Skripte aus, und der Server prüft jetzt alle Eingaben auf Länge und Inhalt. Eine Lücke bei Portionsnamen im Ernährungsbereich ist geschlossen.' },
@@ -3532,6 +3534,21 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('toggle', ev => { const d = ev.target; if (d.classList && (d.classList.contains('hist') || d.classList.contains('crec'))) { d.open ? S.openH.add(d.dataset.id) : S.openH.delete(d.dataset.id) } }, true);
 document.addEventListener('focusout', () => setTimeout(() => { if (pending && !isTyping()) { pending = false; render() } }, 0));
+/* iOS: „Eingeben widerrufen“ nach dem App-Wechsel verhindern. Das Fenster ist die Geste
+   „Schütteln für Widerrufen“: Beim Hochnehmen des Handys glaubt iOS an ein Schütteln und bietet
+   die letzte Eingabe zum Widerrufen an. Abschalten kann eine Webseite die Geste nicht. WebKit leert
+   den Widerrufen-Speicher aber, sobald ein Rahmen geladen wird – ohne Speicher kein Fenster. */
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let undoT = 0;
+function dropUndo() {
+  clearTimeout(undoT); undoT = 0;
+  try { const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-10px;top:-10px;width:1px;height:1px;border:0;opacity:0;pointer-events:none'; document.body.appendChild(f); setTimeout(() => f.remove(), 1500) } catch (e) { }
+}
+if (IOS) {
+  document.addEventListener('focusout', () => { clearTimeout(undoT); undoT = setTimeout(() => { if (!isTyping()) dropUndo() }, 400) });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { const a = document.activeElement; if (a && a.matches && a.matches('input,textarea')) a.blur() } dropUndo() });
+  window.addEventListener('pagehide', dropUndo);
+}
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && S.sheet) { const w = closeSheet(); if (w && w.k === 'sum') go('fortschritt') } if (ev.key === 'Enter' && ev.target.id === 'pq') { ev.preventDefault(); const f = $('#plist .pitem'); f && f.click() } });
 document.addEventListener('submit', async ev => {
   const f = ev.target; ev.preventDefault();
