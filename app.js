@@ -3,12 +3,15 @@ if (window.top !== window.self && /(^|\.)github\.io$/.test(location.hostname)) {
 /* GODVYM – App-Logik */
 'use strict';
 (() => {
-const VERSION = '2.20.1';
+const VERSION = '2.21.0';
 /* ===== Neuigkeiten (Patch-Notizen) =====
    Bei JEDEM Update oben einen Eintrag ergänzen (neueste zuerst). Nach dem Update
    sieht jeder einmal ein Fenster mit allem, was seit seiner letzten Version neu ist.
    i = Icon-Name aus IP, t = Titel, d = kurze Beschreibung. */
 const CHANGES = [
+  { v: '2.21.0', d: '2026-12-17', items: [
+    { i: 'save', t: 'Änderungen im Training landen im Plan', d: 'Fügst du im Training einen Satz oder eine Übung hinzu oder nimmst eine weg, wird das beim Beenden automatisch in deinen Plan übernommen. Ab dann gilt es für jedes nächste Mal. Unten im Training steht, was sich ändert, und mit einem Schalter lässt du es nur für heute gelten. Nach dem Training kannst du es auch noch rückgängig machen.' },
+    { i: 'check', t: 'Aufwärmsätze ändern den Plan nicht', d: 'Machst du einen Satz zum Aufwärm- oder Dropsatz, bleibt die Satzanzahl im Plan gleich.' }] },
   { v: '2.20.1', d: '2026-12-14', items: [
     { i: 'check', t: 'Kein „Eingeben widerrufen“ mehr', d: 'Auf dem iPhone kam nach dem Wechsel zurück in die App oft das Fenster „Eingeben widerrufen“. iOS hält das Hochnehmen des Handys für Schütteln und bietet an, die letzte Eingabe zurückzunehmen. GODVYM merkt sich jetzt nach jeder Eingabe nichts mehr zum Widerrufen, deshalb erscheint das Fenster nicht mehr.' }] },
   { v: '2.20.0', d: '2026-12-12', items: [
@@ -925,7 +928,7 @@ function vActive() {
   ${W.ex.map((e, i) => exCard(e, i) + (e.ss && W.ex[i + 1] ? `<div class="sslink">${ic('link')}Supersatz – abwechselnd, Pause erst nach ${esc(W.ex[i + 1].n)}</div>` : '')).join('') || '<p class="hint">Noch keine Übung – füg unten eine hinzu.</p>'}
   <button class="btn dashed wide addex" data-act="openpick" data-id="w">${ic('plus')}Übung hinzufügen</button>
   ${W.ex.length ? `<div class="card wmap-c"><div class="card-h"><h3>Muskeln heute</h3><small>füllt sich mit jedem Satz</small></div><div id="wmap">${wMap()}</div></div>` : ''}
-  ${planDiff() ? `<button class="btn sec wide" style="margin-top:8px" data-act="saveplandiff">${ic('save')}Änderungen in „${esc(W.day_name)}“ speichern</button><p class="hint">Reihenfolge, ausgetauschte Übungen, Satzanzahl und Supersätze gelten dann auch fürs nächste Mal.</p>` : ''}
+  ${(() => { const pd = planDiff(); return pd ? `<div class="card plk"><div class="sw"><div><b id="sw-plk">Fürs nächste Mal in „${esc(pd.day)}“ übernehmen</b><small>${esc(pd.ch.join(' · '))}</small></div><button class="tg" role="switch" aria-labelledby="sw-plk" aria-checked="${W.keep !== false}" data-act="plankeep"></button></div><p class="hint">Wird beim Beenden in deinen Plan gespeichert. Ausschalten, wenn es nur heute so sein soll.</p></div>` : '' })()}
   <label for="wnote">Notiz zum Training</label><textarea id="wnote" maxlength="2000" rows="2" placeholder="Wie lief’s? (optional, sieht deine Crew)">${esc(W.note || '')}</textarea>
   <p class="hint">Tipp: Auf die Satznummer tippen wechselt zwischen normalem Satz, Aufwärmsatz (W, zählt nicht ins Volumen) und Dropsatz (D).</p>
   <button class="btn wide ${S.arm === 'cancel' ? 'danger' : 'ghost'}" style="margin-top:14px" data-act="cancel">${S.arm === 'cancel' ? 'Wirklich verwerfen? Nochmal tippen' : 'Training verwerfen'}</button>`;
@@ -1713,7 +1716,8 @@ function shSum() {
   ${(S.sheet.nb || []).length ? `<div class="prbox bbox">${S.sheet.nb.map(id => BADGES.find(b => b.id === id)).filter(Boolean).map(b => `<div class="rec">${bHex(b, 'on sm')}<div><b>Neues Abzeichen: ${esc(b.n)}</b><small>${esc(b.d)}</small></div></div>`).join('')}</div>` : ''}
   ${prs.length ? `<div class="prbox">${prs.map(n => `<div class="rec"><span class="ti gold">${ic('trophy')}</span><div><b>${esc(n)}</b><small>Neues geschätztes 1RM: ${fmt(bestOf(ex.find(e => e.n === n)))} kg</small></div></div>`).join('')}</div>` : ''}
   ${queued ? `<div class="note warn">${ic('wifi')}<p>Du bist offline – das Training wird automatisch hochgeladen, sobald du wieder Netz hast.</p></div>` : ''}
-  ${S.sheet.pd ? `<div class="note">${ic('save')}<p>Du hast Übungen geändert. Für nächstes Mal in „${esc(S.sheet.pd.day)}“ übernehmen?</p><button class="btn sm sec" data-act="sumplan">Speichern</button></div>` : ''}
+  ${S.sheet.pu ? `<div class="note">${ic('save')}<p><b>„${esc(S.sheet.pu.day)}“ ist fürs nächste Mal angepasst:</b> ${esc(S.sheet.pu.ch.join(' · '))}</p><button class="btn sm ghost" data-act="sumundo">Rückgängig</button></div>` : ''}
+  ${S.sheet.pd ? `<div class="note">${ic('save')}<p>Du hast Sätze oder Übungen geändert (${esc(S.sheet.pd.ch.join(' · '))}). Fürs nächste Mal in „${esc(S.sheet.pd.day)}“ übernehmen?</p><button class="btn sm sec" data-act="sumplan">Speichern</button></div>` : ''}
   ${P.stv ? `<button class="btn sec wide" style="margin-bottom:8px" data-act="stvcopy" data-id="${esc(w.id)}">${ic('copy')}Für Strava kopieren</button>` : ''}
   <button class="btn pri big" data-act="sumdone">Fertig</button>${cardioOn() ? `<button class="btn sec wide" style="margin-top:8px" data-act="cnewsum">${ic('run')}Cardio dazu eintragen</button>` : ''}</div>`;
 }
@@ -2873,28 +2877,44 @@ function restAfter(i, j) {
   return true;
 }
 function ssNext(i) { const e = W.ex[i]; if (e && e.ss && W.ex[i + 1]) setTimeout(() => { const c = $(`.exc[data-ex="${i + 1}"]`); c && c.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'center' }) }, 350) }
-function planDiff() {
+/* Satzanzahl fürs nächste Mal: was im Plan stand (ps), plus im Training hinzugefügte (ad), minus entfernte (rm).
+   Ein Satz, der zum Aufwärm- oder Dropsatz gemacht wird, ändert den Plan nicht. */
+const pCnt = e => e.ps == null ? (e.sets.filter(s => !s.w && !s.d).length || e.sets.length) : Math.max(1, e.ps + e.sets.filter(s => s.ad && !s.w && !s.d).length - (e.rm || 0));
+function planDay() {
   if (!W || !W.plan_id) return null;
-  const p = S.plans.find(x => x.id === W.plan_id && x.owner === S.me), d = p && arr(p.days)[W.day_idx]; if (!d) return null;
-  const cur = W.ex.map(e => ({ n: e.n, s: String(e.sets.filter(s => !s.w && !s.d).length || e.sets.length), ss: !!e.ss }));
-  const old = arr(d.ex).filter(x => x && x.n).map(x => ({ n: x.n, s: String(num(x.s) || 3), ss: !!x.ss }));
-  if (cur.length === old.length && cur.every((c, k) => low(c.n) === low(old[k].n) && c.s === old[k].s && c.ss === old[k].ss)) return null;
-  const ex = cur.map((c, k) => { const o = arr(d.ex).find(x => x && low(x.n) === low(c.n)) || {}; const o2 = { n: c.n, s: c.s, r: String(o.r || W.ex[k].tr || ''), kg: String(o.kg || '') }; if (c.ss && k < cur.length - 1) o2.ss = true; return o2 });
-  return { pid: p.id, di: W.day_idx, day: d.name, ex };
+  const p = S.plans.find(x => x.id === W.plan_id && x.owner === S.me); if (!p) return null;
+  const ds = arr(p.days); let di = W.day_idx;
+  if (!ds[di] || (W.day_name && ds[di].name !== W.day_name)) di = ds.findIndex(x => x && x.name === W.day_name);
+  return di >= 0 && ds[di] ? { p, di, d: ds[di] } : null;
 }
-async function savePlanDiff(pd) {
+function planDiff() {
+  const pdy = planDay(); if (!pdy) return null; const { p, di, d } = pdy;
+  const cur = W.ex.map(e => ({ n: e.n, s: String(pCnt(e)), ss: !!e.ss }));
+  const oex = arr(d.ex).filter(x => x && x.n), old = oex.map(x => ({ n: x.n, s: String(num(x.s) || 3), ss: !!x.ss }));
+  if (cur.length === old.length && cur.every((c, k) => low(c.n) === low(old[k].n) && c.s === old[k].s && c.ss === old[k].ss)) return null;
+  const used = new Set(), mt = cur.map(c => { const m = old.findIndex((x, q) => !used.has(q) && low(x.n) === low(c.n)); if (m >= 0) used.add(m); return m });
+  const ex = cur.map((c, k) => { const o = oex[mt[k]], o2 = { ...(o || {}), n: c.n, s: o && old[mt[k]].s === c.s ? o.s : c.s, r: String((o && o.r) || W.ex[k].tr || ''), kg: String((o && o.kg) || '') }; delete o2.ss; if (c.ss && k < cur.length - 1) o2.ss = true; return o2 });
+  const ch = [];
+  old.forEach((o, q) => { if (!used.has(q)) ch.push(`${o.n} raus`) });
+  cur.forEach((c, k) => { const o = old[mt[k]]; if (!o) ch.push(`${c.n} neu (${c.s} ${c.s === '1' ? 'Satz' : 'Sätze'})`); else if (o.s !== c.s) ch.push(`${c.n}: ${c.s} statt ${o.s} Sätze`) });
+  if (!ch.length) ch.push('Reihenfolge oder Supersätze geändert');
+  return { pid: p.id, di, day: d.name, ex, old: JSON.parse(JSON.stringify(arr(d.ex))), ch };
+}
+async function savePlanDiff(pd, back) {
   const p = JSON.parse(JSON.stringify(S.plans.find(x => x.id === pd.pid) || null)); if (!p) throw new Error('Plan nicht gefunden');
-  p.days[pd.di].ex = pd.ex;
+  const day = arr(p.days)[pd.di]; if (!day || day.name !== pd.day) throw new Error('Der Trainingstag wurde inzwischen umbenannt oder verschoben.');
+  day.ex = back ? pd.old : pd.ex;
   await api.savePlan({ id: p.id, owner: p.owner, name: p.name, note: p.note || null, days: p.days, updated_at: new Date().toISOString() });
+  const sp = S.plans.find(x => x.id === p.id); if (sp) sp.days = p.days;
 }
 function mkEx(n, count, tr, kg0) {
   const sg = suggest(n, tr), l = lastSets(n), wl_ = l ? work(l) : [];
   const sets = Array.from({ length: Math.max(1, Math.min(12, count)) }, (_, k) => { const p = wl_[Math.min(k, wl_.length - 1)]; return { kg: String((sg ? sg.kg : (p && num(p.kg))) || kg0 || ''), r: '', tr: String(sg ? sg.r : (range(tr)[0] || (p && num(p.r)) || '')), w: false, done: false } });
-  return { n: String(n), tr: String(tr || ''), c: false, sg, sets };
+  return { n: String(n), tr: String(tr || ''), c: false, sg, sets, ps: sets.length };
 }
 function startFrom(p, i) {
   const d = arr(p.days)[i]; if (!d) return; unlockAudio();
-  W = { id: uuid(), title: d.name, plan_id: p.id, plan_name: p.name, day_name: d.name, day_idx: i, start: Date.now(), note: '', ex: arr(d.ex).filter(x => x && x.n).map(x => { const e = mkEx(x.n, num(x.s) || 3, x.r, x.kg); if (x.ss) e.ss = true; return e }) };
+  W = { id: uuid(), title: d.name, plan_id: p.id, plan_name: p.name, day_name: d.name, day_idx: i, start: Date.now(), note: '', ex: arr(d.ex).filter(x => x && x.n).map(x => { const e = mkEx(x.n, num(x.s) || 3, x.r, x.kg); e.ps = num(x.s) || 3; if (x.ss) e.ss = true; return e }) };
   saveDraft(); wake(); go('home');
 }
 function tick(i, j) {
@@ -2967,10 +2987,11 @@ async function finish() {
   let queued = false;
   try { await api.saveWorkout(w) }
   catch (e) { if (isNet(e)) { ls.set('gv-outbox', [...outbox().filter(o => o.id !== w.id), w]); queued = true } else { fail(e); return } }
-  const pd = planDiff();
+  let pd = planDiff(), pu = null;
+  if (pd && W.keep !== false && !queued) { try { await savePlanDiff(pd); pu = pd; pd = null } catch (e) { } }
   W = null; ls.set('gv-draft', null); restStop(); releaseWake(); liveClear();
   S.animate = true; render(); scrollTo({ top: 0 });
-  openSheet({ k: 'sum', w, queued, crs, pd, nb }); countUp($('#panel')); confetti(crs.length ? 280 : prs.length ? 200 : 110);
+  openSheet({ k: 'sum', w, queued, crs, pd, pu, nb }); countUp($('#panel')); confetti(crs.length ? 280 : prs.length ? 200 : 110);
   reload();
 }
 
@@ -3130,7 +3151,7 @@ async function pickEx(id) {
       const sh = S.sheet || {}, cx = sh.ctx || sh, t = cx.t, dd = cx.d, si = cx.i, kk = cx.ek; closeSheet(); S.pq = '';
       if (t === 'pe' && S.edit && S.edit.days[dd] && S.edit.days[dd].ex[kk]) { S.edit.days[dd].ex[kk].n = id; render(); return }
       if (t === 'merge' && cx.alias) { try { await api.addAlias(cx.alias, canon(id)); await reload(); render(); openSheet({ k: 'merge' }); toast(`„${cx.alias}“ zählt jetzt als ${canon(id)}.`) } catch (e) { fail(e) } return }
-      if (t === 'swap' && W && W.ex[si]) { const old = W.ex[si], fr = mkEx(id, old.sets.length, old.tr, ''); fr.sets = old.sets.map((s, k) => s.done ? s : fr.sets[k]); if (old.ss) fr.ss = true; W.ex[si] = fr; saveDraft(); render(); toast(`${old.n} → ${id}`); return }
+      if (t === 'swap' && W && W.ex[si]) { const old = W.ex[si], fr = mkEx(id, old.sets.length, old.tr, ''); fr.sets = old.sets.map((s, k) => s.done ? s : fr.sets[k]); fr.sets.forEach(s => { delete s.ad }); fr.ps = pCnt(old); if (old.ss) fr.ss = true; W.ex[si] = fr; saveDraft(); render(); toast(`${old.n} → ${id}`); return }
       if (t === 'p' && S.edit && S.edit.days[dd]) { S.edit.days[dd].ex.push({ n: id, s: '3', r: '8-12', kg: '' }); render() }
       else if (W) { W.ex.push(mkEx(id, 3, '', '')); saveDraft(); render(); const c = $$('.exc'); c.length && c[c.length - 1].scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'center' }) }
 }
@@ -3433,8 +3454,10 @@ document.addEventListener('click', async ev => {
     case 'unskip': { const s = W && W.ex[i] && W.ex[i].sets[j]; if (!s) break; s.sk = false; W.ex[i].c = false; saveDraft(); render(); break }
     case 'skipall': { const e = W && W.ex[i]; if (!e) break; let n = 0; e.sets.forEach(x => { if (!x.done && !x.sk) { x.sk = true; n++ } }); e.c = true; saveDraft(); closeSheet(); render(); toast(n === 1 ? '1 Satz übersprungen.' : n + ' Sätze übersprungen.'); break }
     case 'copyprev': { const pv = (lastSets(W.ex[i].n) || [])[j], s = W.ex[i].sets[j]; if (pv && s) { s.kg = String(num(pv.kg) || ''); if (P.reps) s.r = String(num(pv.r) || ''); saveDraft(); render() } break }
-    case 'addset': { const st = W.ex[i].sets, l = st[st.length - 1] || {}; st.push({ kg: l.kg || '', r: '', tr: l.tr || l.r || '', w: false, done: false }); W.ex[i].c = false; saveDraft(); render(); break }
-    case 'rmset': W.ex[i].sets.pop(); saveDraft(); render(); break;
+    case 'addset': { const st = W.ex[i].sets, l = st[st.length - 1] || {}; st.push({ kg: l.kg || '', r: '', tr: l.tr || l.r || '', w: false, done: false, ad: true }); W.ex[i].c = false; saveDraft(); render(); break }
+    case 'rmset': { const e = W.ex[i], x = e.sets.pop(); if (x && !x.ad && !x.w && !x.d && e.ps != null) e.rm = (e.rm || 0) + 1; saveDraft(); render(); break }
+    case 'plankeep': if (W) { W.keep = W.keep === false; b.setAttribute('aria-checked', String(W.keep)); saveDraft() } break;
+    case 'sumundo': { const pu = S.sheet && S.sheet.pu; if (!pu) break; b.disabled = true; try { await savePlanDiff(pu, true); S.sheet.pu = null; renderSheet(); toast(`„${pu.day}“ bleibt wie vorher.`); reload() } catch (e) { fail(e); b.disabled = false } break }
     case 'exup': if (i > 0) { [W.ex[i - 1], W.ex[i]] = [W.ex[i], W.ex[i - 1]]; saveDraft(); if (S.sheet) closeSheet(); render(); const c = $(`.exc[data-ex="${i - 1}"]`); c && c.scrollIntoView({ block: 'center' }) } break;
     case 'exdown': if (i < W.ex.length - 1) { [W.ex[i + 1], W.ex[i]] = [W.ex[i], W.ex[i + 1]]; saveDraft(); if (S.sheet) closeSheet(); render(); const c = $(`.exc[data-ex="${i + 1}"]`); c && c.scrollIntoView({ block: 'center' }) } break;
     case 'rmex': if (armed('x' + i)) { W.ex.splice(i, 1); if (W.ex[i - 1] && !W.ex[i]) W.ex[i - 1].ss = false; saveDraft(); if (S.sheet) closeSheet(); render() } break;
